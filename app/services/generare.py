@@ -41,7 +41,7 @@ def estimeaza_credite(salvata: IdeeSalvata) -> int:
     s = setari()
     idee = salvata.idee.idee_id
     personaj_nou = stocare.citeste_personaj(salvata.piesa_id, idee) is None
-    imagini = len(salvata.idee.planuri) * variante_pe_plan(salvata)
+    imagini = len(salvata.regie.chei if salvata.regie.inlantuit else salvata.idee.planuri) * variante_pe_plan(salvata)
     if not salvata.regie.personaj_ghid:
         return (imagini + personaj_nou) * s.cost_credite_imagine
     sheet_nou = stocare.citeste_personaj(salvata.piesa_id, idee, "sheet") is None
@@ -75,6 +75,18 @@ def genereaza_storyboard(
 
     raporteaza(5, "generez personajul")
     numere = list(range(1, len(salvata.idee.planuri) + 1))
+    if salvata.regie.inlantuit:  # film legat: imaginile-cheie; previzualizarea arată startul fiecărui cadru
+        from app.services.inlantuire import (  # import local: inlantuire importă generare
+            citeste_chei,
+            genereaza_chei,
+        )
+
+        obtine_personaj_ghid(salvata, folder, "", raporteaza, identificatori)  # deja generat: doar copiat lângă chei
+        chei = genereaza_chei(salvata, folder, raporteaza, identificatori)
+        ids_planuri.update({n: citeste_chei(folder)[n - 1] for n in numere})
+        raporteaza(80, "montaj")
+        ordonate = [chei[n - 1] for n in numere]
+        return monteaza_idee(salvata, ordonate, folder / "clip.mp4"), chei
     if salvata.regie.personaj_ghid:
         prompturi = prompturi_imagine(salvata, folder)
         referinte = obtine_personaj_ghid(salvata, folder, prompturi.personaj, raporteaza, identificatori)

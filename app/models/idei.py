@@ -122,7 +122,11 @@ class Regie(BaseModel):
     variante_imagine: int = 1  # câte imagini pe plan la storyboard; controlul de calitate o alege pe cea mai bună
     modele_video: dict[int, str] = {}  # planul → modelul video (cheie din film.MODELE_VIDEO), peste alegerea automată
     max_taietura: float = 5.0  # secunde; clipul erou acceptă 12 beat-uri (~5,1 s), ca să nu rămână negru la final
-    personaj_ghid: bool = False  # personajul după ghidul Magnific „Character Pipeline”: fotografie cu blitz + character sheet
+    personaj_ghid: bool = False
+    # Film legat: cadrele se înlănțuie (startul cadrului N+1 = ultimul frame al cadrului N), fiecare cu un cadru
+    # de final dat de o imagine-cheie. `chei` = scenele (engleză) K0..Kn: K0 = startul cadrului 1, Ki = finalul cadrului i.
+    inlantuit: bool = False
+    chei: list[str] = []  # personajul după ghidul Magnific „Character Pipeline”: fotografie cu blitz + character sheet
 
 
 class IdeeSalvata(BaseModel):

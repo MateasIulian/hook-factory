@@ -146,32 +146,38 @@ Scrie motivul pe scurt, în română, și ce defecte rămân în varianta aleas�
 Întoarce câte o alegere pentru fiecare plan, în ordine."""
 
 
-def cerere_variante(salvata: IdeeSalvata, variante: dict[int, list[Path]], referinta: Path | None) -> str:
+def cerere_variante(
+    salvata: IdeeSalvata, variante: dict[int, list[Path]], referinta: Path | None, descrieri: dict[int, str] | None = None
+) -> str:
+    """`descrieri`: textul fiecărei imagini, în locul planurilor ideii (ex. imaginile-cheie ale unui film legat)."""
     idee = salvata.idee
     linii = [f"Clipul „{idee.titlu}”: {idee.rezumat}", f"Personaj: {idee.personaj}"]
     if referinta:
         linii.append(f"Referința personajului: {referinta}")
     linii.append("")
     for plan, imagini in sorted(variante.items()):
-        p = idee.planuri[plan - 1]
-        linii += [
-            f"PLANUL {plan}",
-            f"  Descriere: {p.descriere}",
-            f"  Acțiunea din video: {p.miscare}",
-            *[f"  Varianta {k}: {cale}" for k, cale in enumerate(imagini, start=1)],
-            "",
-        ]
+        if descrieri:
+            antet = [f"IMAGINEA {plan}", f"  Descriere: {descrieri[plan]}"]
+        else:
+            p = idee.planuri[plan - 1]
+            antet = [f"PLANUL {plan}", f"  Descriere: {p.descriere}", f"  Acțiunea din video: {p.miscare}"]
+        linii += [*antet, *[f"  Varianta {k}: {cale}" for k, cale in enumerate(imagini, start=1)], ""]
     linii.append("Alege varianta cea mai bună pe fiecare plan, în `alegeri`.")
     return "\n".join(linii)
 
 
 def alege_variante(
-    salvata: IdeeSalvata, variante: dict[int, list[Path]], referinta: Path | None, folder: Path
+    salvata: IdeeSalvata,
+    variante: dict[int, list[Path]],
+    referinta: Path | None,
+    folder: Path,
+    descrieri: dict[int, str] | None = None,
 ) -> dict[int, int]:
-    """Planul → numărul variantei alese (de la 1). Dacă alegerea eșuează, rămâne prima variantă."""
+    """Planul (sau imaginea) → numărul variantei alese (de la 1). Dacă alegerea eșuează, rămâne prima variantă."""
     try:
         raspuns = cere_structurat(
-            SISTEM_VARIANTE, cerere_variante(salvata, variante, referinta), AlegeriVariante, optiuni_control(folder)
+            SISTEM_VARIANTE, cerere_variante(salvata, variante, referinta, descrieri), AlegeriVariante,
+            optiuni_control(folder),
         )
     except EroareClaude:
         log.exception("Alegerea variantelor a eșuat; păstrez prima variantă pe fiecare plan.")

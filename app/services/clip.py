@@ -71,7 +71,8 @@ def cadre_din_idee(salvata: IdeeSalvata, surse: list[Path]) -> list[CadruMontaj]
     idee = salvata.idee
     if len(surse) != len(idee.planuri):
         raise EroareMontaj(f"{len(surse)} surse pentru {len(idee.planuri)} planuri.")
-    momente = momente_in_plan(idee.cadre, miscari_surse(surse))
+    # la un film legat, fiecare cadru se folosește întreg, de la primul frame (startul lui = finalul precedentului)
+    momente = [0.0] * len(idee.cadre) if salvata.regie.inlantuit else momente_in_plan(idee.cadre, miscari_surse(surse))
     cadre = [
         CadruMontaj(imagine=surse[c.plan - 1], de_la=c.de_la, pana_la=c.pana_la, inceput_sursa=moment)
         for c, moment in zip(idee.cadre, momente, strict=True)

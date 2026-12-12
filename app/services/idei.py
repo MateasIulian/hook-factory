@@ -121,7 +121,10 @@ def propune_idei_intern(
 def reaplica_reguli(salvata: IdeeSalvata, maxime_plan: dict[int, float] | None = None) -> IdeeSalvata:
     """Regulile actuale de tăiere pe o idee salvată (ex. una scrisă înaintea lor), cu versurile reatribuite.
 
-    `maxime_plan`: câte secunde de video are fiecare plan, când filmul e deja generat."""
+    `maxime_plan`: câte secunde de video are fiecare plan, când filmul e deja generat.
+    La un film legat (`regie.inlantuit`), tăieturile rămân exact la capetele cadrelor (acolo se lipesc)."""
+    if salvata.regie.inlantuit:
+        return salvata
     analiza = stocare.citeste_analiza(salvata.piesa_id)
     fragment = salvata.fragment
     beaturi = beaturi_relative(analiza.beaturi, fragment.start, fragment.final)

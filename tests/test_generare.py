@@ -329,3 +329,27 @@ def test_seedance_primeste_fotografia_si_foaia_personajului(piesa_id: str, tmp_p
     assert seedance["resolution"] == "1080p" and seedance["slug"] == "bytedance-seedance-pro-2.5"
     assert [r["url"] for r in seedance["references"]] == ["start_1", "creation:foto_1", "creation:foaia_1"]
     assert veo["slug"] == "google-veo3_1" and veo["resolution"] == "1080p" and "references" not in veo
+
+
+
+def test_storyboard_film_legat_genereaza_imaginile_cheie(magnific_fals: list, piesa_id: str, tmp_path: Path, monkeypatch) -> None:
+    import json as _json
+
+    from app.models.idei import Regie
+    from app.services import inlantuire
+
+    regie = Regie(variante_imagine=2, personaj_ghid=True, inlantuit=True, chei=["k0", "k1", "k2", "k3"])
+    salvata = idee_salvata(piesa_id, planuri=3).model_copy(update={"regie": regie})
+    for tip in ("personaj", "sheet"):
+        (tmp_path / f"{tip}.jpg").write_bytes(b"img")
+        stocare.salveaza_personaj(piesa_id, salvata.idee.idee_id, f"{tip}_id", tmp_path / f"{tip}.jpg", tip)
+    assert generare.estimeaza_credite(salvata) == 4 * 2 * 65  # personajul există deja
+    monkeypatch.setattr(inlantuire, "alege_variante", lambda s, variante, ref, f, d: {1: 2, 2: 1, 3: 1, 4: 2})
+    ids: dict[int, str] = {}
+
+    _, imagini = generare.genereaza_storyboard(salvata, tmp_path / "job", lambda p, e: None, [], ids)
+
+    assert [i.name for i in imagini] == ["cheie_0.jpg", "cheie_1.jpg", "cheie_2.jpg", "cheie_3.jpg"]
+    assert all(ref == "personaj_id" for n, ref in magnific_fals)  # imaginea 1 = fotografia personajului
+    chei = {int(k): v for k, v in _json.loads((tmp_path / "job" / "chei.json").read_text()).items()}
+    assert len(set(chei.values())) == 4 and ids == {1: chei[0], 2: chei[1], 3: chei[2]}  # cadrul n pornește din K(n-1)
