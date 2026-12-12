@@ -26,6 +26,7 @@ from app.models.montaj import CadruMontaj
 from app.services import joburi, magnific, stocare
 from app.services.clip import monteaza_idee
 from app.services.grafica import randeaza_text
+from app.services.miscare_video import PAS, miscare
 from app.services.montaj import monteaza
 from app.services.presete import preset_pentru
 
@@ -78,19 +79,42 @@ def genereaza_daca_lipseste(parametri: dict, destinatie: Path) -> Path:
     return fisier
 
 
-def cadre_multishot(salvata: IdeeSalvata, video: Path, durata_cadru: float) -> list[CadruMontaj]:
+SEPARARE_MINIMA = 2.0  # secunde între două granițe de cadru
+
+
+def granite_multishot(video: Path, numar: int) -> list[float]:
+    """Unde încep cadrele unui video multi-shot (modelul nu respectă exact duratele cerute pe cadru)."""
+    return granite_din_miscari(miscare(video), numar)
+
+
+def granite_din_miscari(miscari: list[float], numar: int) -> list[float]:
+    """Începutul fiecăruia din `numar` cadre, plus finalul: cele mai mari `numar`-1 salturi de imagine,
+    la cel puțin SEPARARE_MINIMA secunde unul de altul."""
+    alese: list[int] = []
+    for i in sorted(range(len(miscari)), key=lambda i: -miscari[i]):
+        if all(abs(i - j) * PAS >= SEPARARE_MINIMA for j in alese):
+            alese.append(i)
+        if len(alese) == numar - 1:
+            break
+    return [0.0, *sorted(round((i + 0.5) * PAS, 2) for i in alese), round(len(miscari) * PAS, 2)]
+
+
+def cadre_multishot(salvata: IdeeSalvata, video: Path) -> list[CadruMontaj]:
     """Tăieturile montajului dintr-un video multi-shot: tăietura planului k ia mijlocul cadrului k din video."""
+    granite = granite_multishot(video, len(salvata.idee.planuri))
+    log.info("%s: cadrele încep la %s s", video.name, granite[:-1])
     rezultat = []
     for c in salvata.idee.cadre:
+        a, b = granite[c.plan - 1], granite[c.plan]
         lungime = c.pana_la - c.de_la
-        start = (c.plan - 1) * durata_cadru + max(durata_cadru - lungime, 0) / 2
+        start = a + max(b - a - lungime, 0) / 2
         rezultat.append(CadruMontaj(imagine=video, de_la=c.de_la, pana_la=c.pana_la, inceput_sursa=round(start, 3)))
     return rezultat
 
 
 def monteaza_multishot(salvata: IdeeSalvata, video: Path, iesire: Path) -> Path:
     return monteaza(
-        cadre=cadre_multishot(salvata, video, DURATA_TEXT),
+        cadre=cadre_multishot(salvata, video),
         texte=salvata.idee.text_ecran,
         audio=stocare.cale_audio(salvata.piesa_id),
         start_audio=salvata.fragment.start,
