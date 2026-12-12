@@ -69,9 +69,24 @@ def aplica_reguli(
     else:
         cadre = imparte_lungi(idee.cadre, beaturi, max_taietura)
         texte = list(idee.text_ecran)
-    if titlu:
+    if format == "ugc":
+        texte = texte_ugc(texte, titlu, durata)
+    elif titlu:
         texte = cu_titlu(texte, titlu, durata, cadre[-1].pana_la, beaturi)
     return idee.model_copy(update={"cadre": cadre, "text_ecran": texte})
+
+
+DURATA_TITLU_UGC = 2.0  # la ugc, titlul apare doar în ultimele 2 s
+
+
+def texte_ugc(texte: list[TextEcran], titlu: str, durata: float) -> list[TextEcran]:
+    """La ugc: un singur hook, de la 0 până apare titlul, iar titlul („Artist – Titlu”) exact în ultimele 2 s."""
+    final = round(durata - DURATA_TITLU_UGC, 3)
+    hook = next((t for t in sorted(texte, key=lambda t: t.de_la) if not este_titlu(t.text, titlu)), None)
+    rezultat = [TextEcran(de_la=0.0, pana_la=final, text=hook.text)] if hook else []
+    if titlu:
+        rezultat.append(TextEcran(de_la=final, pana_la=float(durata), text=titlu))
+    return rezultat
 
 
 def taieturi_unice(

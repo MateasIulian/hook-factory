@@ -84,14 +84,23 @@ def construieste_filtru(
     preset: Preset,
     durata: float,
     ambianta: list[PistaAmbianta] = (),
+    zoom: float = 1.0,
+    pozitii: dict[int, float] | None = None,
 ) -> str:
-    """`filter_complex`-ul complet. Ordinea intrărilor: cadre, texte, eticheta AI, audio."""
+    """`filter_complex`-ul complet. Ordinea intrărilor: cadre, texte, eticheta AI, audio.
+
+    `zoom` > 1: zoom digital fix, cu crop-ul lipit sus (fețele coboară spre mijloc).
+    `pozitii`: textul j → centrul lui pe verticală (fracție din înălțime), peste poziția presetului."""
     parti = _segmente(cadre, preset)
     parti.append(_legatura(cadre, preset))
-    parti.append(_grading(preset, durata, min(cadre[-1].pana_la, durata)))
+    if zoom > 1:
+        parti.append(f"[legat]crop=iw/{zoom}:ih/{zoom}:(iw-ow)/2:0,scale={LATIME}:{INALTIME},setsar=1[incadrat]")
+    parti.append(_grading(preset, durata, min(cadre[-1].pana_la, durata), "[incadrat]" if zoom > 1 else "[legat]"))
     eticheta = "[graded]"
     for j, text in enumerate(texte):
-        filtre, eticheta = _text(j, len(cadre) + j, text, preset, eticheta)
+        pozitie = (pozitii or {}).get(j)
+        stil = preset.model_copy(update={"text": preset.text.model_copy(update={"pozitie_y": pozitie})}) if pozitie else preset
+        filtre, eticheta = _text(j, len(cadre) + j, text, stil, eticheta)
         parti += filtre
     parti.append(_eticheta_ai(eticheta, len(cadre) + len(texte)))
     parti.append(_audio(len(cadre) + len(texte) + 1, preset, durata, ambianta))
@@ -140,7 +149,7 @@ def _legatura(cadre: list[CadruMontaj], preset: Preset) -> str:
     return ";".join(parti)
 
 
-def _grading(preset: Preset, durata: float, sfarsit_imagine: float) -> str:
+def _grading(preset: Preset, durata: float, sfarsit_imagine: float, intrare: str = "[legat]") -> str:
     """Grading-ul presetului, apoi halation (luminile puternice, estompate și calde, adăugate în „screen”),
     grain fin și fade-ul final spre negru (singura tranziție lină). Dacă imaginea se termină înainte de
     `durata`, restul e negru."""
@@ -152,9 +161,9 @@ def _grading(preset: Preset, durata: float, sfarsit_imagine: float) -> str:
     grain = f"noise=c0s={preset.grain}:c0f=t+u," if preset.grain else ""
     grading = f"{preset.grading}," if preset.grading else ""  # ugc: fără grading, imaginea rămâne ca de telefon
     if not preset.halation:
-        return f"[legat]{grading}{grain}{finisaj}[graded]"
+        return f"{intrare}{grading}{grain}{finisaj}[graded]"
     return (
-        f"[legat]{preset.grading},split[baza][lumini];"
+        f"{intrare}{preset.grading},split[baza][lumini];"
         f"[lumini]curves=all='0/0 0.72/0 1/1',gblur=sigma=14,"
         f"colorchannelmixer=rr=1:gg=0.42:bb=0.2[halo];"
         f"[baza][halo]blend=all_mode=screen:all_opacity={preset.halation},{grain}{finisaj}[graded]"
@@ -253,6 +262,8 @@ def monteaza(
     preset: Preset,
     iesire: Path,
     ambianta: list[PistaAmbianta] = (),
+    zoom: float = 1.0,
+    pozitii: dict[int, float] | None = None,
 ) -> Path:
     """Montează clipul final 1080×1920 și întoarce calea mp4-ului; `ambianta` se mixează sub muzică."""
     if not cadre:
@@ -262,7 +273,7 @@ def monteaza(
         folder = Path(tmp)
         imagini_text = [randeaza_text(t.text, preset.text, folder / f"text_{j}.png") for j, t in enumerate(texte)]
         eticheta_ai = randeaza_eticheta_ai(folder / "ai.png", preset.text.font)
-        filtru = construieste_filtru(cadre, texte, preset, durata, ambianta)
+        filtru = construieste_filtru(cadre, texte, preset, durata, ambianta, zoom, pozitii)
         comanda = construieste_comanda(cadre, imagini_text, eticheta_ai, audio, start_audio, filtru, durata, iesire, ambianta)
         proces = subprocess.run(comanda, capture_output=True, text=True)
     if proces.returncode != 0:

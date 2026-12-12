@@ -92,9 +92,26 @@ def placeholdere_pentru(salvata: IdeeSalvata, folder: Path) -> list[Path]:
     ]
 
 
+def pozitii_text_automat(salvata: IdeeSalvata, surse: list[Path], folder: Path, preferata: float | None = None) -> dict[int, float]:
+    """Controlul „textul nu acoperă fețe”: montează clipul fără text, găsește fețele și alege poziția fiecărui text."""
+    from app.services.text_fete import (
+        pozitii_fara_fete,  # import local: text_fete importă controlul de calitate
+    )
+
+    fara_text = salvata.model_copy(update={
+        "idee": salvata.idee.model_copy(update={"text_ecran": []}),
+        "regie": salvata.regie.model_copy(update={"pozitii_text": {}}),
+    })
+    video = monteaza_idee(fara_text, surse, folder / "fara_text.mp4")
+    return pozitii_fara_fete(video, salvata.idee.text_ecran, preset_pentru(salvata.format).text, folder / "control_text",
+                             preferata)
+
+
 def monteaza_idee(salvata: IdeeSalvata, surse: list[Path], iesire: Path, ambianta: list[PistaAmbianta] = ()) -> Path:
     return monteaza(
         ambianta=list(ambianta),
+        zoom=salvata.regie.zoom,
+        pozitii=salvata.regie.pozitii_text,
         cadre=cadre_din_idee(salvata, surse),
         texte=salvata.idee.text_ecran,
         audio=stocare.cale_audio(salvata.piesa_id),

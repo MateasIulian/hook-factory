@@ -111,7 +111,11 @@ Colegul construiește deja interfața pe el.
   piesei pe fundal; camera se mișcă doar natural, cum filmează omul.
 - **Potrivirea cu piesa prin atmosferă, nu prin versuri;** vârful acțiunii cade pe hook. Autoevaluarea are criteriul
   `potrivire_piesa`: dacă clipul ar merge la fel pe o piesă tristă sau pe rap agresiv, conceptul se rescrie.
-- Text: un singur hook (max. 2 rânduri) și, la final, „Artist – Titlu” (`artist.txt` lângă piesă).
+- Text: un singur hook (max. 2 rânduri), pe ecran până la ultimele 2 s; titlul „Artist – Titlu” (`artist.txt` lângă piesă)
+  apare **doar în ultimele 2 s**.
+- **Controlul de calitate al textului** (`text_fete.py`): Claude găsește fețele în cadrele clipului fără text; dacă textul
+  acoperă o față, se mută automat în prima zonă liberă (sus, jos-mijloc, mijloc), niciodată în ultimele 20% (interfața TikTok).
+- Remontaj fără credite (zoom digital opțional, crop lipit sus): `python -m app.unelte.remonteaza_ugc <idee> <video> <iesire>`.
 - Realism de telefon (`STIL_TELEFON`, `SISTEM_IMAGINI_UGC`, `SISTEM_VIDEO_UGC`), montaj fără film look (presetul `ugc`).
 - Comparația de modele (Veo 3.1, Seedance 2.5, Gemini Omni 1.2 Flash): `python -m app.unelte.compara_modele`.
 

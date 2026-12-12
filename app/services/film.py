@@ -21,7 +21,7 @@ from app.models.job import Job
 from app.models.montaj import PistaAmbianta
 from app.services import magnific, stocare
 from app.services.claude import cere_structurat
-from app.services.clip import lungimi_pe_plan, monteaza_idee
+from app.services.clip import lungimi_pe_plan, monteaza_idee, pozitii_text_automat
 from app.services.control_calitate import controleaza, controleaza_cadru
 from app.services.generare import (
     EroareGenerare,
@@ -308,6 +308,9 @@ def monteaza_film(salvata: IdeeSalvata, folder: Path) -> Path:
     surse = surse_film(folder, len(salvata.idee.planuri))
     maxime = {n: durata_video(cale) for n, cale in enumerate(surse, start=1)}
     salvata = reaplica_reguli(salvata, maxime)
+    if salvata.format == "ugc":  # rețeta ugc: textul nu acoperă nicio față (controlul de calitate îl mută)
+        pozitii = pozitii_text_automat(salvata, surse, folder)
+        salvata = salvata.model_copy(update={"regie": salvata.regie.model_copy(update={"pozitii_text": pozitii})})
     stocare.salveaza_idee(salvata)
     return monteaza_idee(salvata, surse, folder / "clip.mp4", ambianta_film(salvata, folder))
 

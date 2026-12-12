@@ -141,7 +141,9 @@ class Regie(BaseModel):
     inlantuit: bool = False
     chei: list[str] = []
     sunete: list[Sunet] = []  # ambianța sub muzică (ploaie, tren, uși)
-    control_extra: dict[int, str] = {}  # verificări în plus la controlul unui cadru (ex. felinarele nu se transformă)  # personajul după ghidul Magnific „Character Pipeline”: fotografie cu blitz + character sheet
+    control_extra: dict[int, str] = {}
+    zoom: float = 1.0  # zoom digital fix la montaj, cu crop-ul lipit sus (> 1 = mai aproape)
+    pozitii_text: dict[int, float] = {}  # textul j → centrul pe verticală (fracție), ales să nu acopere fețele  # verificări în plus la controlul unui cadru (ex. felinarele nu se transformă)  # personajul după ghidul Magnific „Character Pipeline”: fotografie cu blitz + character sheet
 
 
 class IdeeSalvata(BaseModel):

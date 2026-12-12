@@ -115,7 +115,7 @@ def optiuni_control(folder: Path) -> Optiuni:
     s = setari()
     return Optiuni(
         model=s.model_control, effort=s.effort_control, tools="Read", permise=["Read"],
-        directoare=[str(folder)], timeout_s=s.timeout_control_s,
+        directoare=[str(folder.resolve())], timeout_s=s.timeout_control_s,
     )
 
 

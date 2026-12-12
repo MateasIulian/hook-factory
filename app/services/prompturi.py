@@ -113,7 +113,8 @@ Câmpurile:
   (pe hook), și mișcarea naturală a telefonului; timp real.
 - `cadre`: exact 1 tăietură, planul 1, de la 0 la durata clipului.
 - `text_ecran`: UN SINGUR text, hook-ul de la 0 s (maximum 8–10 cuvinte, încape pe 2 rânduri), care oprește scroll-ul.
-  Titlul piesei, cu artistul, îl adăugăm noi la final.
+  Stă pe ecran până la ultimele 2 secunde; atunci apare titlul piesei, cu artistul, pe care îl adăugăm noi.
+  Unde stă textul pe verticală alegem noi, ca să nu acopere nicio față.
 - `personaj`: descriere fizică detaliată a personajului principal; ceilalți, dacă apar, descriși scurt în `descriere`.
 - `vers_cheie`: hook-ul piesei, EXACT cum apare în listă.
 
