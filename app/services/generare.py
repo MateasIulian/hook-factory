@@ -246,7 +246,13 @@ def remonteaza_storyboard(job_id: str) -> Path:
     job = joburi.citeste(job_id)
     salvata = stocare.citeste_idee(job.idee_id)
     folder = joburi.dir_job(job_id)
-    imagini = [next(folder.glob(f"plan_{n:02d}.*")) for n in range(1, len(salvata.idee.planuri) + 1)]
+    numar = len(salvata.idee.planuri)
+    if salvata.regie.inlantuit:  # film legat: cheile K0..Kn; previzualizarea arată startul fiecărui cadru
+        chei = [next(folder.glob(f"cheie_{k}.*")) for k in range(len(salvata.regie.chei))]
+        clip = monteaza_idee(salvata, chei[:numar], folder / "clip.mp4")
+        joburi.actualizeaza(job_id, imagini=[joburi.url_output(job_id, i) for i in chei])
+        return clip
+    imagini = [next(folder.glob(f"plan_{n:02d}.*")) for n in range(1, numar + 1)]
     clip = monteaza_idee(salvata, imagini, folder / "clip.mp4")
     joburi.actualizeaza(job_id, imagini=[joburi.url_output(job_id, i) for i in imagini])
     return clip

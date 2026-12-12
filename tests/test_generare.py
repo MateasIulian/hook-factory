@@ -388,3 +388,35 @@ def test_film_legat_inlantuie_cadrele_si_se_opreste_la_defect(
     assert unu["keyframes"] == {"start": {"type": "image", "url": "K0"}, "end": {"type": "image", "url": "K1"}}
     assert doi["keyframes"] == {"start": {"type": "image", "url": ids[1], "frame": "end"}, "end": {"type": "image", "url": "K2"}}
     assert unu["resolution"] == "1080p" and unu["slug"] == "google-veo3_1"
+
+
+def test_regenerarea_unor_chei_le_pastreaza_pe_celelalte(magnific_fals: list, piesa_id: str, tmp_path: Path, monkeypatch) -> None:
+    import json as _json
+
+    from app.models.idei import Regie
+    from app.models.job import Job
+    from app.services import inlantuire
+
+    regie = Regie(variante_imagine=2, personaj_ghid=True, inlantuit=True, chei=["k0", "k1", "k2", "k3"])
+    salvata = idee_salvata(piesa_id, planuri=3).model_copy(update={"regie": regie})
+    stocare.salveaza_idee(salvata)
+    for tip in ("personaj", "sheet"):
+        (tmp_path / f"{tip}.jpg").write_bytes(b"img")
+        stocare.salveaza_personaj(piesa_id, salvata.idee.idee_id, f"{tip}_id", tmp_path / f"{tip}.jpg", tip)
+    folder = setari().dir_output / "j_chei"
+    folder.mkdir(parents=True, exist_ok=True)
+    for k in range(4):
+        (folder / f"cheie_{k}.jpg").write_bytes(b"vechi")
+    (folder / "chei.json").write_text(_json.dumps({str(k): f"vechi_{k}" for k in range(4)}))
+    joburi.salveaza(Job(job="j_chei", idee_id=salvata.idee.idee_id, stare="gata", progres=100, etapa="gata",
+                        credite_estimate=0, pornit_la=0))
+    monkeypatch.setattr(inlantuire, "alege_variante", lambda s, variante, ref, f, d: {1: 2, 2: 1})
+
+    inlantuire.regenereaza_chei("j_chei", [0, 2])
+
+    chei = inlantuire.citeste_chei(folder)
+    assert chei[1] == "vechi_1" and chei[3] == "vechi_3"  # neatinse
+    assert chei[0] != "vechi_0" and chei[2] != "vechi_2"
+    assert (folder / "cheie_0.jpg").read_bytes() == b"img" and (folder / "vechi" / "cheie_0.jpg").read_bytes() == b"vechi"
+    assert (folder / "cheie_1.jpg").read_bytes() == b"vechi"
+    assert joburi.citeste("j_chei").planuri_ids == {1: chei[0], 2: chei[1], 3: chei[2]}

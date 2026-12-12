@@ -83,3 +83,46 @@ def rol_cheie(k: int) -> str:
 
 def citeste_chei(folder: Path) -> dict[int, str]:
     return {int(k): v for k, v in json.loads((folder / FISIER_CHEI).read_text("utf-8")).items()}
+
+
+def regenereaza_chei(job_id: str, chei: list[int]) -> tuple[int, Path]:
+    """Refă imaginile-cheie `chei` ale unui storyboard de film legat (cu variante și alegere automată), din scenele
+    actuale ale regiei. Celelalte chei rămân. Cele vechi se mută în `vechi/`. Întoarce (credite, previzualizarea)."""
+    from app.services import (
+        joburi,  # import local: joburi importă film, care importă inlantuire
+    )
+    from app.services.generare import remonteaza_storyboard
+
+    job = joburi.citeste(job_id)
+    salvata = stocare.citeste_idee(job.idee_id)
+    folder = joburi.dir_job(job_id)
+    arhiva = folder / "vechi"
+    arhiva.mkdir(exist_ok=True)
+    for k in chei:
+        for f in folder.glob(f"cheie_{k}*"):
+            f.rename(arhiva / f.name)
+
+    noi: list[str] = []
+    partial_regie = salvata.regie.model_copy(update={"chei": [salvata.regie.chei[k] for k in chei]})
+    tmp = folder / "chei_noi"
+    tmp.mkdir(exist_ok=True)
+    try:
+        genereaza_chei(salvata.model_copy(update={"regie": partial_regie}), tmp, lambda p, e: log.info("%s: %s", job_id, e), noi)
+    finally:
+        cost = magnific.cost_real(noi) if noi else 0
+        joburi.actualizeaza(job_id, identificatori=[*job.identificatori, *noi], cost_credite=(job.cost_credite or 0) + cost)
+
+    alese_noi = citeste_chei(tmp)
+    toate = citeste_chei(folder)
+    for i, k in enumerate(chei):  # în folderul temporar, cheia i corespunde cheii k din regie
+        for f in tmp.glob(f"cheie_{i}*"):
+            f.rename(folder / f.name.replace(f"cheie_{i}", f"cheie_{k}", 1))
+        toate[k] = alese_noi[i]
+    for nume in ("alegere_variante.json", "variante.json"):
+        if (tmp / nume).is_file():
+            (tmp / nume).rename(folder / f"{Path(nume).stem}_chei_{'_'.join(map(str, chei))}.json")
+    shutil.rmtree(tmp, ignore_errors=True)
+    (folder / FISIER_CHEI).write_text(json.dumps(toate, indent=2), encoding="utf-8")
+    numar = len(salvata.idee.planuri)
+    joburi.actualizeaza(job_id, planuri_ids={n: toate[n - 1] for n in range(1, numar + 1)})
+    return cost, remonteaza_storyboard(job_id)
