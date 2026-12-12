@@ -3,6 +3,7 @@
 from app.models.talente import CalitatePotrivire, Recomandare
 from app.services.talente import config as c
 from app.services.talente.scorare import Evaluare
+from app.services.talente.text import etichete
 
 ETICHETE: dict[CalitatePotrivire, str] = {
     "buna": "Potrivire bună",
@@ -28,11 +29,12 @@ def calitate_potrivire(scor: int) -> CalitatePotrivire:
 
 
 def motiv_nisa_indepartata(evaluare: Evaluare) -> str:
-    teme = ", ".join(evaluare.teme_brand)
-    if evaluare.teme_comune:
-        cate = f"doar {len(evaluare.teme_comune)} din {len(evaluare.teme_brand)} teme ale brandului ({teme}) apar"
+    """Temele apar cu denumirile pentru oameni, fără dubluri; numărătoarea e pe aceleași denumiri."""
+    teme, comune = etichete(evaluare.teme_brand), etichete(evaluare.teme_comune)
+    if comune:
+        cate = f"doar {len(comune)} din {len(teme)} teme ale brandului ({', '.join(teme)}) apar"
     else:
-        cate = f"niciuna dintre temele brandului ({teme}) nu apare"
+        cate = f"niciuna dintre temele brandului ({', '.join(teme)}) nu apare"
     return f"Nișă îndepărtată: {cate} în conținutul talentului; scorul final e limitat la cel mult {c.PLAFON_NISA}."
 
 
@@ -44,7 +46,8 @@ def motiv_calitate(evaluare: Evaluare) -> str:
     calitate = calitate_potrivire(scor)
     inceput = f"{ETICHETE[calitate]} (scor {scor})"
     if calitate == "buna":
-        return f"{inceput}: teme comune cu brandul: {', '.join(evaluare.teme_comune)}." if evaluare.teme_comune else f"{inceput}."
+        comune = etichete(evaluare.teme_comune)
+        return f"{inceput}: teme comune cu brandul: {', '.join(comune)}." if comune else f"{inceput}."
     slabe = [
         SLABICIUNI[nume]
         for nume, valoare in evaluare.componente.items()

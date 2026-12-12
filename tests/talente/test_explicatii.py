@@ -170,3 +170,41 @@ def test_fallback_si_raspunsul_partial_nu_intra_in_cache(claude_explicatii: Clau
     assert explica(BRAND, PROFIL, top, Termen(90))[1] == "fallback"
     assert explica(BRAND, PROFIL, top, Termen(90))[1] == "fallback"
     assert not explicatii_modul.CACHE.cale.exists()
+
+
+# --- Calitatea potrivirii în explicații (v5.9) ---
+
+
+def test_promptul_primeste_calitatea_motivul_ei_si_reach_ul(claude_explicatii: ClaudeFals) -> None:
+    claude_explicatii.raspunsuri = [explicatii_pentru_toti]
+    explica(BRAND, PROFIL, evaluari("killa-fonic", "corina-hendler"), Termen(90))
+
+    mesaj = claude_explicatii.apeluri[0]["mesaj"]
+    talente = json.loads(mesaj[mesaj.index("[", mesaj.index("Talentele")):])
+    calitati = {t["talent_id"]: t["calitate_potrivire"] for t in talente}
+    assert calitati == {"killa-fonic": "buna", "corina-hendler": "slaba"}
+    corina = next(t for t in talente if t["talent_id"] == "corina-hendler")
+    assert corina["motiv_calitate"].startswith("Nișă îndepărtată")
+    assert set(corina["reach_tiktok"]) == {"vizualizari_mediane_pe_clip", "cpm_estimat_eur", "nota"}
+
+
+def test_regula_pentru_potrivirile_partiale_si_slabe() -> None:
+    from app.services.talente.prompturi import CERINTE_EXPLICATII
+
+    assert "la „partiala” sau „slaba”" in CERINTE_EXPLICATII and "reach sau CPM bun" in CERINTE_EXPLICATII
+    assert "Nu sună ca o potrivire bună" in CERINTE_EXPLICATII and "la „buna”: motivul rămâne ca de obicei" in CERINTE_EXPLICATII
+
+
+def test_alta_calitate_alta_cheie_de_cache() -> None:
+    from dataclasses import replace
+
+    killa = evaluari("killa-fonic")[0]
+    slaba = replace(killa, scor=40.0)
+    assert explicatii_modul.cheie_cache(BRAND, PROFIL, [killa]) != explicatii_modul.cheie_cache(BRAND, PROFIL, [slaba])
+
+
+def test_motivul_de_rezerva_incepe_cu_limita_la_potrivirea_slaba() -> None:
+    explicatii, generat = explica(BRAND, PROFIL, evaluari("corina-hendler", "killa-fonic"), Termen(0))
+    assert generat == "fallback"
+    assert explicatii["corina-hendler"].motiv.startswith("Nișă îndepărtată: niciuna dintre temele brandului (videoclipuri muzicale)")
+    assert explicatii["killa-fonic"].motiv.startswith("Valori comune: autenticitate, creativitate.")  # „buna” rămâne la fel

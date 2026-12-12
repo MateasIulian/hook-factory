@@ -25,7 +25,7 @@ def test_pragurile_de_calitate(scor: int, calitate: str) -> None:
 
 def test_motivul_spune_ca_nisa_e_indepartata() -> None:
     motiv = motiv_calitate(evalueaza_talent(TROTINETE, talent("profa-de-social-media")))
-    assert motiv.startswith("Nișă îndepărtată: niciuna dintre temele brandului (lifestyle_zilnic, travel) nu apare")
+    assert motiv.startswith("Nișă îndepărtată: niciuna dintre temele brandului (viața de zi cu zi, călătorii) nu apare")
     assert f"cel mult {c.PLAFON_NISA}" in motiv
 
 
@@ -37,7 +37,7 @@ def test_motivul_numara_temele_comune_sub_prag() -> None:
 def test_motivul_potrivirii_bune_numeste_temele_comune() -> None:
     evaluare = evalueaza_talent(BAZA, talent("killa-fonic"))
     assert calitate_potrivire(round(evaluare.scor)) == "buna"
-    assert motiv_calitate(evaluare) == f"Potrivire bună (scor {round(evaluare.scor)}): teme comune cu brandul: videoclipuri_muzicale."
+    assert motiv_calitate(evaluare) == f"Potrivire bună (scor {round(evaluare.scor)}): teme comune cu brandul: videoclipuri muzicale."
 
 
 def test_motivul_potrivirii_partiale_numeste_componentele_slabe() -> None:
@@ -52,3 +52,11 @@ def test_motivul_potrivirii_partiale_numeste_componentele_slabe() -> None:
 )
 def test_nota_catalogului_doar_cand_nicio_recomandare_nu_e_buna(calitati: list[str], nota: str | None) -> None:
     assert nota_catalog([SimpleNamespace(calitate_potrivire=x) for x in calitati]) == nota
+
+
+def test_temele_apar_o_singura_data_cu_denumiri_pentru_oameni() -> None:
+    multe = replace(TROTINETE, categorii=("Travel", "travel", "Cooking", "Sport", "Parenting & Family", "Comedians",
+                                          "Actors", "film", "podcast"))
+    motiv = motiv_calitate(evalueaza_talent(multe, talent("corina-hendler")))
+    assert motiv.startswith("Nișă îndepărtată: doar 1 din 8 teme ale brandului (călătorii, gătit, sport, familie și parenting,")
+    assert motiv.count("călătorii") == 1 and "_" not in motiv

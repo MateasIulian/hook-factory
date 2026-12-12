@@ -53,6 +53,12 @@ CERINTE_PROFIL = """Profilul cerut:
 CERINTE_EXPLICATII = """Pentru FIECARE talent primit (același `talent_id`, niciunul în plus sau în minus):
 - `motiv`: 2–3 propoziții, în română, care se referă DOAR la câmpurile primite: valorile comune, publicul estimat
   al talentului față de publicul țintă al brandului, nișa și tipul de conținut. Publicul și valorile talentului sunt estimări.
+  Fiecare talent are `calitate_potrivire` și `motiv_calitate`, calculate în cod:
+  - la „partiala” sau „slaba”: motivul spune cinstit, din prima propoziție, de ce potrivirea e limitată (pornind de la
+    `motiv_calitate`, reformulat natural), apoi de ce merită totuși luat în calcul (de exemplu reach sau CPM bun din
+    `reach_tiktok`, comparat cu ceilalți talenți; CPM mai mic = mai rentabil). Nu sună ca o potrivire bună;
+  - la „buna”: motivul rămâne ca de obicei.
+  Scrie temele și valorile cu cuvinte obișnuite, nu cu coduri (ex. „viața de zi cu zi”, nu „lifestyle_zilnic”).
 - `concept_campanie`:
   - `idee`: 1–2 propoziții, cu produsul integrat natural în conținutul obișnuit al talentului
     (doar din conținutul, tonul și publicul lui din catalog, fără presupuneri despre viața lui privată);

@@ -267,7 +267,7 @@ def test_fara_nisa_comuna_scorul_e_plafonat_si_nota_e_cinstita(
     for rec in corp["recomandari"]:
         if rec["talent_id"] != "chef-malai":  # singurul talent cu „Cooking”
             assert rec["scor"] <= 44 and rec["calitate_potrivire"] == "slaba"
-            assert rec["motiv_calitate"].startswith("Nișă îndepărtată: niciuna dintre temele brandului (Cooking)")
+            assert rec["motiv_calitate"].startswith("Nișă îndepărtată: niciuna dintre temele brandului (gătit)")
         assert rec["motiv"] == f"Motiv pentru {rec['talent_id']}."  # alternativele își păstrează motivul
     if all(rec["calitate_potrivire"] != "buna" for rec in corp["recomandari"]):
         assert corp["nota_catalog"] == "Catalogul demo nu are încă un talent foarte potrivit pentru acest brand."

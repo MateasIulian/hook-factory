@@ -24,24 +24,30 @@ from app.models.talente import (
 from app.services.claude import EroareClaude, cere_structurat
 from app.services.talente.apel_claude import Termen, optiuni
 from app.services.talente.cache_json import CacheJson
+from app.services.talente.calitate import calitate_potrivire, motiv_calitate
 from app.services.talente.config import CONCEPT_PE_PLATFORMA, PRAG_MOTIV_REZERVA
 from app.services.talente.prompturi import SISTEM_EXPLICATII, mesaj_explicatii
+from app.services.talente.reach import estimeaza_reach
 from app.services.talente.scorare import Evaluare
+from app.services.talente.text import eticheta, etichete
 
 log = logging.getLogger(__name__)
 
 CAMPURI_BRAND_PROMPT = {"nume", "produs", "public_tinta", "platforme_dorite"}  # ce intră din brand în prompt
+VERSIUNE_PROMPT = 2  # v5.9: calitatea potrivirii și reach-ul intră în prompt; explicațiile vechi nu se mai refolosesc
 CACHE: CacheJson[dict[str, ExplicatieTalent]] = CacheJson(
     RADACINA / "data" / "cache_explicatii.json", dict[str, ExplicatieTalent]
 )
 
 
 def cheie_cache(brand: BrandInput, profil: ProfilBrand, evaluari: list[Evaluare]) -> str:
-    """Profilul brandului + datele brandului din prompt + ID-urile talentelor din top, în ordine."""
+    """Profilul brandului + datele brandului din prompt + talentele din top (ID și calitatea), în ordine."""
     date = {
+        "versiune": VERSIUNE_PROMPT,
         "profil": profil.model_dump(mode="json"),
         "brand": brand.model_dump(mode="json", include=CAMPURI_BRAND_PROMPT),
         "talente": [e.talent.id for e in evaluari],
+        "calitati": [calitate_potrivire(round(e.scor)) for e in evaluari],
     }
     return hashlib.sha256(json.dumps(date, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
@@ -87,7 +93,7 @@ def cere_explicatii(
     if (optiuni_apel := optiuni(termen)) is None:
         log.warning("Nu mai e timp pentru explicații")
         return []
-    mesaj = mesaj_explicatii(brand, profil, [date_talent(e) for e in evaluari])
+    mesaj = mesaj_explicatii(brand, profil, [date_talent(e, brand) for e in evaluari])
     try:
         return cere_structurat(SISTEM_EXPLICATII, mesaj, ExplicatiiClaude, optiuni_apel).explicatii
     except EroareClaude as exc:
@@ -95,9 +101,10 @@ def cere_explicatii(
         return []
 
 
-def date_talent(evaluare: Evaluare) -> dict[str, Any]:
-    """Doar câmpurile din catalog relevante pentru potrivire, plus scorurile calculate."""
+def date_talent(evaluare: Evaluare, brand: BrandInput) -> dict[str, Any]:
+    """Doar câmpurile din catalog relevante pentru potrivire, plus scorurile, calitatea potrivirii și reach-ul calculate."""
     t = evaluare.talent
+    reach = estimeaza_reach(t, 1, brand.platforme_dorite)  # CPM-ul nu depinde de numărul de livrabile
     return {
         "talent_id": t.id,
         "nume": t.nume,
@@ -116,6 +123,13 @@ def date_talent(evaluare: Evaluare) -> dict[str, Any]:
         "scor": round(evaluare.scor),
         "scor_detaliat": evaluare.scor_detaliat.model_dump(),
         "valori_comune": evaluare.valori_comune,
+        "calitate_potrivire": calitate_potrivire(round(evaluare.scor)),
+        "motiv_calitate": motiv_calitate(evaluare),
+        "reach_tiktok": {
+            "vizualizari_mediane_pe_clip": reach.vizualizari_mediane,
+            "cpm_estimat_eur": reach.cpm_estimat_eur,
+            "nota": reach.nota,
+        },
     }
 
 
@@ -136,26 +150,27 @@ def pe_platforma_talentului(explicatie: ExplicatieTalent, talent: Talent, brand:
     return explicatie.model_copy(update={"concept_campanie": concept.model_copy(update={"platforma": platforma})})
 
 
-def eticheta(valoare: str) -> str:
-    return valoare.replace("_", " ")
-
-
 def motiv_rezerva(evaluare: Evaluare, brand: BrandInput) -> str:
-    """Motivul din șablon, din componentele cu scor mare."""
+    """Motivul din șablon, din componentele cu scor mare; la potrivirea parțială sau slabă începe cu limita ei."""
+    limita = [] if calitate_potrivire(round(evaluare.scor)) == "buna" else [motiv_calitate(evaluare)]
+    return " ".join([*limita, *puncte_tari(evaluare, brand)])
+
+
+def puncte_tari(evaluare: Evaluare, brand: BrandInput) -> list[str]:
     parti = []
     if evaluare.valori_comune:
-        parti.append("Valori comune: " + ", ".join(map(eticheta, evaluare.valori_comune)) + ".")
+        parti.append("Valori comune: " + ", ".join(etichete(evaluare.valori_comune)) + ".")
     public = evaluare.componente["public"]
     if public is not None and public >= PRAG_MOTIV_REZERVA and brand.public_tinta:
         varsta = evaluare.talent.public_estimat.varsta
         parti.append(f"Public estimat {varsta}, care se suprapune cu ținta brandului ({brand.public_tinta.text()}).")
     if evaluare.categorii_comune:
-        parti.append("Nișă comună: " + ", ".join(map(eticheta, evaluare.categorii_comune)) + ".")
+        parti.append("Nișă comună: " + ", ".join(etichete(evaluare.categorii_comune)) + ".")
     if not parti:
         cunoscute = {n: v for n, v in evaluare.componente.items() if v is not None}
         cea_mai_buna = max(cunoscute, key=cunoscute.__getitem__) if cunoscute else "scorul total"
         parti.append(f"Cea mai bună potrivire la: {cea_mai_buna}.")
-    return " ".join(parti)
+    return parti
 
 
 def concept_rezerva(talent: Talent, brand: BrandInput) -> ConceptCampanie:
