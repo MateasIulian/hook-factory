@@ -61,10 +61,16 @@ Colegul construiește deja interfața pe el.
     tăiem 2–3 momente diferite, pe beat (`cadre[].plan` + momentul din plan calculat în `app/services/clip.py`).
   - Storyboard-ul are o imagine pe plan (nu pe tăietură): cel mult (6 + personaj) × 65 = 455 de credite pe 20 s.
 
-## Pauza de generare (12.12, ~11:30)
-- **Nu se generează nimic în Magnific** (imagini sau video) până la o nouă decizie explicită.
-- Se permit doar tool-urile gratuite: profil, sold, estimări (`simulate_cost`), citiri.
-- Următorul test permis: `/idei` (doar Claude) pe versurile reale, când piesele sunt în `piese/`.
+## Prioritatea (12.12, ~13:30): video cinematic de calitate de producție
+- Imaginile (storyboard) sunt doar pas intermediar spre video.
+- **Prompturile de imagine, stil cadru de film** (`app/services/prompturi_imagini.py`): personajul nu privește niciodată
+  în cameră și e surprins în mijlocul acțiunii; 35mm sau anamorfic, profunzime de câmp mică, lumină motivată,
+  contrast, atmosferă, compoziție de film, culori gradate. Referința personajului dă doar identitatea, nu poza.
+- **Etapa `film` e implementată** (`app/services/film.py`): toate planurile storyboard-ului aprobat devin video
+  în paralel (până la 6), cu imaginea planului ca prim cadru și `miscare` (tradusă în engleză) ca prompt;
+  montajul final taie din video-uri pe beat. Modelul video se alege după testul comparativ (`model_video` în config).
+- **Generarea în Magnific** se face doar la cerere explicită, cu costul arătat înainte (`simulate_cost` e gratuit).
+- **Planul de azi:** după testul Kling 2.5 / Seedance 2.0, film din cele mai bune 2–3 clipuri pentru draftul de la 20:00.
 
 ## Termene
 - Prima variantă (draft): azi, 12.12, între 20:00 și 22:00.
