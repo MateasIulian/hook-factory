@@ -36,6 +36,15 @@ Un tool care, dintr-o piesă a unui artist Global Records, creează automat un c
 - Eticheta „AI” e arsă în fiecare clip.
 - Cheile API stau doar în `.env`, niciodată în repo. `.env.example` conține doar numele variabilelor.
 
+## Etapa următoare: dezvoltarea ideii (decisă 12.12, ~11:30, încă neimplementată)
+- **Pauză de generare:** nu se generează nimic în Magnific până la o nouă decizie explicită.
+- **Piese reale:** alegem piesele Global Records pentru demo, cu mp3-ul și versurile lor.
+- **Formatele de clip:** le definim împreună (stiluri, durate, structură) înainte de cod.
+- **Video în locul imaginilor, în doi pași:**
+  1. **Storyboard pe imagini:** fluxul actual (personaj + câte o imagine pe cadru), ieftin, pentru aprobarea poveștii.
+  2. **Video doar pe povestea aprobată:** image-to-video pornind de la imaginile din storyboard.
+- Discutăm fiecare pas înainte de implementare.
+
 ## Termene
 - Prima variantă (draft): azi, 12.12, între 20:00 și 22:00.
 - Predarea: duminică, 13.12, la 10:00.
