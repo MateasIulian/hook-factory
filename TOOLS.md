@@ -6,7 +6,8 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 | Tool | Folosit pentru | Părți generate / asistate |
 |---|---|---|
 | Claude Code, mod non-interactiv `claude -p` (Claude Sonnet 5.5, abonament) | în aplicație: alege fragmentul și scrie cele 3 idei de poveste (`/idei`) | conținut generat de AI: ideile, personajele inventate, cadrele, textele de pe ecran |
-| Claude Code (Anthropic, model Claude Opus 5.5) | asistent de programare | cod server asistat de AI, revizuit și confirmat de echipă: `app/config.py`, `app/main.py`, `app/models/piesa.py`, `app/services/audio.py`, `app/services/stocare.py`, `app/api/piesa.py`, `app/models/idei.py`, `app/services/{fragment,aliniere,prompturi,claude,idei}.py`, `app/api/idei.py`, `app/models/montaj.py`, `app/services/{presete,grafica,montaj,clip}.py`, `tests/` |
+| Magnific (connector MCP, prin `claude -p`), model de imagine Nano Banana 3 | în aplicație: imaginea personajului și câte o imagine pe cadru, 9:16 | conținut generat de AI: toate imaginile din clipuri (personaje inventate); eticheta „AI” e arsă în clip |
+| Claude Code (Anthropic, model Claude Opus 5.5) | asistent de programare | cod server asistat de AI, revizuit și confirmat de echipă: `app/config.py`, `app/main.py`, `app/models/piesa.py`, `app/services/audio.py`, `app/services/stocare.py`, `app/api/piesa.py`, `app/models/idei.py`, `app/services/{fragment,aliniere,prompturi,claude,idei}.py`, `app/api/idei.py`, `app/models/montaj.py`, `app/services/{presete,grafica,montaj,clip}.py`, `app/services/{magnific,prompturi_imagini,generare,joburi}.py`, `app/models/job.py`, `app/api/clipuri.py`, `app/hooks/o_singura_generare.py`, `tests/` |
 
 ## Limbaje și librării
 | Nume | Licență | Folosit pentru |
@@ -21,6 +22,7 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 | soundfile (libsndfile) | BSD-3-Clause / LGPL | decodarea mp3 (prin librosa) |
 | FFmpeg | LGPL/GPL | montajul clipului: zoompan, xfade, grading, overlay, export H.264/AAC |
 | Pillow | MIT-CMU (HPND) | randarea textului de pe ecran, a etichetei „AI” și a placeholderelor |
+| httpx | BSD-3-Clause | descărcarea imaginilor generate |
 | pytest | MIT | teste |
 | Ruff | MIT | linter, la refactorizare |
 
@@ -28,6 +30,7 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 | Nume | Folosit pentru |
 |---|---|
 | ElevenLabs API | rezervă: sunete / efecte, dacă e nevoie |
+| Magnific (plan Plus) | generarea imaginilor prin connectorul MCP; fiecare generare consumă credite |
 | Pixabay API | rezervă: clipuri video de stock, dacă generarea AI e prea lentă (licența Pixabay Content License) |
 
 ## Date

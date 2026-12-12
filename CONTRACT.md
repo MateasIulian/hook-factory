@@ -1,4 +1,4 @@
-# CONTRACT.md: interfață ↔ server (v2)
+# CONTRACT.md: interfață ↔ server (v3)
 
 Sursa de adevăr pentru rute și formate. Orice schimbare se discută și se face întâi aici.
 Până e gata serverul, interfața folosește exemplele de mai jos ca date false.
@@ -158,8 +158,12 @@ Ideea vine deja legată de piesă, fragment, durată și brand, din `/idei`, aș
 
 **Răspuns `200`:**
 ```json
-{ "job": "j_cd34" }
+{ "job": "j_cd34", "credite_estimate": 325 }
 ```
+- `credite_estimate`: (1 personaj + nr. de cadre) × costul unei imagini (65 de credite, Nano Banana 3).
+- **`400`** dacă estimarea depășește limita pe job (implicit 2.500 de credite). Atunci nu pornește nimic.
+- `404` dacă ideea nu există.
+- Generarea durează câteva minute: interfața întreabă `GET /clipuri/{job}` la fiecare 2–3 s.
 
 ---
 
@@ -173,9 +177,9 @@ Exemplu: `GET http://localhost:8000/clipuri/j_cd34`
   "idee_id": "i_ef56",
   "stare": "in_lucru",
   "progres": 40,
-  "etapa": "generez cadrele video",
+  "etapa": "generez cadrele 2/4",
   "video": null,
-  "cost_lei": null,
+  "cost_credite": null,
   "eroare": null
 }
 ```
@@ -188,8 +192,8 @@ Exemplu: `GET http://localhost:8000/clipuri/j_cd34`
   "stare": "gata",
   "progres": 100,
   "etapa": "gata",
-  "video": "/output/j_cd34.mp4",
-  "cost_lei": 14.5,
+  "video": "/output/j_cd34/clip.mp4",
+  "cost_credite": 325,
   "eroare": null
 }
 ```
@@ -203,7 +207,7 @@ Exemplu: `GET http://localhost:8000/clipuri/j_cd34`
   "progres": 60,
   "etapa": "montaj",
   "video": null,
-  "cost_lei": 9.0,
+  "cost_credite": 325,
   "eroare": "FFmpeg a eșuat la montaj."
 }
 ```
@@ -211,12 +215,24 @@ Exemplu: `GET http://localhost:8000/clipuri/j_cd34`
 Câmpuri:
 - `stare`: `in_lucru | gata | eroare`.
 - `progres`: 0–100.
-- `etapa`: text scurt de afișat în interfață.
-- `cost_lei`: costul estimat al generării. E completat la `gata` și, dacă s-a consumat ceva, și la `eroare`.
+- `etapa`: text scurt de afișat în interfață, în ordine:
+  - `verific creditele`
+  - `generez personajul`
+  - `generez cadrele k/N`
+  - `montaj`
+  - `calculez costul`
+  - `gata`
+- `cost_credite`: creditele Magnific taxate efectiv. E completat la `gata` și, dacă s-a consumat ceva, și la `eroare`. Dacă nu se poate citi, rămâne `null`.
+- `video`: URL relativ, de exemplu `/output/j_cd34/clip.mp4`.
 
 ---
 
 ## Istoric
+- **v3:**
+  - `cost_lei` devine `cost_credite`;
+  - `/genereaza` întoarce și `credite_estimate` și dă `400` peste limita pe job;
+  - `video` e `/output/<job>/clip.mp4`;
+  - lista etapelor.
 - **v2:** câmpul `stil` (`cinematic | ugc`) la `/idei`, eroarea `502` pentru generarea ideilor.
 - **v1:**
   - fragmentul se alege la `/idei`;

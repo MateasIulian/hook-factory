@@ -26,6 +26,14 @@ class Setari(BaseSettings):
     model_idei: str = "claude-sonnet-5-5"
     effort_idei: str = "medium"
 
+    # Magnific prin connectorul MCP (claude -p)
+    model_agent_magnific: str = "claude-sonnet-5-5"
+    model_imagine: str = "imagen-nano-banana-3"
+    cost_credite_imagine: int = 65  # simulate_cost, 12.12.2026, 9:16, rezoluția implicită
+    limita_credite_job: int = 2500
+    imagini_in_paralel: int = 3
+    timeout_imagine_s: int = 420
+
 
 @lru_cache
 def setari() -> Setari:

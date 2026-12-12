@@ -2,6 +2,7 @@
 
 Răspunsul e structurat: trimitem schema JSON a unui model Pydantic (`--json-schema`),
 iar Claude Code întoarce obiectul validat în câmpul `structured_output`.
+Același apel servește și ideile (fără tool-uri) și Magnific (doar tool-urile MCP permise).
 """
 
 import json
@@ -11,6 +12,7 @@ import shutil
 import subprocess
 import tempfile
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
@@ -28,6 +30,24 @@ class EroareClaude(Exception):
     """Claude nu a putut da un răspuns valid."""
 
 
+@dataclass(frozen=True)
+class Optiuni:
+    """Cum pornește `claude -p`: model, tool-uri, MCP, hook-uri."""
+
+    model: str
+    effort: str
+    tools: str = ""  # tool-urile încorporate disponibile; "" = niciunul
+    permise: list[str] = field(default_factory=list)  # --allowedTools
+    mcp: bool = False  # True: încarcă connectorii claude.ai (Magnific) și așteaptă conectarea
+    setari_json: str | None = None  # --settings (hook-uri)
+    timeout_s: int = 240
+
+
+def optiuni_idei() -> Optiuni:
+    s = setari()
+    return Optiuni(model=s.model_idei, effort=s.effort_idei, timeout_s=s.timeout_claude_s)
+
+
 def gaseste_cli() -> str:
     """Calea către `claude`: din setări, din PATH sau din extensia VS Code (cea mai nouă)."""
     if setari().claude_cli:
@@ -40,41 +60,56 @@ def gaseste_cli() -> str:
     raise EroareClaude("Nu găsesc Claude Code (`claude`). Setează CLAUDE_CLI în .env.")
 
 
-def comanda(cli: str, sistem: str, schema: type[BaseModel]) -> list[str]:
-    s = setari()
-    return [
+def comanda(cli: str, sistem: str, schema: type[BaseModel], optiuni: Optiuni) -> list[str]:
+    cmd = [
         cli, "-p",
         "--output-format", "json",
-        "--model", s.model_idei,
-        "--effort", s.effort_idei,
-        "--tools", "",
-        "--strict-mcp-config",
+        "--model", optiuni.model,
+        "--effort", optiuni.effort,
+        "--tools", optiuni.tools,
         "--no-session-persistence",
         "--system-prompt", sistem,
         "--json-schema", json.dumps(schema.model_json_schema(), ensure_ascii=False),
     ]
+    if not optiuni.mcp:
+        cmd.append("--strict-mcp-config")
+    if optiuni.permise:
+        cmd += ["--allowedTools", *optiuni.permise]
+    if optiuni.setari_json:
+        cmd += ["--setting-sources", "", "--settings", optiuni.setari_json]
+    return cmd
 
 
-def mediu_abonament() -> dict[str, str]:
-    """Mediul procesului fără chei API, ca apelul să meargă sigur pe abonament."""
-    return {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
+def mediu(optiuni: Optiuni) -> dict[str, str]:
+    """Mediul procesului: fără chei API (sigur pe abonament); cu MCP, așteaptă conectorii."""
+    env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
+    if optiuni.mcp:
+        env |= {"MCP_CONNECTION_NONBLOCKING": "0", "MCP_TIMEOUT": "90000"}
+    return env
 
 
-def cere_structurat[T: BaseModel](sistem: str, mesaj: str, schema: type[T], rulare: Rulare = subprocess.run) -> T:
+def cere_structurat[T: BaseModel](
+    sistem: str,
+    mesaj: str,
+    schema: type[T],
+    optiuni: Optiuni | None = None,
+    rulare: Rulare = subprocess.run,
+) -> T:
     """Trimite `mesaj` (prin stdin) și întoarce răspunsul validat după `schema`."""
-    log.info("Cer de la %s prin claude -p: %s", setari().model_idei, schema.__name__)
+    optiuni = optiuni or optiuni_idei()
+    log.info("claude -p (%s, %s) → %s", optiuni.model, optiuni.effort, schema.__name__)
     try:
         proces = rulare(
-            comanda(gaseste_cli(), sistem, schema),
+            comanda(gaseste_cli(), sistem, schema, optiuni),
             input=mesaj,
             capture_output=True,
             text=True,
-            timeout=setari().timeout_claude_s,
+            timeout=optiuni.timeout_s,
             cwd=tempfile.gettempdir(),  # departe de CLAUDE.md-ul proiectului
-            env=mediu_abonament(),
+            env=mediu(optiuni),
         )
     except subprocess.TimeoutExpired as exc:
-        raise EroareClaude(f"claude -p a depășit {setari().timeout_claude_s} s.") from exc
+        raise EroareClaude(f"claude -p a depășit {optiuni.timeout_s} s.") from exc
     except OSError as exc:
         raise EroareClaude(f"Nu pot porni claude -p: {exc}") from exc
 
@@ -91,11 +126,11 @@ def citeste_rezultat[T: BaseModel](proces: subprocess.CompletedProcess[str], sch
     if rezultat.get("is_error") or rezultat.get("subtype") != "success":
         raise EroareClaude(f"claude -p a raportat o eroare: {str(rezultat.get('result'))[:300]}")
     if rezultat.get("structured_output") is None:
-        raise EroareClaude("claude -p nu a întors structured_output.")
+        raise EroareClaude(f"claude -p nu a întors structured_output: {str(rezultat.get('result'))[:300]}")
     try:
         obiect = schema.model_validate(rezultat["structured_output"])
     except ValidationError as exc:
         raise EroareClaude(f"Răspuns în afara schemei: {exc}") from exc
 
-    log.info("Răspuns primit în %s ms (cost echivalent API: %s $)", rezultat.get("duration_ms"), rezultat.get("total_cost_usd"))
+    log.info("Răspuns în %s ms (cost echivalent API: %s $)", rezultat.get("duration_ms"), rezultat.get("total_cost_usd"))
     return obiect

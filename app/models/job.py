@@ -1,0 +1,38 @@
+"""Modelele pentru /genereaza și /clipuri/{job}."""
+
+from typing import Literal
+
+from pydantic import BaseModel
+
+StareJob = Literal["in_lucru", "gata", "eroare"]
+
+
+class GenereazaCerere(BaseModel):
+    idee_id: str
+
+
+class GenereazaRaspuns(BaseModel):
+    job: str
+    credite_estimate: int
+
+
+class JobPublic(BaseModel):
+    """Ce vede interfața (CONTRACT.md, ruta 4)."""
+
+    job: str
+    idee_id: str
+    stare: StareJob
+    progres: int
+    etapa: str
+    video: str | None = None
+    cost_credite: int | None = None
+    eroare: str | None = None
+
+
+class Job(JobPublic):
+    """Starea completă, salvată în output/<job>/job.json."""
+
+    credite_estimate: int
+    identificatori: list[str] = []
+    pornit_la: float
+    durata_s: float | None = None

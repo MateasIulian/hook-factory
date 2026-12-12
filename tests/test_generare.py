@@ -1,0 +1,149 @@
+import time
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import setari
+from app.models.idei import Cadru, Fragment, Idee, IdeeSalvata
+from app.services import generare, joburi, magnific, stocare
+from app.services.prompturi_imagini import prompt_cadru, prompt_personaj
+
+
+def idee_salvata(piesa_id: str, cadre: int = 3, stil: str = "cinematic") -> IdeeSalvata:
+    pas = 20 / cadre
+    idee = Idee(
+        idee_id=stocare.genereaza_id("i"),
+        titlu="t",
+        rezumat="r",
+        personaj="Ana, 22 de ani",
+        cadre=[Cadru(de_la=i * pas, pana_la=(i + 1) * pas, descriere=f"scena {i}") for i in range(cadre)],
+        text_ecran=[],
+    )
+    salvata = IdeeSalvata(
+        idee=idee, piesa_id=piesa_id, durata=20, stil=stil, fragment=Fragment(start=0, final=20, motiv="m")
+    )
+    stocare.salveaza_idee(salvata)
+    return salvata
+
+
+@pytest.fixture
+def magnific_fals(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str | None]]:
+    """Magnific simulat: fiecare „generare” scrie un fișier și întoarce un identificator."""
+    generate: list[tuple[str, str | None]] = []
+
+    def genereaza(prompt: str, destinatie: Path, referinta: str | None = None) -> str:
+        destinatie.write_bytes(b"img")
+        generate.append((destinatie.name, referinta))
+        return f"c_{len(generate)}"
+
+    monkeypatch.setattr(magnific, "genereaza_imagine", genereaza)
+    monkeypatch.setattr(magnific, "sold_credite", lambda: 10_000)
+    monkeypatch.setattr(magnific, "cost_real", lambda ids: 65 * len(ids))
+    monkeypatch.setattr(generare, "monteaza_idee", lambda salvata, imagini, iesire: iesire)
+    monkeypatch.setattr(setari(), "dir_output", setari().dir_piese.parent / "output")
+    return generate
+
+
+@pytest.fixture
+def piesa_id() -> str:
+    return stocare.creeaza_piesa(b"mp3", "x")
+
+
+def test_estimare() -> None:
+    assert generare.estimeaza_credite(idee_salvata(stocare.creeaza_piesa(b"m", "x"), cadre=4)) == 5 * 65
+
+
+def test_fluxul_complet(magnific_fals: list, piesa_id: str, tmp_path: Path) -> None:
+    salvata = idee_salvata(piesa_id, cadre=3)
+    pasi: list[tuple[int, str]] = []
+    ids: list[str] = []
+
+    clip = generare.genereaza_clip(salvata, tmp_path / "job", lambda p, e: pasi.append((p, e)), ids)
+
+    assert clip == tmp_path / "job" / "clip.mp4"
+    assert magnific_fals[0] == ("personaj.png", None)
+    assert sorted(magnific_fals[1:]) == [(f"cadru_0{i}.png", "c_1") for i in (1, 2, 3)]
+    assert len(ids) == 4
+    progres = [p for p, _ in pasi]
+    assert progres == sorted(progres) and progres[-1] == 80
+    assert pasi[-1][1] == "montaj"
+
+
+def test_credite_insuficiente(magnific_fals: list, piesa_id: str, tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(magnific, "sold_credite", lambda: 100)
+    with pytest.raises(generare.EroareGenerare, match="insuficiente"):
+        generare.genereaza_clip(idee_salvata(piesa_id), tmp_path, lambda p, e: None, [])
+    assert magnific_fals == []
+
+
+def test_prompturi_imagini(piesa_id: str) -> None:
+    salvata = idee_salvata(piesa_id)
+    assert "Ana, 22 de ani" in prompt_personaj(salvata)
+    cadru = prompt_cadru(salvata, salvata.idee.cadre[0])
+    assert "scena 0" in cadru and "same person as in the reference" in cadru and "No logos." in cadru
+
+
+def asteapta_job(client: TestClient, job: str) -> dict:
+    for _ in range(100):
+        stare = client.get(f"/clipuri/{job}").json()
+        if stare["stare"] != "in_lucru":
+            return stare
+        time.sleep(0.05)
+    raise AssertionError("jobul nu s-a terminat")
+
+
+def test_rutele_genereaza_si_clipuri(client: TestClient, magnific_fals: list, piesa_id: str) -> None:
+    salvata = idee_salvata(piesa_id, cadre=4)
+
+    raspuns = client.post("/genereaza", json={"idee_id": salvata.idee.idee_id})
+    assert raspuns.status_code == 200
+    corp = raspuns.json()
+    assert corp["credite_estimate"] == 325 and corp["job"].startswith("j_")
+
+    stare = asteapta_job(client, corp["job"])
+    assert set(stare) == {"job", "idee_id", "stare", "progres", "etapa", "video", "cost_credite", "eroare"}
+    assert stare["stare"] == "gata" and stare["progres"] == 100
+    assert stare["video"] == f"/output/{corp['job']}/clip.mp4"
+    assert stare["cost_credite"] == 325
+    assert joburi.citeste(corp["job"]).durata_s is not None
+
+
+def test_job_esuat_pastreaza_costul(client: TestClient, magnific_fals: list, piesa_id: str, monkeypatch) -> None:
+    def montaj_esuat(*args):
+        raise RuntimeError("FFmpeg a eșuat")
+
+    monkeypatch.setattr(generare, "monteaza_idee", montaj_esuat)
+    job = client.post("/genereaza", json={"idee_id": idee_salvata(piesa_id, cadre=2).idee.idee_id}).json()["job"]
+
+    stare = asteapta_job(client, job)
+    assert stare["stare"] == "eroare" and "FFmpeg" in stare["eroare"]
+    assert stare["cost_credite"] == 3 * 65
+
+
+def test_limita_pe_job(client: TestClient, magnific_fals: list, piesa_id: str, monkeypatch) -> None:
+    monkeypatch.setattr(setari(), "limita_credite_job", 200)
+    raspuns = client.post("/genereaza", json={"idee_id": idee_salvata(piesa_id, cadre=4).idee.idee_id})
+
+    assert raspuns.status_code == 400 and "limita" in raspuns.json()["detail"]
+    assert magnific_fals == []
+
+
+def test_inexistente(client: TestClient) -> None:
+    assert client.post("/genereaza", json={"idee_id": "i_lipsa"}).status_code == 404
+    assert client.get("/clipuri/j_lipsa").status_code == 404
+
+
+def test_personajul_se_refoloseste(magnific_fals: list, piesa_id: str, tmp_path: Path) -> None:
+    salvata = idee_salvata(piesa_id, cadre=2)
+    generare.genereaza_clip(salvata, tmp_path / "j1", lambda p, e: None, [])
+    assert generare.estimeaza_credite(salvata) == 2 * 65  # personajul nu se mai plătește
+
+    magnific_fals.clear()
+    ids: list[str] = []
+    generare.genereaza_clip(salvata, tmp_path / "j2", lambda p, e: None, ids)
+
+    assert [nume for nume, _ in magnific_fals] != [] and "personaj.png" not in [n for n, _ in magnific_fals]
+    assert {ref for _, ref in magnific_fals} == {"c_1"}  # cadrele folosesc personajul din prima rulare
+    assert (tmp_path / "j2" / "personaj.png").read_bytes() == b"img"
+    assert len(ids) == 2

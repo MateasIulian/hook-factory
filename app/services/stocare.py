@@ -71,6 +71,21 @@ def salveaza_idee(idee: IdeeSalvata) -> None:
     (folder / f"{idee.idee.idee_id}.json").write_text(idee.model_dump_json(), encoding="utf-8")
 
 
+def salveaza_personaj(piesa_id: str, idee_id: str, identificator: str, imagine: Path) -> None:
+    """Personajul generat al unei idei, refolosit la reîncercări (același om, fără credite în plus)."""
+    folder = dir_piesa(piesa_id) / DIR_IDEI
+    shutil.copyfile(imagine, folder / f"{idee_id}_personaj.img")
+    (folder / f"{idee_id}_personaj.txt").write_text(identificator, encoding="utf-8")
+
+
+def citeste_personaj(piesa_id: str, idee_id: str) -> tuple[str, Path] | None:
+    folder = dir_piesa(piesa_id) / DIR_IDEI
+    identificator, imagine = folder / f"{idee_id}_personaj.txt", folder / f"{idee_id}_personaj.img"
+    if not (identificator.is_file() and imagine.is_file()):
+        return None
+    return identificator.read_text("utf-8").strip(), imagine
+
+
 def citeste_idee(idee_id: str) -> IdeeSalvata:
     gasite = list(setari().dir_piese.glob(f"*/{DIR_IDEI}/{idee_id}.json"))
     if not gasite:
