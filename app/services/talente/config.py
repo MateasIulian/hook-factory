@@ -29,7 +29,11 @@ PENALIZARE_RATA_MICA = -3.0
 MODIFICATOR_MAXIM = 5.0
 
 # Filtrele dure
-CATEGORII_RESTRICTIONATE = frozenset({"alcool", "pariuri", "tutun"})
+CATEGORII_RESTRICTIONATE = frozenset({"alcool", "pariuri", "tutun", "bauturi_energizante"})
+# Motivul de excludere, acolo unde legea e explicită (altfel, motivul general din scorare.py)
+MOTIVE_RESTRICTIE: dict[str, str] = {
+    "bauturi_energizante": "Public estimat cu minori; vânzarea către minori e interzisă (Legea 42/2024)",
+}
 VARSTA_MAJORAT = 18
 CUVANT_MINORI = "minori"  # mențiunea din atentie_brand
 CATEGORIE_NESPECIFICA = "altele"  # nu produce conflict de categorie
@@ -53,6 +57,12 @@ BUGET_MEGA_SUB_PRAG = 0.1  # bugetul brandului < PRAG_BUGET_MEGA
 # Câte recomandări
 LIMITA_IMPLICITA = 3
 LIMITA_MAXIMA = 5
+
+# Reach și CPM (nu intră în scor): vizualizările mediane TikTok × numărul de livrabile
+NR_LIVRABILE_IMPLICIT = 3
+NR_LIVRABILE_MAXIM = 50
+NOTA_FARA_DATE = "date insuficiente"
+NOTA_PE_TIKTOK = "estimare pe TikTok"
 
 # Claude (claude -p), pe abonament
 MODEL_CLAUDE = "claude-sonnet-5-5"

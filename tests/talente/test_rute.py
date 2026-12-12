@@ -19,7 +19,7 @@ VOLTUP: dict[str, Any] = {
 }
 CHEI_RECOMANDARE = {
     "talent_id", "nume", "nivel", "scor", "scor_detaliat", "componente_neutre", "valori_comune", "public",
-    "motiv", "concept_campanie", "plaja_pret", "in_buget", "riscuri",
+    "motiv", "concept_campanie", "plaja_pret", "in_buget", "riscuri", "reach",
 }
 
 
@@ -138,3 +138,73 @@ def test_top_cu_buget_mic_are_un_talent_in_buget(client: TestClient, claude_expl
 
     assert any(r["in_buget"] for r in recomandari)
     assert all(r["plaja_pret"]["premium_la_cerere"] == (r["nivel"] == "mega") for r in recomandari)
+
+
+# --- v5.2: reach, ordonare, /profil-brand ---
+
+
+def test_reach_pe_fiecare_recomandare(client: TestClient, claude_ok: tuple[ClaudeFals, ClaudeFals]) -> None:
+    corp = client.post("/potrivire-talente", json=VOLTUP | {"nr_livrabile": 5}).json()
+    for rec in corp["recomandari"]:
+        assert set(rec["reach"]) == {"platforma", "vizualizari_mediane", "nr_livrabile", "vizualizari_estimate",
+                                     "cost_estimat_eur", "cpm_estimat_eur", "estimat", "nota"}
+        assert rec["reach"]["nr_livrabile"] == 5 and rec["reach"]["estimat"] is True
+
+
+def test_ordonare_dupa_rentabilitate(client: TestClient, claude_profil: ClaudeFals,
+                                     claude_explicatii: ClaudeFals) -> None:
+    claude_profil.raspunsuri = [PROFIL_VALID | {
+        "valori": ["accesibilitate", "educatie", "inovatie_tech"], "ton": ["educativ", "relaxat"],
+        "categorie_produs": "fintech_banking", "categorii_relevante": ["tutoriale_educative", "clipuri_scurte"],
+        "interese_public": ["social media", "cariera"],
+    }]
+    claude_explicatii.raspunsuri = [explicatii_pentru_toti, explicatii_pentru_toti]
+    cont_zero = {"nume": "Cont Zero", "produs": "aplicație de bugetare pentru studenți", "buget_eur": 1500,
+                 "public_tinta": {"varsta_min": 18, "varsta_max": 26}, "platforme_dorite": ["tiktok", "instagram"],
+                 "limita": 5}
+
+    def ordine(ordonare: str) -> list[tuple[str, int | None]]:
+        corp = client.post("/potrivire-talente", json=cont_zero | {"ordonare": ordonare}).json()
+        return [(r["talent_id"], r["reach"]["cpm_estimat_eur"]) for r in corp["recomandari"]]
+
+    assert ordine("potrivire") == [("profa-de-social-media", 475), ("killa-fonic", 9), ("noua-unspe", 12),
+                                   ("corina-hendler", None), ("carmen-fit", None)]
+    assert ordine("rentabilitate") == [("killa-fonic", 9), ("noua-unspe", 12), ("profa-de-social-media", 475),
+                                       ("corina-hendler", None), ("carmen-fit", None)]
+
+
+@pytest.mark.parametrize("gresit", [{"nr_livrabile": 0}, {"nr_livrabile": 51}, {"ordonare": "pret"}])
+def test_campuri_v52_invalide_dau_422(client: TestClient, gresit: dict[str, Any]) -> None:
+    assert client.post("/potrivire-talente", json=VOLTUP | gresit).status_code == 422
+
+
+def test_profil_brand(client: TestClient, claude_profil: ClaudeFals) -> None:
+    claude_profil.raspunsuri = [PROFIL_VALID]
+
+    raspuns = client.post("/profil-brand", json=VOLTUP)
+
+    assert raspuns.status_code == 200
+    profil = raspuns.json()
+    assert set(profil) == {"valori", "ton", "interese_public", "categorii_relevante", "categorie_produs",
+                           "teme_evitate", "rezumat", "generat_de", "site_citit"}
+    assert profil["valori"] == PROFIL_VALID["valori"] and profil["generat_de"] == "claude"
+
+
+def test_profil_brand_si_potrivirea_folosesc_acelasi_cache(
+    client: TestClient, claude_profil: ClaudeFals, claude_explicatii: ClaudeFals
+) -> None:
+    claude_profil.raspunsuri = [PROFIL_VALID]
+    claude_explicatii.raspunsuri = [explicatii_pentru_toti]
+
+    client.post("/profil-brand", json=VOLTUP)
+    confirmat = VOLTUP | {"valori_confirmate": ["sport_miscare", "comunitate"], "limita": 3}
+    corp = client.post("/potrivire-talente", json=confirmat).json()
+
+    assert len(claude_profil.apeluri) == 1  # profilul nu se mai cere a doua oară
+    assert corp["profil_brand"]["valori"] == ["sport_miscare", "comunitate"]
+
+
+def test_profil_brand_fallback_si_validare(client: TestClient, claude_profil: ClaudeFals) -> None:
+    claude_profil.raspunsuri = [EroareClaude("a"), EroareClaude("b")]
+    assert client.post("/profil-brand", json=VOLTUP).json()["generat_de"] == "fallback"
+    assert client.post("/profil-brand", json=VOLTUP | {"limita": 3}).status_code == 422  # doar BrandInput

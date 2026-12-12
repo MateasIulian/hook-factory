@@ -15,7 +15,12 @@ Până e gata serverul, interfața folosește exemplele de mai jos ca date false
 | 12.12 (v5.1) | `GET /talente` | **Rută nouă:** catalogul de talente GTU (fără date interne). Vezi secțiunea 5. | Nimic obligatoriu; o poate folosi pentru lista de talente. |
 | 12.12 (v5.1) | `POST /potrivire-talente` | **Rută nouă:** din datele unui brand (produs, buget, public, platforme), profilul brandului și 2–3 talente recomandate, cu scor transparent, motiv, concept de campanie, plajă de preț orientativă și riscuri. Vezi secțiunea 5. | Nimic obligatoriu; ecranul nou de potrivire. Răspunsul durează ~20–90 s: indicator de încărcare. |
 
-**v5.1 e doar o adăugire:** rutele 1–4 și câmpurile lor nu s-au schimbat.
+| 12.12 (v5.2) | `POST /potrivire-talente`, cerere: `nr_livrabile`, `ordonare` | **Câmpuri noi, opționale:** `nr_livrabile` (1–50, implicit 3), pentru estimarea de reach; `ordonare`: `potrivire` (implicit) sau `rentabilitate` (CPM crescător, `null` la final). Vezi 5.3. | Nimic; le poate trimite sau nu. |
+| 12.12 (v5.2) | `POST /potrivire-talente`, răspuns: `recomandari[].reach` | **Câmp nou, opțional:** reach estimat pe TikTok și cost pe 1.000 de vizualizări (CPM). Nu intră în scor. Vezi 5.3. | Nimic; îl poate ignora sau afișa. |
+| 12.12 (v5.2) | `POST /profil-brand` | **Rută nouă:** doar profilul brandului, pentru ecranul în care brandul își confirmă valorile. Vezi 5.4. | Nimic obligatoriu. |
+| 12.12 (v5.2) | `POST /potrivire-talente`, `excluse` | **Fără câmpuri schimbate**, doar regulile de excludere: tema evitată se caută doar în subiectul atenționărilor (textul dinaintea „:”), iar `bauturi_energizante` devine categorie restricționată (Legea 42/2024). | Nimic. |
+
+**v5.1 și v5.2 sunt doar adăugiri:** rutele 1–4 și câmpurile lor nu s-au schimbat; nici câmpurile din v5.1.
 
 Exemplu pentru cele două câmpuri noi de la `/idei`:
 ```json
@@ -342,6 +347,8 @@ Reguli pentru afișare:
 | `valori_confirmate` | nu | cel mult 3 valori din vocabularul catalogului; înlocuiesc valorile propuse de AI (pas de confirmare opțional) |
 | `poza_url` | nu | acceptată, ca la `/idei`, dar nefolosită |
 | `limita` | nu | câte talente recomandate, 1–5 (implicit 3) |
+| `nr_livrabile` *(v5.2)* | nu | câte livrabile intră în estimarea de reach, 1–50 (implicit 3) |
+| `ordonare` *(v5.2)* | nu | `potrivire` (implicit, după scor) sau `rentabilitate` (CPM crescător, `null` la final); aceleași talente, altă ordine |
 
 **Răspuns `200`** (prescurtat: o singură recomandare):
 ```json
@@ -383,7 +390,11 @@ Reguli pentru afișare:
       "riscuri": [
         { "tip": "atentie_brand", "mesaj": "Versuri urbane: verificați potrivirea cu brandurile de familie sau pentru copii.", "brand_existent": null, "categorie": null },
         { "tip": "date_vechi", "mesaj": "Cifrele platformei principale (youtube) vin din pagina GTU și pot fi vechi.", "brand_existent": null, "categorie": null }
-      ]
+      ],
+      "reach": {
+        "platforma": "tiktok", "vizualizari_mediane": 214000, "nr_livrabile": 3, "vizualizari_estimate": 642000,
+        "cost_estimat_eur": 5700, "cpm_estimat_eur": 9, "estimat": true, "nota": null
+      }
     }
   ],
   "excluse": [],
@@ -403,13 +414,68 @@ Câmpuri:
 - `plaja_pret`: `min` și `max` sunt `null` la `mega`, cu `premium_la_cerere: true` și `afisare: "Premium, la cerere"`.
 - `in_buget`: bugetul acoperă minimul plajei nivelului (`mega` niciodată); `null` dacă brandul nu a dat buget. Dacă au dat buget, între recomandări e mereu cel puțin un talent în buget.
 - `riscuri[].tip`: `conflict_categorie` (talentul are deja un brand vizibil din aceeași categorie, cu `brand_existent` și `categorie`; de verificat cu agenția), `atentie_brand`, `date_vechi`, `public_necunoscut`. Riscurile nu schimbă scorul.
-- `excluse`: talentele scoase înainte de scor, ca `{ "talent_id", "nume", "motiv" }`, de exemplu `{ "talent_id": "selly", "nume": "Selly", "motiv": "Categoria „alcool” e restricționată, iar publicul talentului poate include minori." }`. Motivele: categorie restricționată (alcool, pariuri sau tutun) cu public care poate include minori, sau o temă evitată de brand.
+- `excluse`: talentele scoase înainte de scor, ca `{ "talent_id", "nume", "motiv" }`, de exemplu `{ "talent_id": "selly", "nume": "Selly", "motiv": "Categoria „alcool” e restricționată, iar publicul talentului poate include minori." }`. Motivele: categorie restricționată (alcool, pariuri, tutun sau băuturi energizante) cu public care poate include minori, ori o temă evitată de brand care apare în tipul de conținut sau în subiectul unei atenționări (textul dinaintea „:”). La băuturi energizante, motivul e „Public estimat cu minori; vânzarea către minori e interzisă (Legea 42/2024)”.
 - `generat_de`: `claude` sau `fallback`. Dacă AI-ul nu răspunde, răspunsul vine **tot cu `200`**: profil de rezervă (`categorie_produs: "altele"`) și motive scrise din șablon. `profil_brand.generat_de` spune separat cum s-a făcut profilul.
 - Erori: `422` pentru câmpuri lipsă sau nepermise (de exemplu `limita: 6`, o platformă necunoscută sau o valoare din afara vocabularului).
+
+### 5.3 Reach și cost pe 1.000 de vizualizări (v5.2, adăugire la `POST /potrivire-talente`)
+Fiecare recomandare primește `reach`, calculat în cod (fără AI). **Nu intră în scor.**
+- `vizualizari_estimate` = vizualizările mediane TikTok × `nr_livrabile`.
+- `cost_estimat_eur` = mijlocul plajei de preț a nivelului (EUR pe livrabil) × `nr_livrabile`.
+- `cpm_estimat_eur` = cost estimat / vizualizări estimate × 1.000, rotunjit (deci nu depinde de `nr_livrabile`).
+- Toate sunt estimări (`estimat: true`), din aceleași plaje orientative de preț.
+
+Cazuri speciale, cu `nota`:
+- fără vizualizări mediane: toate cifrele sunt `null` (nu `0`), `nota: "date insuficiente"`;
+- la `mega`: `cost_estimat_eur` și `cpm_estimat_eur` sunt `null`, vizualizările se afișează, `nota: "Premium, la cerere"`;
+- dacă `tiktok` nu e în `platforme_dorite` (sau acestea lipsesc), nota conține „estimare pe TikTok”;
+- notele se pot combina, separate de „; ”. `nota: null` înseamnă că nu e nimic special.
+
+```json
+"reach": { "platforma": "tiktok", "vizualizari_mediane": 120000, "nr_livrabile": 3, "vizualizari_estimate": 360000,
+           "cost_estimat_eur": null, "cpm_estimat_eur": null, "estimat": true, "nota": "Premium, la cerere" }
+```
+```json
+"reach": { "platforma": "tiktok", "vizualizari_mediane": null, "nr_livrabile": 3, "vizualizari_estimate": null,
+           "cost_estimat_eur": null, "cpm_estimat_eur": null, "estimat": true, "nota": "date insuficiente; estimare pe TikTok" }
+```
+Cu `"ordonare": "rentabilitate"`, recomandările (aceleași talente ca la `potrivire`) vin în ordinea CPM-ului crescător; cele cu `cpm_estimat_eur: null` sunt la final.
+
+### 5.4 `POST /profil-brand`: doar profilul brandului (v5.2)
+Pentru ecranul în care brandul își confirmă valorile, înainte de potrivire.
+
+**Cerere:** aceleași câmpuri ca la `POST /potrivire-talente`, fără `limita`, `nr_livrabile` și `ordonare` (altfel `422`):
+```json
+{
+  "nume": "VoltUp",
+  "produs": "băutură energizantă pentru tineri",
+  "buget_eur": 3000,
+  "public_tinta": { "varsta_min": 18, "varsta_max": 25 },
+  "platforme_dorite": ["tiktok", "instagram"]
+}
+```
+**Răspuns `200`:** exact obiectul `profil_brand` de la `/potrivire-talente`:
+```json
+{
+  "valori": ["ambitie_succes", "distractie", "comunitate"],
+  "ton": ["energic", "amuzant"],
+  "interese_public": ["trenduri TikTok", "gaming"],
+  "categorii_relevante": ["clipuri_scurte", "entertainment"],
+  "categorie_produs": "bauturi_energizante",
+  "teme_evitate": ["Alcool"],
+  "rezumat": "Băutură energizantă pentru tineri activi.",
+  "generat_de": "claude",
+  "site_citit": false
+}
+```
+- Profilul rămâne în cache pe server, după `nume`, `site`, `produs` și `public_tinta`. Un apel următor la `/potrivire-talente` cu aceleași date nu îl mai cere AI-ului, deci e mai rapid.
+- Flux recomandat: `/profil-brand` → brandul confirmă sau schimbă valorile (cel mult 3, din vocabular) → `/potrivire-talente` cu `valori_confirmate`.
+- Durează ~5 s. Dacă AI-ul nu răspunde: tot `200`, cu `generat_de: "fallback"`.
 
 ---
 
 ## Istoric
+- **v5.2:** `/potrivire-talente` primește `nr_livrabile` și `ordonare` și întoarce `recomandari[].reach` (opționale); rută nouă `POST /profil-brand`; excluderea citește doar subiectul atenționărilor, iar băuturile energizante sunt categorie restricționată. Doar adăugiri: nimic existent nu s-a schimbat.
 - **v5.1:** rute noi `GET /talente` și `POST /potrivire-talente` (potrivirea brand ↔ talente GTU). Doar adăugiri: nimic existent nu s-a schimbat.
 - **v5:** ideile au `planuri` (max. 6 pe 20 s, câte un video de ~5 s) și `cadre` (tăieturi pe beat, cu `plan`); `descriere` și `miscare` trec pe plan; storyboard-ul are o imagine pe plan.
 - **v4:**

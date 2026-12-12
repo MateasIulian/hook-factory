@@ -201,15 +201,27 @@ def scor_total(componente: dict[str, float | None], modificator: float) -> float
 # --- Filtre, riscuri, preț ---
 
 
+def subiect_atentionare(text: str) -> str:
+    """Atenționările au forma „subiect: sfat pentru brand”; contează doar subiectul.
+
+    Ex. „Publicul estimat poate include și minori: evitați … (alcool, pariuri)” e despre minori, nu despre alcool."""
+    return text.split(":", 1)[0]
+
+
 def tema_evitata(teme: tuple[str, ...], talent: Talent) -> str | None:
-    texte = [*talent.tip_continut, *talent.atentie_brand]
+    texte = [*talent.tip_continut, *map(subiect_atentionare, talent.atentie_brand)]
     return next((tema for tema in teme if any(contine(text, tema) for text in texte)), None)
+
+
+def motiv_restrictie(categorie: str) -> str:
+    general = f"Categoria „{categorie}” e restricționată, iar publicul talentului poate include minori."
+    return c.MOTIVE_RESTRICTIE.get(categorie, general)
 
 
 def motiv_excludere(criterii: Criterii, talent: Talent) -> str | None:
     """Filtrele dure, aplicate înainte de scor."""
     if criterii.categorie_produs in c.CATEGORII_RESTRICTIONATE and public_cu_minori(talent):
-        return f"Categoria „{criterii.categorie_produs}” e restricționată, iar publicul talentului poate include minori."
+        return motiv_restrictie(criterii.categorie_produs)
     if tema := tema_evitata(criterii.teme_evitate, talent):
         return f"Tema evitată de brand „{tema}” apare în conținutul talentului."
     return None

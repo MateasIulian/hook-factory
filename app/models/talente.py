@@ -10,7 +10,12 @@ from typing import Any, Literal, Self
 from pydantic import Field, ValidationInfo, field_validator, model_validator
 
 from app.models.baza import SchemaStricta
-from app.services.talente.config import LIMITA_IMPLICITA, LIMITA_MAXIMA
+from app.services.talente.config import (
+    LIMITA_IMPLICITA,
+    LIMITA_MAXIMA,
+    NR_LIVRABILE_IMPLICIT,
+    NR_LIVRABILE_MAXIM,
+)
 from app.services.talente.text import doar_permise
 
 Platforma = Literal["instagram", "tiktok", "facebook", "youtube"]
@@ -18,6 +23,7 @@ Nivel = Literal["micro", "mid", "macro", "mega"]
 Componenta = Literal["valori", "public", "nisa", "buget", "platforme"]
 TipRisc = Literal["conflict_categorie", "atentie_brand", "date_vechi", "public_necunoscut"]
 GeneratDe = Literal["claude", "fallback"]
+Ordonare = Literal["potrivire", "rentabilitate"]  # rentabilitate = CPM crescător, null la final
 
 
 def _vocabular() -> ModuleType:
@@ -184,6 +190,8 @@ class BrandInput(SchemaStricta):
 
 class PotrivireCerere(BrandInput):
     limita: int = Field(default=LIMITA_IMPLICITA, ge=1, le=LIMITA_MAXIMA)
+    nr_livrabile: int = Field(default=NR_LIVRABILE_IMPLICIT, ge=1, le=NR_LIVRABILE_MAXIM)  # v5.2: pentru reach
+    ordonare: Ordonare = "potrivire"  # v5.2
 
 
 # --- Profilul brandului ---
@@ -300,6 +308,19 @@ class Risc(SchemaStricta):
     categorie: str | None = None  # doar la conflict_categorie
 
 
+class Reach(SchemaStricta):
+    """Estimarea de reach pe TikTok și costul pe 1.000 de vizualizări (v5.2). Nu intră în scor."""
+
+    platforma: Literal["tiktok"] = "tiktok"
+    vizualizari_mediane: int | None  # None = date insuficiente
+    nr_livrabile: int
+    vizualizari_estimate: int | None  # mediane × livrabile
+    cost_estimat_eur: int | None  # mijlocul plajei pe livrabil × livrabile; None la mega
+    cpm_estimat_eur: int | None  # cost / vizualizări × 1.000; None la mega sau fără date
+    estimat: Literal[True] = True
+    nota: str | None  # „date insuficiente”, „Premium, la cerere”, „estimare pe TikTok”
+
+
 class Recomandare(SchemaStricta):
     talent_id: str
     nume: str
@@ -314,6 +335,7 @@ class Recomandare(SchemaStricta):
     plaja_pret: PlajaPret
     in_buget: bool | None  # None = brandul nu a dat buget
     riscuri: list[Risc]
+    reach: Reach | None = None  # v5.2
 
 
 class Exclus(SchemaStricta):

@@ -1,4 +1,4 @@
-"""Fluxul /potrivire-talente: profilul brandului → filtre și scor → top → explicații → răspuns.
+"""Fluxul /potrivire-talente: profilul brandului → filtre și scor → top → explicații → reach → răspuns.
 
 Nu cade niciodată din cauza lui Claude: profilul și explicațiile au fallback, iar `generat_de` spune ce s-a folosit.
 """
@@ -7,7 +7,6 @@ import logging
 import time
 
 from app.models.talente import (
-    BrandInput,
     ExplicatieTalent,
     PotrivireCerere,
     PublicComparat,
@@ -20,6 +19,7 @@ from app.services.talente.catalog import catalog
 from app.services.talente.config import BUGET_TOTAL_S
 from app.services.talente.explicatii import explica
 from app.services.talente.profil_brand import profileaza
+from app.services.talente.reach import estimeaza_reach, ordoneaza
 from app.services.talente.scorare import Criterii, Evaluare, alege_top, evalueaza
 
 log = logging.getLogger(__name__)
@@ -41,14 +41,14 @@ def potriveste(cerere: PotrivireCerere) -> RaspunsPotrivire:
     )
     return RaspunsPotrivire(
         profil_brand=profil,
-        recomandari=[recomandare(e, explicatii[e.talent.id], cerere) for e in top],
+        recomandari=ordoneaza([recomandare(e, explicatii[e.talent.id], cerere) for e in top], cerere.ordonare),
         excluse=excluse,
         generat_de=generat,
         durata_ms=durata_ms,
     )
 
 
-def recomandare(evaluare: Evaluare, explicatie: ExplicatieTalent, brand: BrandInput) -> Recomandare:
+def recomandare(evaluare: Evaluare, explicatie: ExplicatieTalent, brand: PotrivireCerere) -> Recomandare:
     talent = evaluare.talent
     return Recomandare(
         talent_id=talent.id,
@@ -67,4 +67,5 @@ def recomandare(evaluare: Evaluare, explicatie: ExplicatieTalent, brand: BrandIn
         plaja_pret=evaluare.plaja,
         in_buget=evaluare.in_buget,
         riscuri=evaluare.riscuri,
+        reach=estimeaza_reach(talent, brand.nr_livrabile, brand.platforme_dorite),
     )

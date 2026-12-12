@@ -252,3 +252,26 @@ def test_plaje_de_pret() -> None:
     assert plaja_pret("mega").afisare == "Premium, la cerere"
     assert plaja_pret("mega").min is None
     assert all(plaja_pret(n).eticheta == "Estimare orientativă de piață pe nivel, nu tarif GTU." for n in c.PLAJE_PRET)
+
+
+# --- Atenționările contează doar prin subiect; băuturile energizante sunt restricționate ---
+
+
+def test_atentionarile_conteaza_doar_prin_subiect() -> None:
+    """„…evitați categoriile restricționate (alcool, pariuri)” și „…brandurile pentru copii” sunt sfaturi, nu conținut."""
+    teme = replace(BAZA, teme_evitate=("alcool", "pariuri", "copii"))
+    _, excluse = evalueaza(teme, [talent("iuliana-beregoi"), talent("selly"), talent("killa-fonic")])
+    assert excluse == []
+
+
+def test_subiectul_atentionarii_inca_exclude() -> None:
+    _, excluse = evalueaza(replace(BAZA, teme_evitate=("minori",)), [talent("iuliana-beregoi"), talent("selly")])
+    assert {e.talent_id for e in excluse} == {"iuliana-beregoi", "selly"}
+
+
+def test_bauturile_energizante_sunt_restrictionate() -> None:
+    energizanta = replace(BAZA, categorie_produs="bauturi_energizante")
+    evaluari, excluse = evalueaza(energizanta, [talent("iuliana-beregoi"), talent("selly"), talent("killa-fonic")])
+    assert {e.talent_id for e in excluse} == {"iuliana-beregoi", "selly"}
+    assert {e.motiv for e in excluse} == {"Public estimat cu minori; vânzarea către minori e interzisă (Legea 42/2024)"}
+    assert [e.talent.id for e in evaluari] == ["killa-fonic"]  # public 18-24, fără mențiune despre minori

@@ -5,7 +5,7 @@ from app.services.claude import EroareClaude
 from app.services.talente.apel_claude import Termen
 from app.services.talente.catalog import catalog
 from app.services.talente.explicatii import explica
-from app.services.talente.prompturi import REGULA_GDPR
+from app.services.talente.prompturi import REGULA_GDPR, REGULA_VIATA_PRIVATA
 from app.services.talente.scorare import Criterii, Evaluare, evalueaza_talent
 from tests.talente.conftest import (
     PROFIL_VALID,
@@ -106,3 +106,15 @@ def test_fara_timp_nu_apeleaza_claude(claude_explicatii: ClaudeFals) -> None:
 def test_fara_talente_nu_apeleaza_claude(claude_explicatii: ClaudeFals) -> None:
     assert explica(BRAND, PROFIL, [], Termen(90)) == ({}, "claude")
     assert not claude_explicatii.apeluri
+
+
+def test_promptul_interzice_presupuneri_despre_viata_privata(claude_explicatii: ClaudeFals) -> None:
+    claude_explicatii.raspunsuri = [explicatii_pentru_toti]
+
+    explica(BRAND, PROFIL, evaluari("corina-hendler"), Termen(90))
+
+    sistem = claude_explicatii.apeluri[0]["sistem"]
+    assert REGULA_VIATA_PRIVATA in sistem
+    assert "(copii, partener, familie, sănătate, locuință)" in sistem
+    assert "„ieșiri cu cei mici”" in sistem
+    assert "DOAR din conținutul, tonul și publicul talentului din catalog" in sistem
