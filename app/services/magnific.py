@@ -10,6 +10,7 @@ import logging
 import shlex
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 import httpx
@@ -100,18 +101,31 @@ def genereaza_imagine(prompt: str, destinatie: Path, referinta: str | None = Non
     Întoarce (identificatorul creației, calea fișierului salvat)."""
     parametri = parametri_generare(prompt, referinta)
     permise = ["images_generate", "creations_wait", "creations_register_download", "creations_get"]
-    rezultat = cere_structurat(
-        SISTEM,
-        instructiuni_generare(parametri),
-        ImagineMagnific,
-        optiuni(permise, cu_hook=True, timeout_s=setari().timeout_imagine_s),
-    )
+    with _limita_simultan():  # cel mult `imagini_simultan_total` generări pe tot serverul
+        rezultat = cere_structurat(
+            SISTEM,
+            instructiuni_generare(parametri),
+            ImagineMagnific,
+            optiuni(permise, cu_hook=True, timeout_s=setari().timeout_imagine_s),
+        )
     if rezultat.eroare or not rezultat.url.startswith("http"):
         raise EroareMagnific(f"Generare eșuată ({destinatie.stem}): {rezultat.eroare or rezultat.url}")
     cale = cu_extensie_reala(descarca(rezultat.url, destinatie.with_suffix(".descarcare")))
     final = cale.rename(destinatie.with_suffix(cale.suffix))
     log.info("Imagine %s → %s", rezultat.identifier, final.name)
     return rezultat.identifier, final
+
+
+_semafor: threading.BoundedSemaphore | None = None
+_semafor_blocare = threading.Lock()
+
+
+def _limita_simultan() -> threading.BoundedSemaphore:
+    global _semafor
+    with _semafor_blocare:
+        if _semafor is None:
+            _semafor = threading.BoundedSemaphore(setari().imagini_simultan_total)
+    return _semafor
 
 
 def descarca(url: str, destinatie: Path) -> Path:

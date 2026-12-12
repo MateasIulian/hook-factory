@@ -16,7 +16,7 @@ log = logging.getLogger(__name__)
 
 _joburi: dict[str, Job] = {}
 _blocare = threading.Lock()
-_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="job")
+_executor = ThreadPoolExecutor(max_workers=setari().joburi_in_paralel, thread_name_prefix="job")
 
 
 class JobInexistent(Exception):
