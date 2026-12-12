@@ -9,6 +9,7 @@ httpx==0.29.0
 
 # Audio
 librosa==1.0.1
+faster-whisper==1.2.1  # transcrierea versurilor (Whisper, local)
 
 # Imagini (text pe ecran, eticheta AI, placeholdere)
 pillow==13.0.0

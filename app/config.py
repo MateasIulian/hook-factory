@@ -23,6 +23,9 @@ class Setari(BaseSettings):
 
     max_mb_piesa: int = 30
 
+    model_whisper: str = "large-v3-turbo"
+    limba_versuri: str | None = None  # None = Whisper detectează limba
+
     model_idei: str = "claude-sonnet-5-5"
     effort_idei: str = "medium"
 

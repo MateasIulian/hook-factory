@@ -36,8 +36,7 @@ def test_incarca_piesa_valida(client: TestClient, metronom_mp3: Path, dir_piese_
     [
         ("piesa.wav", b"x", "Refren", "mp3"),
         ("piesa.mp3", b"", "Refren", "gol"),
-        ("piesa.mp3", b"nu sunt muzica", "Refren", "citit"),
-        ("piesa.mp3", b"x", "   ", "Versurile"),
+        ("piesa.mp3", b"nu sunt muzica", "Refren", "nu poate fi folosită"),
     ],
 )
 def test_cereri_invalide(
@@ -56,11 +55,6 @@ def test_fisier_prea_mare(client: TestClient, monkeypatch: pytest.MonkeyPatch) -
 
     assert raspuns.status_code == 400
     assert "MB" in raspuns.json()["detail"]
-
-
-def test_lipsesc_versurile(client: TestClient) -> None:
-    raspuns = client.post("/piesa", files={"fisier": ("piesa.mp3", b"x", "audio/mpeg")})
-    assert raspuns.status_code == 422
 
 
 def test_titlu_explicit(client: TestClient, metronom_mp3: Path) -> None:

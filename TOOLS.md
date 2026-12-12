@@ -6,8 +6,9 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 | Tool | Folosit pentru | Părți generate / asistate |
 |---|---|---|
 | Claude Code, mod non-interactiv `claude -p` (Claude Sonnet 5.5, abonament) | în aplicație: alege fragmentul și scrie cele 3 idei de poveste (`/idei`) | conținut generat de AI: ideile, personajele inventate, cadrele, textele de pe ecran |
+| Whisper `large-v3-turbo` (OpenAI, open-source, rulat local prin faster-whisper) | în aplicație: transcrierea automată a versurilor, când lipsesc | text generat de AI (versuri transcrise), corectat de om înainte de folosire |
 | Magnific (connector MCP, prin `claude -p`), model de imagine Nano Banana 3 | în aplicație: imaginea personajului și câte o imagine pe cadru, 9:16 | conținut generat de AI: toate imaginile din clipuri (personaje inventate); eticheta „AI” e arsă în clip |
-| Claude Code (Anthropic, model Claude Opus 5.5) | asistent de programare | cod server asistat de AI, revizuit și confirmat de echipă: `app/config.py`, `app/main.py`, `app/models/piesa.py`, `app/services/audio.py`, `app/services/stocare.py`, `app/api/piesa.py`, `app/models/idei.py`, `app/services/{fragment,aliniere,prompturi,claude,idei}.py`, `app/api/idei.py`, `app/models/montaj.py`, `app/services/{presete,grafica,montaj,clip}.py`, `app/services/{magnific,prompturi_imagini,generare,joburi}.py`, `app/models/job.py`, `app/models/baza.py`, `app/api/clipuri.py`, `app/hooks/o_singura_generare.py`, `tests/` |
+| Claude Code (Anthropic, model Claude Opus 5.5) | asistent de programare | cod server asistat de AI, revizuit și confirmat de echipă: `app/config.py`, `app/main.py`, `app/models/piesa.py`, `app/services/audio.py`, `app/services/stocare.py`, `app/api/piesa.py`, `app/models/idei.py`, `app/services/{fragment,aliniere,prompturi,claude,idei}.py`, `app/api/idei.py`, `app/models/montaj.py`, `app/services/{presete,grafica,montaj,clip}.py`, `app/services/{magnific,prompturi_imagini,generare,joburi}.py`, `app/models/job.py`, `app/models/baza.py`, `app/api/clipuri.py`, `app/hooks/o_singura_generare.py`, `app/services/{transcriere,piese}.py`, `app/unelte/importa_piese.py`, `tests/` |
 
 ## Limbaje și librării
 | Nume | Licență | Folosit pentru |
@@ -17,7 +18,8 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 | Uvicorn | BSD-3-Clause | serverul ASGI |
 | python-multipart | Apache-2.0 | încărcarea fișierelor |
 | pydantic-settings | MIT | setările din `.env` |
-| librosa | ISC | analiza audio: tempo, beat-uri, energie |
+| librosa | ISC | analiza audio: tempo, beat-uri, energie; decodarea audio pentru Whisper |
+| faster-whisper (+ CTranslate2) | MIT | rularea locală a modelului Whisper |
 | NumPy | BSD-3-Clause | calcule pe semnal |
 | soundfile (libsndfile) | BSD-3-Clause / LGPL | decodarea mp3 (prin librosa) |
 | FFmpeg | LGPL/GPL | montajul clipului: zoompan, xfade, grading, overlay, export H.264/AAC |
@@ -34,6 +36,8 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 | Pixabay API | rezervă: clipuri video de stock, dacă generarea AI e prea lentă (licența Pixabay Content License) |
 
 ## Date
+- Piesele de test: 5 piese Global Records (mp3 de pe canalele oficiale, permise doar pentru eveniment), cu versuri transcrise de Whisper și corectate de echipă.
+- Modelul Whisper `large-v3-turbo` (MIT), descărcat de pe Hugging Face.
 - Fonturi de sistem macOS: Arial Bold (text UGC, placeholdere) și Avenir Next Demi Bold (text cinematic).
 
 ## Note

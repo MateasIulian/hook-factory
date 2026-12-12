@@ -9,6 +9,13 @@ Un tool care, dintr-o piesă a unui artist Global Records, creează automat un c
 - Colegul: interfața.
 - Comunicăm prin `CONTRACT.md`, sursa de adevăr pentru rute și formate. Orice schimbare de rută trece întâi prin `CONTRACT.md`.
 
+## CONTRACT.md e înghețat la v5 (12.12, ~12:20)
+Colegul construiește deja interfața pe el.
+- Nu redenumi și nu șterge câmpuri sau rute.
+- Dacă o schimbare e strict necesară: întreabă întâi și propune doar adăugiri opționale
+  (câmpuri noi pe care interfața le poate ignora), compatibile cu ce există.
+- Orice schimbare aprobată se marchează în `CONTRACT.md`, la secțiunea „Modificări”, ca s-o vadă colegul dintr-o privire.
+
 ## Structura
 - `app/api/`: rutele FastAPI.
 - `app/services/`: logica (audio, Claude, Magnific, FFmpeg).

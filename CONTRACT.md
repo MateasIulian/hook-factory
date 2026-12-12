@@ -3,6 +3,14 @@
 Sursa de adevăr pentru rute și formate. Orice schimbare se discută și se face întâi aici.
 Până e gata serverul, interfața folosește exemplele de mai jos ca date false.
 
+> **Înghețat la v5.** Nu se redenumesc și nu se șterg câmpuri sau rute. Se pot adăuga doar câmpuri opționale,
+> compatibile cu ce există, și numai după aprobare. Fiecare apare mai jos, la „Modificări”.
+
+## Modificări după înghețarea v5
+| Data | Unde | Ce | Ce trebuie să facă interfața |
+|---|---|---|---|
+| 12.12 | `POST /piesa`, câmpul `versuri` | **Devine opțional.** Dacă lipsește sau e gol, serverul transcrie versurile automat (Whisper) și le salvează. | Nimic. Poate trimite versuri ca înainte. Dacă nu le trimite, răspunsul durează mai mult (~1 min). |
+
 ## Reguli generale
 - Server: `http://localhost:8000`. CORS e deschis pentru interfață.
 - Format: JSON, cu excepția `POST /piesa`, care e `multipart/form-data`.
@@ -43,7 +51,7 @@ Salvează mp3-ul, versurile și titlul și analizează audio (tempo, beat-uri, e
 | Câmp | Tip | Obligatoriu | Descriere |
 |---|---|---|---|
 | `fisier` | fișier mp3 | da | piesa |
-| `versuri` | text | da | versurile, lipite ca text |
+| `versuri` | text | nu *(vezi „Modificări”)* | versurile, lipite ca text; dacă lipsesc, serverul le transcrie automat |
 | `titlu` | text | nu | titlul piesei; implicit, numele fișierului fără `.mp3`. Apare la finalul formatului `teaser_film`. |
 
 Exemplu cu curl:

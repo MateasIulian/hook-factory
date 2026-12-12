@@ -62,6 +62,10 @@ def citeste_versuri(piesa_id: str) -> str:
     return _fisier_existent(piesa_id, FISIER_VERSURI).read_text("utf-8")
 
 
+def salveaza_versuri(piesa_id: str, versuri: str) -> None:
+    (dir_piesa(piesa_id) / FISIER_VERSURI).write_text(versuri.strip(), encoding="utf-8")
+
+
 def citeste_titlu(piesa_id: str) -> str:
     """Titlul piesei; gol pentru piesele încărcate fără titlu."""
     cale = dir_piesa(piesa_id) / FISIER_TITLU
