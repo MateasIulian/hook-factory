@@ -49,6 +49,7 @@ def propune_idei_intern(
     numar_planuri: int | None = None,
     fragment_automat: bool = False,
     indicatii: str = "",
+    durata_ugc: int | None = None,
 ) -> IdeiRaspuns:
     """3 idei noi sau, cu `concept`, o singură idee care păstrează conceptul dat (regenerare, regie dată).
 
@@ -57,10 +58,10 @@ def propune_idei_intern(
     La ugc, clipul are mereu DURATA_UGC secunde și PLANURI_UGC planuri, oricare ar fi durata cerută.
     `fragment_automat`: ignoră startul fixat pentru piesă și alege dintre candidații cu cea mai mare energie.
     `indicatii`: regia omului pentru această cerere (ton, ce să evite), adăugată la mesaj."""
-    if format == "ugc":
-        durata, numar_planuri = DURATA_UGC, numar_planuri or PLANURI_UGC
+    if format == "ugc":  # durata_ugc: intern, o filmare continuă mai lungă (ex. 15 s), tot dintr-o singură generare
+        durata, numar_planuri = durata_ugc or DURATA_UGC, numar_planuri or PLANURI_UGC
     cerere = IdeiCerere.model_construct(piesa_id=piesa_id, durata=durata, format=format, brand=brand)
-    regie = regie_implicita(format)
+    regie = regie_implicita(format, durata)
     analiza = stocare.citeste_analiza(cerere.piesa_id)
     titlu = stocare.citeste_titlu(cerere.piesa_id)
     versuri_timp = stocare.citeste_versuri_timp(cerere.piesa_id)
@@ -161,10 +162,10 @@ def titlu_final(piesa_id: str, format: Format) -> str:
     return stocare.titlu_cu_artist(piesa_id) if format == "ugc" else stocare.citeste_titlu(piesa_id)
 
 
-def regie_implicita(format: Format) -> Regie:
+def regie_implicita(format: Format, durata: int = DURATA_UGC) -> Regie:
     """La ugc: personajul după ghidul Magnific (fotografia cu blitz de telefon, apoi foaia lui) și o singură tăietură
     cât tot clipul (filmare continuă); la celelalte formate, regia obișnuită."""
-    return Regie(personaj_ghid=True, max_taietura=float(DURATA_UGC)) if format == "ugc" else Regie()
+    return Regie(personaj_ghid=True, max_taietura=float(durata)) if format == "ugc" else Regie()
 
 
 def avertizeaza_brand_safety(piesa_id: str, fragment: Fragment) -> None:
