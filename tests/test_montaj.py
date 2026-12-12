@@ -8,7 +8,13 @@ from PIL import Image
 from app.models.idei import TextEcran
 from app.models.montaj import CadruMontaj
 from app.services.grafica import genereaza_placeholder, randeaza_eticheta_ai, randeaza_text
-from app.services.montaj import POZITIE_ETICHETA, construieste_filtru, lungimi_segmente, monteaza
+from app.services.montaj import (
+    POZITIE_ETICHETA,
+    cadre_video_segmente,
+    construieste_filtru,
+    lungimi_segmente,
+    monteaza,
+)
 from app.services.presete import PRESETE
 
 PRESET = PRESETE["cinematic"]
@@ -93,3 +99,53 @@ def test_montaj_real(tmp_path: Path, metronom_mp3: Path) -> None:
         x, y = POZITIE_ETICHETA
         zona = img.convert("L").crop((x, y, x + 120, y + 64))  # eticheta „AI”: text alb pe fundal închis
         assert zona.getextrema()[1] > 200
+
+
+UGC = PRESETE["ugc"]
+
+
+def test_cadre_video_fara_deriva() -> None:
+    lungimi = [1.928, 1.927, 1.95, 2.415, 1.927, 1.951, 2.902, 1.928, 3.072]
+    cadre = cadre_video_segmente(lungimi)
+    assert sum(cadre) == round(sum(lungimi) * 30)
+
+
+def test_filtrul_ugc_taieturi_seci_si_pop() -> None:
+    texte = [TextEcran(de_la=0.0, pana_la=2.5, text="POV: test")]
+    filtru = construieste_filtru(cadre_test([0, 1.5, 3.0, 5.0]), texte, UGC, 5.0)
+
+    assert "xfade" not in filtru
+    assert "[v0][v1][v2]concat=n=3:v=1:a=0[legat]" in filtru
+    assert "sin(on*0.31)" in filtru  # mișcarea „cameră în mână”
+    assert "eval=frame" in filtru and "pow(" in filtru  # animația pop
+    assert UGC.grading in filtru and "vignette" not in filtru
+
+
+def test_text_in_cutie(tmp_path: Path) -> None:
+    cale = randeaza_text("POV: ți-ai uitat cheile în casă", UGC.text, tmp_path / "t.png")
+    with Image.open(cale) as img:
+        assert img.getpixel((img.width // 2, 20))[3] > 200  # cutia albă, sus, pe mijloc
+        assert img.getpixel((0, img.height // 2))[3] == 0  # marginile rămân transparente
+
+
+def test_montaj_real_ugc(tmp_path: Path, metronom_mp3: Path) -> None:
+    imagini = [genereaza_placeholder(i, "test", UGC.text.font, tmp_path / f"c{i}.png") for i in (1, 2, 3)]
+    cadre = [CadruMontaj(imagine=img, de_la=a, pana_la=b) for img, (a, b) in zip(imagini, [(0, 1), (1, 2.2), (2.2, 3)], strict=True)]
+    iesire = monteaza(cadre, [TextEcran(de_la=0.1, pana_la=2.0, text="POV: test")], metronom_mp3, 1.0, 3.0, UGC, tmp_path / "u.mp4")
+
+    assert float(ffprobe(iesire)["format"]["duration"]) == pytest.approx(3.0, abs=0.05)
+
+
+def test_cinematic_miscare_lina_si_vizibila() -> None:
+    filtru = construieste_filtru(cadre_test([0, 5, 10]), [], PRESET, 10.0)
+    assert "*(3-2*" in filtru  # smoothstep
+    assert "1+0.14*" in filtru  # zoom de 14% pe cadru
+
+
+def test_text_elegant_cu_umbra(tmp_path: Path) -> None:
+    assert PRESET.text.umbra and PRESET.text.contur == 0 and PRESET.text.durata_fade >= 0.8
+    cale = randeaza_text("Poate azi sun eu.", PRESET.text, tmp_path / "t.png")
+    with Image.open(cale) as img:
+        alfa = img.getchannel("A")
+        histograma = alfa.histogram()
+        assert sum(histograma[1:200]) > 500  # pixelii semitransparenți ai umbrei estompate

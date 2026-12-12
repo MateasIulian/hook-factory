@@ -21,12 +21,14 @@ RETETE: dict[Stil, str] = {
     "cinematic": """Stil: CINEMATIC, un mini-film cu personaj.
 - Poveste în trei acte: început (situația) → tensiune (conflictul sau dorul) → eliberare exact când intră refrenul.
 - Cadre de 4–5 secunde, compoziție de film, lumină atmosferică, mișcări lente de cameră.
-- Text pe ecran minim: 0–2 texte în tot clipul, doar dacă întăresc povestea.""",
+- Primul text e un HOOK: apare la 0 s, stă ~2 s, maximum 6 cuvinte, o frază care oprește scroll-ul
+  (curiozitate sau emoție, nu descrierea scenei).
+- În rest, text minim: cel mult încă un text discret, doar dacă întărește povestea.""",
     "ugc": """Stil: UGC, pare filmat cu telefonul de un om obișnuit.
 - O situație în care se regăsește oricine (relații, prieteni, școală, job, familie, momente stânjenitoare).
-- Cadre de 1–3 secunde, tăieturi rapide, cameră ținută în mână, selfie sau POV, lumină naturală.
-- Textul de pe ecran poartă gluma sau emoția: un text principal de tip „POV: …” la început,
-  plus 1–3 texte scurte care duc povestea până la refren.""",
+- Cadre de 1–3 secunde, tăieturi rapide, cameră ținută în mână, selfie sau POV, lumină obișnuită.
+- Gluma sau emoția stă în TEXTUL MARE de pe ecran: un text principal de tip „POV: …” la început,
+  plus 2–4 texte scurte care duc povestea până la refren; fiecare text stă pe ecran 2–4 secunde.""",
 }
 
 REGULA_BRAND = """Brand partener: {nume}. {descriere}

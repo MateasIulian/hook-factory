@@ -47,14 +47,13 @@ def genereaza_clip(salvata: IdeeSalvata, folder: Path, raporteaza: Raporteaza, i
 
 def obtine_personaj(salvata: IdeeSalvata, folder: Path, identificatori: list[str]) -> str:
     """Personajul ideii: refolosit dacă a mai fost generat, altfel generat acum (și reținut)."""
-    imagine = folder / "personaj.png"
     if existent := stocare.citeste_personaj(salvata.piesa_id, salvata.idee.idee_id):
         identificator, sursa = existent
-        shutil.copyfile(sursa, imagine)
+        shutil.copyfile(sursa, folder / f"personaj{sursa.suffix}")
         log.info("Refolosesc personajul %s pentru %s", identificator, salvata.idee.idee_id)
         return identificator
 
-    identificator = magnific.genereaza_imagine(prompt_personaj(salvata), imagine)
+    identificator, imagine = magnific.genereaza_imagine(prompt_personaj(salvata), folder / "personaj")
     identificatori.append(identificator)
     stocare.salveaza_personaj(salvata.piesa_id, salvata.idee.idee_id, identificator, imagine)
     return identificator
@@ -63,23 +62,26 @@ def obtine_personaj(salvata: IdeeSalvata, folder: Path, identificatori: list[str
 def genereaza_cadre(
     salvata: IdeeSalvata, folder: Path, personaj: str, raporteaza: Raporteaza, identificatori: list[str]
 ) -> list[Path]:
+    """Toate cadrele în paralel (până la `imagini_in_paralel`), cu personajul ca referință."""
     cadre = salvata.idee.cadre
-    imagini = [folder / f"cadru_{i:02d}.png" for i in range(1, len(cadre) + 1)]
+    imagini: list[Path | None] = [None] * len(cadre)
     raporteaza(20, f"generez cadrele 0/{len(cadre)}")
 
     with ThreadPoolExecutor(max_workers=setari().imagini_in_paralel) as executor:
         viitoare = {
-            executor.submit(magnific.genereaza_imagine, prompt_cadru(salvata, cadru), imagine, personaj): imagine
-            for cadru, imagine in zip(cadre, imagini, strict=True)
+            executor.submit(magnific.genereaza_imagine, prompt_cadru(salvata, cadru), folder / f"cadru_{i:02d}", personaj): i
+            for i, cadru in enumerate(cadre, start=1)
         }
         erori = []
         for gata, viitor in enumerate(as_completed(viitoare), start=1):
+            numar = viitoare[viitor]
             try:
-                identificatori.append(viitor.result())
+                identificator, imagini[numar - 1] = viitor.result()
+                identificatori.append(identificator)
             except Exception as exc:  # restul imaginilor continuă; costul lor se contorizează
-                erori.append(f"{viitoare[viitor].name}: {exc}")
+                erori.append(f"cadrul {numar}: {exc}")
             raporteaza(20 + 60 * gata // len(cadre), f"generez cadrele {gata}/{len(cadre)}")
 
     if erori:
         raise EroareGenerare("; ".join(erori))
-    return imagini
+    return [imagine for imagine in imagini if imagine is not None]

@@ -29,9 +29,10 @@ class Setari(BaseSettings):
     # Magnific prin connectorul MCP (claude -p)
     model_agent_magnific: str = "claude-sonnet-5-5"
     model_imagine: str = "imagen-nano-banana-3"
-    cost_credite_imagine: int = 65  # simulate_cost, 12.12.2026, 9:16, rezoluția implicită
+    rezolutie_imagine: str | None = "2k"  # implicita Magnific dă 756×1344 la același preț
+    cost_credite_imagine: int = 65  # simulate_cost 12.12.2026, 9:16, 2k (1k = 50, 4k = 145)
     limita_credite_job: int = 2500
-    imagini_in_paralel: int = 3
+    imagini_in_paralel: int = 6
     timeout_imagine_s: int = 420
 
 

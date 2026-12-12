@@ -32,10 +32,11 @@ def magnific_fals(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str | None
     """Magnific simulat: fiecare „generare” scrie un fișier și întoarce un identificator."""
     generate: list[tuple[str, str | None]] = []
 
-    def genereaza(prompt: str, destinatie: Path, referinta: str | None = None) -> str:
-        destinatie.write_bytes(b"img")
-        generate.append((destinatie.name, referinta))
-        return f"c_{len(generate)}"
+    def genereaza(prompt: str, destinatie: Path, referinta: str | None = None) -> tuple[str, Path]:
+        cale = destinatie.with_suffix(".jpg")
+        cale.write_bytes(b"img")
+        generate.append((cale.name, referinta))
+        return f"c_{len(generate)}", cale
 
     monkeypatch.setattr(magnific, "genereaza_imagine", genereaza)
     monkeypatch.setattr(magnific, "sold_credite", lambda: 10_000)
@@ -62,8 +63,8 @@ def test_fluxul_complet(magnific_fals: list, piesa_id: str, tmp_path: Path) -> N
     clip = generare.genereaza_clip(salvata, tmp_path / "job", lambda p, e: pasi.append((p, e)), ids)
 
     assert clip == tmp_path / "job" / "clip.mp4"
-    assert magnific_fals[0] == ("personaj.png", None)
-    assert sorted(magnific_fals[1:]) == [(f"cadru_0{i}.png", "c_1") for i in (1, 2, 3)]
+    assert magnific_fals[0] == ("personaj.jpg", None)
+    assert sorted(magnific_fals[1:]) == [(f"cadru_0{i}.jpg", "c_1") for i in (1, 2, 3)]
     assert len(ids) == 4
     progres = [p for p, _ in pasi]
     assert progres == sorted(progres) and progres[-1] == 80
@@ -143,7 +144,7 @@ def test_personajul_se_refoloseste(magnific_fals: list, piesa_id: str, tmp_path:
     ids: list[str] = []
     generare.genereaza_clip(salvata, tmp_path / "j2", lambda p, e: None, ids)
 
-    assert [nume for nume, _ in magnific_fals] != [] and "personaj.png" not in [n for n, _ in magnific_fals]
+    assert [nume for nume, _ in magnific_fals] != [] and "personaj.jpg" not in [n for n, _ in magnific_fals]
     assert {ref for _, ref in magnific_fals} == {"c_1"}  # cadrele folosesc personajul din prima rulare
-    assert (tmp_path / "j2" / "personaj.png").read_bytes() == b"img"
+    assert (tmp_path / "j2" / "personaj.jpg").read_bytes() == b"img"
     assert len(ids) == 2

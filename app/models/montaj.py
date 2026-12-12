@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-Miscare = Literal["zoom_in", "zoom_out", "pan_stanga", "pan_dreapta", "pan_sus"]
+Miscare = Literal["zoom_in", "zoom_out", "pan_stanga", "pan_dreapta", "pan_sus", "mana"]  # mana = cameră ținută în mână
 
 
 class StilText(BaseModel):
@@ -15,7 +15,11 @@ class StilText(BaseModel):
     contur: int
     pozitie_y: float  # centrul textului, ca fracție din înălțime
     durata_fade: float
-    ridicare_px: int  # cât urcă textul cât apare
+    ridicare_px: int  # cât urcă textul cât apare (animația fade_ridicare)
+    animatie: Literal["fade_ridicare", "pop"] = "fade_ridicare"
+    fundal: tuple[int, int, int, int] | None = None  # cutie RGBA în spatele fiecărui rând (stil TikTok)
+    index_font: int = 0  # fața din fișierele .ttc (ex. Avenir Next: 2 = Demi Bold)
+    umbra: bool = False  # umbră fină, estompată, în locul conturului
 
 
 class Preset(BaseModel):
@@ -24,6 +28,7 @@ class Preset(BaseModel):
     durata_tranzitie: float
     miscari: list[Miscare]
     intensitate_miscare: float  # 0.10 = 10% zoom sau panoramare pe durata cadrului
+    miscare_lina: bool = False  # True: mișcarea pornește și se oprește lin (smoothstep)
     grading: str  # lanț de filtre FFmpeg aplicat după tranziții
     fade_video: float
     fade_audio_final: float

@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from PIL import Image
 
 from app.config import setari
 from app.hooks.o_singura_generare import verifica
@@ -47,25 +48,45 @@ def test_parametri_generare() -> None:
     fara = magnific.parametri_generare("un prompt", None)
     cu = magnific.parametri_generare("un prompt", "c_123")
 
-    assert fara == {"prompt": "un prompt", "mode": setari().model_imagine, "aspectRatio": "9:16", "count": 1}
+    assert fara == {
+        "prompt": "un prompt", "mode": setari().model_imagine, "aspectRatio": "9:16", "count": 1, "resolution": "2k"
+    }
     assert cu["references"] == [{"type": "image", "identifier": "c_123"}]
     assert '"aspectRatio": "9:16"' in magnific.instructiuni_generare(cu)
 
 
-def test_genereaza_imagine_descarca(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_genereaza_imagine_descarca_cu_extensia_reala(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     apeluri: list[Any] = []
     monkeypatch.setattr(
         magnific,
         "cere_structurat",
-        lambda *a: apeluri.append(a) or magnific.ImagineMagnific(identifier="c_1", url="https://x/y.png", eroare=""),
+        lambda *a: apeluri.append(a) or magnific.ImagineMagnific(identifier="c_1", url="https://x/y", eroare=""),
     )
-    monkeypatch.setattr(magnific, "descarca", lambda url, dest: dest.write_bytes(b"png"))
 
-    identificator = magnific.genereaza_imagine("prompt", tmp_path / "a.png", referinta="c_0")
+    def descarca(url: str, destinatie: Path) -> Path:
+        Image.new("RGB", (4, 4)).save(destinatie, format="JPEG")
+        return destinatie
+
+    monkeypatch.setattr(magnific, "descarca", descarca)
+
+    identificator, cale = magnific.genereaza_imagine("prompt", tmp_path / "cadru_01", referinta="c_0")
 
     assert identificator == "c_1"
-    assert (tmp_path / "a.png").read_bytes() == b"png"
+    assert cale == tmp_path / "cadru_01.jpg" and cale.is_file()
+    assert not list(tmp_path.glob("*.descarcare"))  # fișierul temporar a fost redenumit
     assert "c_0" in apeluri[0][1]
+
+
+def test_rezolutia_se_trimite_doar_cand_e_setata(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(setari(), "rezolutie_imagine", None)
+    assert "resolution" not in magnific.parametri_generare("p", None)
+
+
+def test_fisier_descarcat_invalid(tmp_path: Path) -> None:
+    fals = tmp_path / "x.descarcare"
+    fals.write_text("nu e imagine")
+    with pytest.raises(magnific.EroareMagnific):
+        magnific.cu_extensie_reala(fals)
 
 
 @pytest.mark.parametrize(("eroare", "url"), [("credite insuficiente", ""), ("", "nu-e-url")])

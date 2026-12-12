@@ -3,27 +3,35 @@
 import textwrap
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from app.models.montaj import StilText
 
 LATIME, INALTIME = 1080, 1920
 LATIME_TEXT = 900  # zona sigură: TikTok acoperă marginile cu butoane
-CARACTERE_PE_RAND = 22
+PADDING_CUTIE = 22
+RAZA_UMBRA = 6
 
 CULORI_PLACEHOLDER = [(52, 73, 94), (142, 68, 73), (39, 103, 102), (110, 84, 148), (160, 110, 50), (60, 90, 140)]
 
 
 def randeaza_text(text: str, stil: StilText, cale: Path) -> Path:
-    """Textul pe mai multe rânduri, centrat, cu contur negru, pe fundal transparent."""
-    font = ImageFont.truetype(stil.font, stil.marime)
-    randuri = textwrap.wrap(text, CARACTERE_PE_RAND) or [""]
-    inaltime_rand = int(stil.marime * 1.25)
-    imagine = Image.new("RGBA", (LATIME_TEXT, inaltime_rand * len(randuri) + 2 * stil.contur), (0, 0, 0, 0))
+    """Textul pe mai multe rânduri, centrat, pe fundal transparent: cu contur sau în cutii (stil TikTok)."""
+    font = ImageFont.truetype(stil.font, stil.marime, index=stil.index_font)
+    randuri = textwrap.wrap(text, max(10, int(LATIME_TEXT / (stil.marime * 0.55)))) or [""]
+    inaltime_rand = int(stil.marime * 1.3)
+    margine = PADDING_CUTIE if stil.fundal else max(stil.contur, RAZA_UMBRA * 2 if stil.umbra else 0)
+    imagine = Image.new("RGBA", (LATIME_TEXT, inaltime_rand * len(randuri) + 2 * margine), (0, 0, 0, 0))
     desen = ImageDraw.Draw(imagine)
     for i, rand in enumerate(randuri):
+        y = margine + i * inaltime_rand
+        if stil.fundal:
+            latime = desen.textlength(rand, font=font)
+            x0 = max(0, (LATIME_TEXT - latime) / 2 - PADDING_CUTIE)
+            x1 = min(LATIME_TEXT - 1, (LATIME_TEXT + latime) / 2 + PADDING_CUTIE)
+            desen.rounded_rectangle((x0, y - margine / 2, x1, y + inaltime_rand + margine / 2), radius=18, fill=stil.fundal)
         desen.text(
-            (LATIME_TEXT / 2, stil.contur + i * inaltime_rand),
+            (LATIME_TEXT / 2, y + (inaltime_rand - stil.marime) / 2),
             rand,
             font=font,
             fill=(*stil.culoare, 255),
@@ -31,8 +39,21 @@ def randeaza_text(text: str, stil: StilText, cale: Path) -> Path:
             stroke_width=stil.contur,
             stroke_fill=(0, 0, 0, 230),
         )
+    if stil.umbra:
+        imagine = cu_umbra(imagine)
     imagine.save(cale)
     return cale
+
+
+def cu_umbra(imagine: Image.Image) -> Image.Image:
+    """Umbră fină: silueta textului, neagră, estompată și ușor coborâtă, sub text."""
+    alfa = imagine.getchannel("A").filter(ImageFilter.GaussianBlur(RAZA_UMBRA))
+    umbra = Image.new("RGBA", imagine.size, (0, 0, 0, 0))
+    umbra.putalpha(alfa.point(lambda a: int(a * 0.75)))
+    rezultat = Image.new("RGBA", imagine.size, (0, 0, 0, 0))
+    rezultat.alpha_composite(umbra, (0, 3))
+    rezultat.alpha_composite(imagine)
+    return rezultat
 
 
 def randeaza_eticheta_ai(cale: Path, font: str) -> Path:

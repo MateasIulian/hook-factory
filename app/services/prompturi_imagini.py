@@ -8,8 +8,9 @@ STIL_VIZUAL: dict[Stil, str] = {
         "subtle film grain, natural skin texture, vertical 9:16 composition."
     ),
     "ugc": (
-        "Candid smartphone photo, handheld, natural available light, casual imperfect framing, "
-        "realistic everyday look, vertical 9:16 composition."
+        "Casual photo taken with a smartphone camera by a friend or as a selfie: natural angles (eye level, "
+        "selfie arm's length, over-the-shoulder POV), ordinary everyday light (room lamps, daylight from a window, "
+        "street light), not studio lighting, slight phone-camera look, real lived-in places, vertical 9:16."
     ),
 }
 

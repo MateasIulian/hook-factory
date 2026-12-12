@@ -2,7 +2,9 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
+
+from app.models.baza import SchemaStricta
 
 Durata = Literal[20, 40, 60]
 Stil = Literal["cinematic", "ugc"]
@@ -31,12 +33,6 @@ class CandidatFragment(BaseModel):
     start: float
     final: float
     energie_medie: float
-
-
-class SchemaStricta(BaseModel):
-    """Modelele trimise ca schemă către Claude: fără câmpuri în plus (additionalProperties: false)."""
-
-    model_config = ConfigDict(extra="forbid")
 
 
 class Cadru(SchemaStricta):

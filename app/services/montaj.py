@@ -20,6 +20,8 @@ log = logging.getLogger(__name__)
 FPS = 30
 SCALARE = 2  # imaginile se măresc de 2× înainte de zoompan, ca mișcarea să fie lină
 POZITIE_ETICHETA = (40, 140)  # colțul stânga-sus, sub bara de taburi TikTok
+MANA_PX = 26  # amplitudinea mișcării „cameră în mână”, pe imaginea mărită
+DURATA_POP = 0.25  # secunde, animația „pop” a textului
 
 
 class EroareMontaj(Exception):
@@ -37,25 +39,41 @@ def lungimi_segmente(cadre: list[CadruMontaj], tranzitie: float) -> list[float]:
     return lungimi
 
 
-def filtru_miscare(miscare: Miscare, intensitate: float, cadre_video: int) -> str:
-    """Ken Burns cu zoompan pe imaginea mărită; `on` = numărul cadrului video curent."""
-    progres = f"(on/{max(cadre_video - 1, 1)})"
-    zoom_pan = 1 + intensitate
+def cadre_video_segmente(lungimi: list[float]) -> list[int]:
+    """Numărul de cadre video al fiecărui segment, rotunjit pe timpul cumulat (fără derivă la tăieturi)."""
+    limite = [0.0]
+    for lungime in lungimi:
+        limite.append(limite[-1] + lungime)
+    return [round(b * FPS) - round(a * FPS) for a, b in zip(limite, limite[1:], strict=False)]
+
+
+def filtru_miscare(miscare: Miscare, intensitate: float, cadre_video: int, lina: bool = False) -> str:
+    """Mișcare de cameră cu zoompan pe imaginea mărită; `on` = numărul cadrului video curent."""
+    liniar = f"(on/{max(cadre_video - 1, 1)})"
+    progres = f"({liniar}*{liniar}*(3-2*{liniar}))" if lina else liniar  # smoothstep: pornire și oprire line
     zoom = {
         "zoom_in": f"1+{intensitate}*{progres}",
         "zoom_out": f"{1 + intensitate}-{intensitate}*{progres}",
-    }.get(miscare, f"{zoom_pan}")
+    }.get(miscare, f"{1 + intensitate}")
     centru_x, centru_y = "(iw-iw/zoom)/2", "(ih-ih/zoom)/2"
     x = {
         "pan_stanga": f"(iw-iw/zoom)*(1-{progres})",
         "pan_dreapta": f"(iw-iw/zoom)*{progres}",
+        "mana": f"{centru_x}+{MANA_PX}*sin(on*0.31)+{MANA_PX // 2}*sin(on*0.87)",
     }.get(miscare, centru_x)
-    y = {"pan_sus": f"(ih-ih/zoom)*(1-{progres})"}.get(miscare, centru_y)
+    y = {
+        "pan_sus": f"(ih-ih/zoom)*(1-{progres})",
+        "mana": f"{centru_y}+{MANA_PX}*cos(on*0.27)+{MANA_PX // 2}*sin(on*1.13)",
+    }.get(miscare, centru_y)
     return (
         f"scale={LATIME * SCALARE}:{INALTIME * SCALARE},"
         f"zoompan=z='{zoom}':x='{x}':y='{y}':d={cadre_video}:s={LATIME}x{INALTIME}:fps={FPS},"
         f"setsar=1,format=yuv420p"
     )
+
+
+def durata_tranzitie(preset: Preset) -> float:
+    return preset.durata_tranzitie if preset.tranzitie != "none" else 0.0
 
 
 def construieste_filtru(
@@ -65,60 +83,84 @@ def construieste_filtru(
     durata: float,
 ) -> str:
     """`filter_complex`-ul complet. Ordinea intrărilor: cadre, texte, eticheta AI, audio."""
-    T = preset.durata_tranzitie if preset.tranzitie != "none" else 0.0
+    parti = _segmente(cadre, preset)
+    parti.append(_legatura(cadre, preset))
+    parti.append(_grading(preset, durata))
+    eticheta = "[graded]"
+    for j, text in enumerate(texte):
+        filtre, eticheta = _text(j, len(cadre) + j, text, preset, eticheta)
+        parti += filtre
+    parti.append(_eticheta_ai(eticheta, len(cadre) + len(texte)))
+    parti.append(_audio(len(cadre) + len(texte) + 1, preset, durata))
+    return ";".join(parti)
+
+
+def _segmente(cadre: list[CadruMontaj], preset: Preset) -> list[str]:
+    lungimi = lungimi_segmente(cadre, durata_tranzitie(preset))
+    return [
+        f"[{i}:v]{filtru_miscare(preset.miscari[i % len(preset.miscari)], preset.intensitate_miscare, n, preset.miscare_lina)}[v{i}]"
+        for i, n in enumerate(cadre_video_segmente(lungimi))
+    ]
+
+
+def _legatura(cadre: list[CadruMontaj], preset: Preset) -> str:
+    """Segmentele unite: tăieturi seci (concat) sau tranziții xfade centrate pe granițe."""
+    intrari = "".join(f"[v{i}]" for i in range(len(cadre)))
+    T = durata_tranzitie(preset)
+    if T == 0 or len(cadre) == 1:
+        return f"{intrari}concat=n={len(cadre)}:v=1:a=0[legat]"
+
     lungimi = lungimi_segmente(cadre, T)
-    parti: list[str] = []
+    parti, eticheta, offset = [], "[v0]", 0.0
+    for i in range(1, len(cadre)):
+        offset += lungimi[i - 1] - T
+        iesire = "[legat]" if i == len(cadre) - 1 else f"[x{i}]"
+        parti.append(f"{eticheta}[v{i}]xfade=transition={preset.tranzitie}:duration={T:.3f}:offset={offset:.3f}{iesire}")
+        eticheta = iesire
+    return ";".join(parti)
 
-    for i, lungime in enumerate(lungimi):
-        miscare = preset.miscari[i % len(preset.miscari)]
-        cadre_video = round(lungime * FPS)
-        parti.append(f"[{i}:v]{filtru_miscare(miscare, preset.intensitate_miscare, cadre_video)},trim=duration={lungime:.3f}[v{i}]")
 
-    eticheta = "[v0]"
-    if len(cadre) > 1:
-        offset = 0.0
-        for i in range(1, len(cadre)):
-            offset += lungimi[i - 1] - T
-            iesire = f"[x{i}]"
-            tranzitie = preset.tranzitie if T > 0 else "fade"
-            parti.append(f"{eticheta}[v{i}]xfade=transition={tranzitie}:duration={max(T, 0.04):.3f}:offset={offset:.3f}{iesire}")
-            eticheta = iesire
-
+def _grading(preset: Preset, durata: float) -> str:
     fade_final = max(durata - preset.fade_video, 0)
-    parti.append(
-        f"{eticheta}{preset.grading},fade=t=in:st=0:d={preset.fade_video},"
+    return (
+        f"[legat]{preset.grading},fade=t=in:st=0:d={preset.fade_video},"
         f"fade=t=out:st={fade_final:.3f}:d={preset.fade_video},trim=duration={durata:.3f}[graded]"
     )
 
-    eticheta = "[graded]"
+
+def _text(j: int, intrare: int, text: TextEcran, preset: Preset, eticheta: str) -> tuple[list[str], str]:
+    """Textul j suprapus peste `eticheta`, cu animația presetului; întoarce filtrele și noua etichetă."""
     stil = preset.text
+    a, b = text.de_la, text.pana_la
+    fade = min(stil.durata_fade, (b - a) / 2)
     y_centru = int(INALTIME * stil.pozitie_y)
-    for j, text in enumerate(texte):
-        intrare = len(cadre) + j
-        fade = min(stil.durata_fade, (text.pana_la - text.de_la) / 2)
-        parti.append(
-            f"[{intrare}:v]format=rgba,"
-            f"fade=t=in:st={text.de_la:.3f}:d={fade:.3f}:alpha=1,"
-            f"fade=t=out:st={text.pana_la - fade:.3f}:d={fade:.3f}:alpha=1[t{j}]"
-        )
-        ridicare = f"{stil.ridicare_px}*max(0\\,1-(t-{text.de_la:.3f})/{fade:.3f})"
-        parti.append(
-            f"{eticheta}[t{j}]overlay=x=(W-w)/2:y={y_centru}-h/2+{ridicare}:"
-            f"enable='between(t,{text.de_la:.3f},{text.pana_la:.3f})'[o{j}]"
-        )
-        eticheta = f"[o{j}]"
+    alfa = f"fade=t=in:st={a:.3f}:d={fade:.3f}:alpha=1,fade=t=out:st={b - fade:.3f}:d={fade:.3f}:alpha=1"
 
-    intrare_ai = len(cadre) + len(texte)
-    x_ai, y_ai = POZITIE_ETICHETA
-    parti.append(f"{eticheta}[{intrare_ai}:v]overlay=x={x_ai}:y={y_ai},format=yuv420p[video]")
+    if stil.animatie == "pop":
+        # „ease-out back”: de la 50% la ~105%, apoi 100%, în DURATA_POP secunde
+        p = f"clip((t-{a:.3f})/{DURATA_POP}\,0\,1)"
+        s = f"(0.5+0.5*(1+2.70158*pow({p}-1\,3)+1.70158*pow({p}-1\,2)))"
+        pregatire = f"[{intrare}:v]format=rgba,{alfa},scale=w='trunc(iw*{s}/2)*2':h='trunc(ih*{s}/2)*2':eval=frame[t{j}]"
+        y = f"{y_centru}-h/2"
+    else:
+        pregatire = f"[{intrare}:v]format=rgba,{alfa}[t{j}]"
+        y = f"{y_centru}-h/2+{stil.ridicare_px}*max(0\,1-(t-{a:.3f})/{fade:.3f})"
 
-    intrare_audio = intrare_ai + 1
-    fade_audio = max(durata - preset.fade_audio_final, 0)
-    parti.append(
-        f"[{intrare_audio}:a]atrim=duration={durata:.3f},asetpts=PTS-STARTPTS,"
-        f"afade=t=in:st=0:d=0.3,afade=t=out:st={fade_audio:.3f}:d={preset.fade_audio_final}[audio]"
+    suprapunere = f"{eticheta}[t{j}]overlay=x=(W-w)/2:y={y}:enable='between(t,{a:.3f},{b:.3f})'[o{j}]"
+    return [pregatire, suprapunere], f"[o{j}]"
+
+
+def _eticheta_ai(eticheta: str, intrare: int) -> str:
+    x, y = POZITIE_ETICHETA
+    return f"{eticheta}[{intrare}:v]overlay=x={x}:y={y},format=yuv420p[video]"
+
+
+def _audio(intrare: int, preset: Preset, durata: float) -> str:
+    fade = max(durata - preset.fade_audio_final, 0)
+    return (
+        f"[{intrare}:a]atrim=duration={durata:.3f},asetpts=PTS-STARTPTS,"
+        f"afade=t=in:st=0:d=0.3,afade=t=out:st={fade:.3f}:d={preset.fade_audio_final}[audio]"
     )
-    return ";".join(parti)
 
 
 def construieste_comanda(

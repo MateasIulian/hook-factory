@@ -13,15 +13,17 @@ import tempfile
 from pathlib import Path
 
 import httpx
-from pydantic import BaseModel, ConfigDict
+from PIL import Image
 
 from app.config import setari
+from app.models.baza import SchemaStricta
 from app.services.claude import Optiuni, cere_structurat
 
 log = logging.getLogger(__name__)
 
 PREFIX = "mcp__claude_ai_Magnific_MCP__"
 GENERARE = f"{PREFIX}images_generate"
+EXTENSII = {"jpeg": ".jpg", "png": ".png", "webp": ".webp"}
 HOOK = Path(__file__).resolve().parent.parent / "hooks" / "o_singura_generare.py"
 
 SISTEM = """Ești un executant tehnic pentru Magnific. Urmezi exact pașii primiți, fără inițiativă.
@@ -29,22 +31,18 @@ Nu generezi nimic în afară de ce ți se cere, nu reîncerci o generare și nu 
 raportezi doar ce întorc tool-urile. Dacă un pas eșuează, pui eroarea exactă în câmpul `eroare`."""
 
 
-class Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-
-class ImagineMagnific(Strict):
+class ImagineMagnific(SchemaStricta):
     identifier: str
     url: str
     eroare: str
 
 
-class SoldMagnific(Strict):
+class SoldMagnific(SchemaStricta):
     credite_disponibile: int
     eroare: str
 
 
-class CostMagnific(Strict):
+class CostMagnific(SchemaStricta):
     credite_total: int
     eroare: str
 
@@ -75,7 +73,10 @@ def setari_hook() -> str:
 
 
 def parametri_generare(prompt: str, referinta: str | None) -> dict:
-    parametri: dict = {"prompt": prompt, "mode": setari().model_imagine, "aspectRatio": "9:16", "count": 1}
+    s = setari()
+    parametri: dict = {"prompt": prompt, "mode": s.model_imagine, "aspectRatio": "9:16", "count": 1}
+    if s.rezolutie_imagine:
+        parametri["resolution"] = s.rezolutie_imagine
     if referinta:
         parametri["references"] = [{"type": "image", "identifier": referinta}]  # o creație e „image”; „character” = biblioteca de personaje
     return parametri
@@ -93,8 +94,10 @@ def instructiuni_generare(parametri: dict) -> str:
 Întoarce `identifier`, `url` și `eroare` ("" dacă totul a mers)."""
 
 
-def genereaza_imagine(prompt: str, destinatie: Path, referinta: str | None = None) -> str:
-    """Generează o imagine 9:16, o descarcă în `destinatie` și întoarce identificatorul creației."""
+def genereaza_imagine(prompt: str, destinatie: Path, referinta: str | None = None) -> tuple[str, Path]:
+    """Generează o imagine 9:16 și o descarcă lângă `destinatie`, cu extensia ei reală.
+
+    Întoarce (identificatorul creației, calea fișierului salvat)."""
     parametri = parametri_generare(prompt, referinta)
     permise = ["images_generate", "creations_wait", "creations_register_download", "creations_get"]
     rezultat = cere_structurat(
@@ -104,18 +107,31 @@ def genereaza_imagine(prompt: str, destinatie: Path, referinta: str | None = Non
         optiuni(permise, cu_hook=True, timeout_s=setari().timeout_imagine_s),
     )
     if rezultat.eroare or not rezultat.url.startswith("http"):
-        raise EroareMagnific(f"Generare eșuată ({destinatie.name}): {rezultat.eroare or rezultat.url}")
-    descarca(rezultat.url, destinatie)
-    log.info("Imagine %s → %s", rezultat.identifier, destinatie.name)
-    return rezultat.identifier
+        raise EroareMagnific(f"Generare eșuată ({destinatie.stem}): {rezultat.eroare or rezultat.url}")
+    cale = cu_extensie_reala(descarca(rezultat.url, destinatie.with_suffix(".descarcare")))
+    final = cale.rename(destinatie.with_suffix(cale.suffix))
+    log.info("Imagine %s → %s", rezultat.identifier, final.name)
+    return rezultat.identifier, final
 
 
-def descarca(url: str, destinatie: Path) -> None:
+def descarca(url: str, destinatie: Path) -> Path:
     with httpx.stream("GET", url, timeout=120, follow_redirects=True) as raspuns:
         raspuns.raise_for_status()
         with destinatie.open("wb") as fisier:
             for bucata in raspuns.iter_bytes():
                 fisier.write(bucata)
+    return destinatie
+
+
+def cu_extensie_reala(cale: Path) -> Path:
+    """Redenumește fișierul după formatul lui real (JPEG → .jpg, PNG → .png, WEBP → .webp)."""
+    try:
+        with Image.open(cale) as imagine:
+            formatul = (imagine.format or "").lower()
+    except OSError as exc:
+        raise EroareMagnific(f"Fișierul descărcat nu e o imagine: {cale.name}") from exc
+    extensie = EXTENSII.get(formatul, f".{formatul}")
+    return cale.rename(cale.with_suffix(extensie))
 
 
 def sold_credite() -> int:
