@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 RADACINA = Path(__file__).resolve().parent.parent
@@ -20,6 +20,11 @@ class Setari(BaseSettings):
     # Gol = căutare automată: PATH, apoi locurile obișnuite de instalare (Mac, Linux, Windows).
     claude_cli: str = Field("", validation_alias=AliasChoices("CLAUDE_CLI_PATH", "CLAUDE_CLI"))
     timeout_claude_s: int = 600  # ideile cu autoverificare (ciornă, note, rescriere) durează mai mult
+
+    # Modul cu cheie API (serverul fără Claude Code): dacă ANTHROPIC_API_KEY e setată, apelurile fără tool-uri
+    # merg prin SDK-ul Anthropic; SecretStr: cheia nu apare în repr, în loguri sau în erori.
+    anthropic_api_key: SecretStr = SecretStr("")
+    anthropic_fallbacks: bool = True  # la refuz, API-ul reia cererea pe alt model (beta); ANTHROPIC_FALLBACKS=false
 
     # Mac-ul ca server de generare (README): site-ul colegului apelează serverul din rețea sau printr-un tunel
     hook_api_key: str = ""  # cerut în header-ul X-API-Key pe rutele care cheltuie credite; gol = acele rute sunt închise

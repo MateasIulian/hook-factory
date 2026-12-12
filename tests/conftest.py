@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from app.config import setari
 from app.main import app
@@ -70,6 +71,7 @@ def acces_de_test(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(setari(), "hook_api_key", CHEIE_TEST)
     monkeypatch.setattr(setari(), "public_base_url", "")
     monkeypatch.setattr(setari(), "cors_origins", "")
+    monkeypatch.setattr(setari(), "anthropic_api_key", SecretStr(""))  # testele nu ajung niciodată la API-ul real
 
 
 @pytest.fixture

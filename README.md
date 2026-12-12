@@ -53,6 +53,9 @@ Ce trebuie:
    CLAUDE_CLI_PATH=
    ```
    Serverul caută `claude` în PATH, apoi în locurile obișnuite de instalare (pe Windows `claude.exe`, apoi `claude.cmd`).
+   **Fără Claude Code** (de exemplu pe un server): pui `ANTHROPIC_API_KEY=` în `.env`. Apelurile către Claude
+   merg atunci prin SDK-ul Anthropic (același model, aceeași schemă de răspuns, același timeout), plătite pe cheie.
+   Cheia nu apare în loguri și nici în mesajele de eroare.
 4. **Cele două fișiere de cache** (`cache_profiluri.json`, `cache_explicatii.json`) copiate în `data/`.
    Cu ele, brandurile din demo primesc profilul și explicațiile instant, fără apel la Claude.
 

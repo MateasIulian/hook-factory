@@ -30,6 +30,7 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 | soundfile (libsndfile) | BSD-3-Clause / LGPL | decodarea mp3 (prin librosa) |
 | FFmpeg | LGPL/GPL | montajul clipului: tăieturi seci (concat), zoompan, grading, halation, grain, overlay, export H.264/AAC; cadrele pentru controlul de calitate |
 | Pillow | MIT-CMU (HPND) | randarea textului de pe ecran, a etichetei „AI” și a placeholderelor |
+| anthropic (Anthropic Python SDK) | MIT | apelurile către Claude cu cheie API (`ANTHROPIC_API_KEY`), pe serverul fără Claude Code: răspuns structurat după aceeași schemă Pydantic |
 | httpx | BSD-3-Clause | descărcarea imaginilor generate; citirea site-ului brandului la potrivirea cu talentele |
 | pytest | MIT | teste |
 | cloudflared (opțional) | Apache-2.0 | tunel public spre serverul de pe Mac, când site-ul colegului nu e în aceeași rețea (README, „Mac-ul ca server de generare”) |

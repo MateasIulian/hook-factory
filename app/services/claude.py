@@ -1,8 +1,11 @@
-"""Apelul către Claude prin Claude Code în mod non-interactiv (`claude -p`), pe abonament.
+"""Apelul către Claude cu răspuns structurat, după schema JSON a unui model Pydantic.
 
-Răspunsul e structurat: trimitem schema JSON a unui model Pydantic (`--json-schema`),
-iar Claude Code întoarce obiectul validat în câmpul `structured_output`.
-Același apel servește și ideile (fără tool-uri) și Magnific (doar tool-urile MCP permise).
+Două moduri:
+- implicit, Claude Code non-interactiv (`claude -p`), pe abonament: schema merge în `--json-schema`,
+  iar obiectul validat vine în câmpul `structured_output`;
+- cu `ANTHROPIC_API_KEY` în `.env` (ex. serverul fără Claude Code): SDK-ul Anthropic (`messages.parse`),
+  același model, effort, schemă și timeout. Doar apelurile fără tool-uri, MCP sau foldere trec pe API;
+  Magnific (MCP) și controlul de calitate (citește cadre cu Read) rămân pe `claude -p`.
 """
 
 import json
@@ -13,13 +16,19 @@ import subprocess
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
+import anthropic
 from pydantic import BaseModel, ValidationError
 
 from app.config import setari
 
 log = logging.getLogger(__name__)
+
+MAX_TOKENS_API = 32000  # gândirea adaptivă + JSON-ul răspunsului; fără streaming, cu timeout explicit
+BETA_FALLBACK = "server-side-fallback-2026-07-01"
 
 Rulare = Callable[..., subprocess.CompletedProcess[str]]
 
@@ -115,8 +124,10 @@ def cere_structurat[T: BaseModel](
     optiuni: Optiuni | None = None,
     rulare: Rulare = subprocess.run,
 ) -> T:
-    """Trimite `mesaj` (prin stdin) și întoarce răspunsul validat după `schema`."""
+    """Trimite `mesaj` și întoarce răspunsul validat după `schema`: prin API dacă există cheie, altfel prin `claude -p`."""
     optiuni = optiuni or optiuni_idei()
+    if prin_api(optiuni):
+        return cere_prin_api(sistem, mesaj, schema, optiuni)
     log.info("claude -p (%s, %s) → %s", optiuni.model, optiuni.effort, schema.__name__)
     with tempfile.TemporaryDirectory(prefix="claude_") as tmp:
         fisier_sistem = Path(tmp) / "sistem.txt"
@@ -158,4 +169,75 @@ def citeste_rezultat[T: BaseModel](proces: subprocess.CompletedProcess[str], sch
         raise EroareClaude(f"Răspuns în afara schemei: {exc}") from exc
 
     log.info("Răspuns în %s ms (cost echivalent API: %s $)", rezultat.get("duration_ms"), rezultat.get("total_cost_usd"))
+    return obiect
+
+
+# --- Modul cu cheie API (SDK-ul Anthropic) ---
+
+
+def cheie_api() -> str:
+    """ANTHROPIC_API_KEY din .env; gol = toate apelurile merg prin `claude -p`, pe abonament."""
+    return setari().anthropic_api_key.get_secret_value()
+
+
+def prin_api(optiuni: Optiuni) -> bool:
+    """Apelul merge prin API doar dacă există cheie și nu cere tool-uri, MCP, hook-uri sau foldere (Claude Code)."""
+    cu_unelte = optiuni.tools or optiuni.permise or optiuni.mcp or optiuni.setari_json or optiuni.directoare
+    return bool(cheie_api()) and not cu_unelte
+
+
+@lru_cache(maxsize=1)
+def client_api(cheie: str) -> anthropic.Anthropic:
+    """Clientul SDK, fără reîncercări: timpul total al apelului rămâne timeout-ul lui, ca la `claude -p`
+    (potrivirea talentelor își taie timeout-ul la timpul rămas din cerere)."""
+    return anthropic.Anthropic(api_key=cheie, max_retries=0)
+
+
+def fara_cheie(text: str) -> str:
+    """Textul unei erori, fără cheia API (dacă ar apărea vreodată în el)."""
+    cheie = cheie_api()
+    return text.replace(cheie, "***") if cheie else text
+
+
+def parametri_api(sistem: str, mesaj: str, schema: type[BaseModel], optiuni: Optiuni) -> dict[str, Any]:
+    """Cererea `beta.messages.parse`: același model, effort, schemă și timeout ca apelul prin `claude -p`."""
+    parametri: dict[str, Any] = {
+        "model": optiuni.model,
+        "max_tokens": MAX_TOKENS_API,
+        "system": sistem,
+        "messages": [{"role": "user", "content": mesaj}],
+        "output_config": {"effort": optiuni.effort},
+        "output_format": schema,
+        "timeout": optiuni.timeout_s,
+    }
+    if setari().anthropic_fallbacks:  # la refuz, API-ul reia cererea pe modelul de rezervă potrivit categoriei
+        parametri |= {"betas": [BETA_FALLBACK], "fallbacks": "default"}
+    return parametri
+
+
+def cere_prin_api[T: BaseModel](sistem: str, mesaj: str, schema: type[T], optiuni: Optiuni) -> T:
+    log.info("API Anthropic (%s, %s) → %s", optiuni.model, optiuni.effort, schema.__name__)
+    try:
+        raspuns = client_api(cheie_api()).beta.messages.parse(**parametri_api(sistem, mesaj, schema, optiuni))
+    except anthropic.APITimeoutError as exc:
+        raise EroareClaude(f"API-ul Anthropic a depășit {optiuni.timeout_s} s.") from exc
+    except anthropic.AuthenticationError as exc:
+        raise EroareClaude("API-ul Anthropic a refuzat cheia (ANTHROPIC_API_KEY din .env).") from exc
+    except anthropic.APIStatusError as exc:
+        raise EroareClaude(f"API-ul Anthropic a răspuns {exc.status_code}: {fara_cheie(exc.message)[:300]}") from exc
+    except anthropic.APIConnectionError as exc:
+        raise EroareClaude("Nu mă pot conecta la API-ul Anthropic.") from exc
+    except ValidationError as exc:
+        raise EroareClaude(f"Răspuns API în afara schemei (sau tăiat): {fara_cheie(str(exc))[:300]}") from exc
+
+    if raspuns.stop_reason == "refusal":
+        categorie = raspuns.stop_details.category if raspuns.stop_details else None
+        raise EroareClaude(f"Claude a refuzat cererea (categoria: {categorie}).")
+    if raspuns.stop_reason == "max_tokens":
+        raise EroareClaude(f"Răspunsul API a fost tăiat la {MAX_TOKENS_API} de tokeni.")
+    if (obiect := raspuns.parsed_output) is None:
+        raise EroareClaude("API-ul Anthropic nu a întors un răspuns structurat.")
+
+    log.info("Răspuns API (%s): %s tokeni la intrare, %s la ieșire",
+             raspuns.model, raspuns.usage.input_tokens, raspuns.usage.output_tokens)
     return obiect

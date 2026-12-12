@@ -6,6 +6,7 @@ pydantic-settings==2.16.4
 
 # Servicii externe
 httpx==0.29.0
+anthropic==2.20.0  # Claude cu cheie API (ANTHROPIC_API_KEY), pe serverul fără Claude Code
 
 # Audio
 librosa==1.0.1
