@@ -23,7 +23,8 @@ log = logging.getLogger(__name__)
 
 Rulare = Callable[..., subprocess.CompletedProcess[str]]
 
-CAUTARE_VSCODE = "anthropic.claude-code-*/resources/native-binary/claude"
+CAUTARE_VSCODE = "anthropic.claude-code-*/resources/native-binary/claude"  # macOS / Linux
+CAUTARE_VSCODE_WINDOWS = "anthropic.claude-code-*/resources/native-binary/claude.exe"
 
 
 class EroareClaude(Exception):
@@ -53,15 +54,31 @@ def gaseste_cli() -> str:
     """Calea către `claude`: din setări, din PATH sau din extensia VS Code (cea mai nouă)."""
     if setari().claude_cli:
         return setari().claude_cli
-    if gasit := shutil.which("claude"):
-        return gasit
-    extensii = sorted((Path.home() / ".vscode" / "extensions").glob(CAUTARE_VSCODE))
-    if extensii:
-        return str(extensii[-1])
-    raise EroareClaude("Nu găsesc Claude Code (`claude`). Setează CLAUDE_CLI în .env.")
+    # pe Windows, `claude.exe` (instalarea nativă) înaintea lui `claude.cmd` (npm); `which` folosește PATHEXT
+    for nume in ("claude.exe", "claude") if os.name == "nt" else ("claude",):
+        if gasit := shutil.which(nume):
+            return gasit
+    for cale in locuri_obisnuite():
+        if cale.is_file():
+            return str(cale)
+    raise EroareClaude("Nu găsesc Claude Code (`claude`). Pune calea lui în .env, la CLAUDE_CLI_PATH.")
 
 
-def comanda(cli: str, sistem: str, schema: type[BaseModel], optiuni: Optiuni) -> list[str]:
+def locuri_obisnuite() -> list[Path]:
+    """Unde se instalează de obicei Claude Code, în afara PATH-ului: instalarea nativă, npm și extensia VS Code."""
+    acasa = Path.home()
+    extensii = acasa / ".vscode" / "extensions"
+    if os.name == "nt":
+        appdata = Path(os.environ.get("APPDATA", acasa / "AppData" / "Roaming"))
+        return [acasa / ".local" / "bin" / "claude.exe", appdata / "npm" / "claude.cmd",
+                *sorted(extensii.glob(CAUTARE_VSCODE_WINDOWS), reverse=True)]
+    return [acasa / ".local" / "bin" / "claude", acasa / ".claude" / "local" / "claude",
+            *sorted(extensii.glob(CAUTARE_VSCODE), reverse=True)]
+
+
+def comanda(cli: str, fisier_sistem: Path, schema: type[BaseModel], optiuni: Optiuni) -> list[str]:
+    """Argumentele lui `claude -p`. Promptul de sistem vine dintr-un fișier, iar schema e JSON doar cu ASCII:
+    pe Windows, `claude.cmd` trece prin cmd.exe, care strică argumentele pe mai multe rânduri și diacriticele."""
     cmd = [
         cli, "-p",
         "--output-format", "json",
@@ -69,8 +86,8 @@ def comanda(cli: str, sistem: str, schema: type[BaseModel], optiuni: Optiuni) ->
         "--effort", optiuni.effort,
         "--tools", optiuni.tools,
         "--no-session-persistence",
-        "--system-prompt", sistem,
-        "--json-schema", json.dumps(schema.model_json_schema(), ensure_ascii=False),
+        "--system-prompt-file", str(fisier_sistem),
+        "--json-schema", json.dumps(schema.model_json_schema(), ensure_ascii=True),
     ]
     if not optiuni.mcp:
         cmd.append("--strict-mcp-config")
@@ -101,20 +118,25 @@ def cere_structurat[T: BaseModel](
     """Trimite `mesaj` (prin stdin) și întoarce răspunsul validat după `schema`."""
     optiuni = optiuni or optiuni_idei()
     log.info("claude -p (%s, %s) → %s", optiuni.model, optiuni.effort, schema.__name__)
-    try:
-        proces = rulare(
-            comanda(gaseste_cli(), sistem, schema, optiuni),
-            input=mesaj,
-            capture_output=True,
-            text=True,
-            timeout=optiuni.timeout_s,
-            cwd=tempfile.gettempdir(),  # departe de CLAUDE.md-ul proiectului
-            env=mediu(optiuni),
-        )
-    except subprocess.TimeoutExpired as exc:
-        raise EroareClaude(f"claude -p a depășit {optiuni.timeout_s} s.") from exc
-    except OSError as exc:
-        raise EroareClaude(f"Nu pot porni claude -p: {exc}") from exc
+    with tempfile.TemporaryDirectory(prefix="claude_") as tmp:
+        fisier_sistem = Path(tmp) / "sistem.txt"
+        fisier_sistem.write_text(sistem, encoding="utf-8")
+        try:
+            proces = rulare(
+                comanda(gaseste_cli(), fisier_sistem, schema, optiuni),
+                input=mesaj,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",  # explicit: pe Windows, implicitul e cp1252 și pierde diacriticele
+                errors="replace",
+                timeout=optiuni.timeout_s,
+                cwd=tempfile.gettempdir(),  # departe de CLAUDE.md-ul proiectului
+                env=mediu(optiuni),
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise EroareClaude(f"claude -p a depășit {optiuni.timeout_s} s.") from exc
+        except OSError as exc:
+            raise EroareClaude(f"Nu pot porni claude -p: {exc}") from exc
 
     return citeste_rezultat(proces, schema)
 

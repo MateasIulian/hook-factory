@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 RADACINA = Path(__file__).resolve().parent.parent
@@ -15,7 +16,9 @@ class Setari(BaseSettings):
     pixabay_api_key: str = ""
     elevenlabs_api_key: str = ""
 
-    claude_cli: str = ""  # gol = căutare automată (PATH, apoi extensia VS Code)
+    # Calea către Claude Code (`claude`, `claude.exe` sau `claude.cmd`), din CLAUDE_CLI_PATH (sau vechiul CLAUDE_CLI).
+    # Gol = căutare automată: PATH, apoi locurile obișnuite de instalare (Mac, Linux, Windows).
+    claude_cli: str = Field("", validation_alias=AliasChoices("CLAUDE_CLI_PATH", "CLAUDE_CLI"))
     timeout_claude_s: int = 600  # ideile cu autoverificare (ciornă, note, rescriere) durează mai mult
 
     dir_piese: Path = RADACINA / "piese"

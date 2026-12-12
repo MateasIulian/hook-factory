@@ -1,5 +1,6 @@
 import json
 import subprocess
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -18,7 +19,8 @@ class Exemplu(BaseModel):
 def rulare_falsa(stdout: str, returncode: int = 0, apeluri: list[dict[str, Any]] | None = None):
     def rulare(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
         if apeluri is not None:
-            apeluri.append({"cmd": cmd, **kwargs})
+            sistem = Path(cmd[cmd.index("--system-prompt-file") + 1]).read_text("utf-8")  # fișierul există doar acum
+            apeluri.append({"cmd": cmd, "sistem": sistem, **kwargs})
         return subprocess.CompletedProcess(cmd, returncode, stdout=stdout, stderr="eroare stderr")
 
     return rulare
@@ -47,7 +49,9 @@ def test_raspuns_valid_si_comanda(monkeypatch: pytest.MonkeyPatch) -> None:
     assert cmd[cmd.index("--model") + 1] == "claude-sonnet-5-5"
     assert cmd[cmd.index("--tools") + 1] == ""
     assert json.loads(cmd[cmd.index("--json-schema") + 1])["required"] == ["titlu", "numar"]
-    assert apel["input"] == "mesaj lung"
+    assert cmd[cmd.index("--json-schema") + 1].isascii()  # sigur și prin cmd.exe, pe Windows
+    assert "--system-prompt" not in cmd and apel["sistem"] == "sistem"  # promptul vine din fișier
+    assert apel["input"] == "mesaj lung" and apel["encoding"] == "utf-8"
     assert "ANTHROPIC_API_KEY" not in apel["env"]
 
 
@@ -79,5 +83,20 @@ def test_cli_negasit(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     monkeypatch.setattr(claude.shutil, "which", lambda _: None)
     monkeypatch.setattr(claude.Path, "home", lambda: tmp_path)
 
-    with pytest.raises(EroareClaude, match="Nu găsesc"):
+    with pytest.raises(EroareClaude, match="CLAUDE_CLI_PATH"):
         claude.gaseste_cli()
+
+
+def test_cli_din_env_si_din_locurile_obisnuite(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    from app.config import Setari
+
+    monkeypatch.setenv("CLAUDE_CLI_PATH", "C:/Users/coleg/.local/bin/claude.exe")
+    assert Setari(_env_file=None).claude_cli == "C:/Users/coleg/.local/bin/claude.exe"
+
+    monkeypatch.setattr(setari(), "claude_cli", "")
+    monkeypatch.setattr(claude.shutil, "which", lambda _: None)
+    monkeypatch.setattr(claude.Path, "home", lambda: tmp_path)
+    nativ = tmp_path / ".local" / "bin" / "claude"
+    nativ.parent.mkdir(parents=True)
+    nativ.write_text("")
+    assert claude.gaseste_cli() == str(nativ)

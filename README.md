@@ -34,7 +34,44 @@ scripts/verifica_demo.sh                          # într-un alt terminal: OK sa
 
 - Cererile demo (3 branduri fictive) se pun la loc cu `.venv/bin/python -m app.unelte.reseteaza_cereri`.
 - Testele: `.venv/bin/python -m pytest -q` (Claude e simulat în teste, deci nu se fac apeluri reale).
-- Dacă `claude` nu e găsit automat, calea lui se pune în `.env`, la `CLAUDE_CLI` (vezi `.env.example`).
+- Dacă `claude` nu e găsit automat, calea lui se pune în `.env`, la `CLAUDE_CLI_PATH` (vezi `.env.example`).
+
+## Pornire doar pentru potrivirea talentelor
+Pentru laptopul care rulează doar potrivirea brand ↔ talente și panoul agenției (fără partea video).
+Rutele care merg: `/talente`, `/vocabular`, `/profil-brand`, `/potrivire-talente`, `/cereri`.
+Rutele video (`/piesa`, `/idei`, `/genereaza`, `/clipuri`) nu sunt folosite aici și pot da eroare.
+
+Ce trebuie:
+1. **Python 3.12.**
+2. **Claude Code instalat și logat** cu contul Claude (serverul îl apelează ca `claude -p`, pe abonament, fără cheie API):
+   - Mac: `curl -fsSL https://claude.ai/install.sh | bash`
+   - Windows (PowerShell): `irm https://claude.ai/install.ps1 | iex`
+   - apoi rulezi o dată `claude` în terminal și te loghezi.
+3. **`.env` minim**, în rădăcina proiectului. Fără chei Magnific, Pixabay sau ElevenLabs. Poate fi și gol; singura
+   setare utilă e calea către Claude Code, dacă nu e găsit automat:
+   ```
+   CLAUDE_CLI_PATH=
+   ```
+   Serverul caută `claude` în PATH, apoi în locurile obișnuite de instalare (pe Windows `claude.exe`, apoi `claude.cmd`).
+4. **Cele două fișiere de cache** (`cache_profiluri.json`, `cache_explicatii.json`) copiate în `data/`.
+   Cu ele, brandurile din demo primesc profilul și explicațiile instant, fără apel la Claude.
+
+**Mac:**
+```bash
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn app.main:app --port 8000
+```
+
+**Windows (PowerShell):**
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\uvicorn app.main:app --port 8000
+```
+
+Verificare: `http://localhost:8000/talente` întoarce catalogul; documentația interactivă e la `http://localhost:8000/docs`.
+În aplicația Laravel: `HOOK_API_URL=http://localhost:8000`.
 
 ## Arhitectura pe scurt
 Server FastAPI, fără bază de date: catalogul și cererile sunt fișiere JSON în `data/`.
