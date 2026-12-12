@@ -144,7 +144,11 @@ def simuleaza_film(salvata: IdeeSalvata, storyboard: Job, prompturi: list[str]) 
 def prompturi_video(salvata: IdeeSalvata) -> list[str]:
     """Promptul video al fiecărui plan, în engleză; dacă Claude greșește numărul, rămâne `miscare`."""
     planuri = salvata.idee.planuri
-    raspuns = cere_structurat(SISTEM_VIDEO, cerere_prompturi_video(salvata), PrompturiVideo)
+    cu_referinte = frozenset(
+        n for n, model in modele_planuri(salvata).items()
+        if salvata.regie.personaj_ghid and model.slug.startswith("bytedance-seedance")
+    )
+    raspuns = cere_structurat(SISTEM_VIDEO, cerere_prompturi_video(salvata, cu_referinte), PrompturiVideo)
     if len(raspuns.prompturi) != len(planuri):
         log.warning("Prompturi video: %d pentru %d planuri; folosesc `miscare`.", len(raspuns.prompturi), len(planuri))
         return [p.miscare for p in planuri]

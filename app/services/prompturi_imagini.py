@@ -69,6 +69,9 @@ Reguli de realism:
   ochelarii, pălăria, bandana (ex. "he is NOT wearing sunglasses; the sunglasses are on her face").
   Obiectele nu apar, nu dispar și nu se dublează.
 - Mâini: departe de cameră, fără manipularea fină a obiectelor mici; acțiunea vine din corp, cap și față.
+- La planurile marcate [REFERINȚE] (ghidul Magnific „Making it move”): spune ce e fiecare imagine
+  ("Image 1 is the start frame; image 2 is her identity photo; image 3 is her character sheet: same face and outfit")
+  și descrie ce se întâmplă secundă cu secundă ("0-2s: ..., 2-4s: ...").
 O frază sau două, concrete, în engleză."""
 
 
@@ -77,11 +80,13 @@ def plan_moment_cheie(salvata: IdeeSalvata) -> int | None:
     return plan_la_moment(salvata.idee.cadre, salvata.fragment.moment_cheie)
 
 
-def cerere_prompturi_video(salvata: IdeeSalvata) -> str:
+def cerere_prompturi_video(salvata: IdeeSalvata, cu_referinte: frozenset[int] = frozenset()) -> str:
+    """`cu_referinte`: planurile care primesc și fotografia și foaia personajului ca referințe."""
     cheie = plan_moment_cheie(salvata)
     linii = [f"Personaj: {salvata.idee.personaj}", "Planuri (în ordine):"]
     for i, p in enumerate(salvata.idee.planuri, 1):
         marcaj = " [MOMENT-CHEIE: slow-motion permis]" if i == cheie else " [timp real, fără slow-motion]"
+        marcaj += " [REFERINȚE]" if i in cu_referinte else ""
         linii.append(f"{i}.{marcaj} Imaginea de start: {p.descriere} | Mișcare: {p.miscare}")
     linii.append("Întoarce câte un prompt pe plan, în aceeași ordine, în `prompturi`.")
     return "\n".join(linii)
