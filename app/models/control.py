@@ -24,3 +24,14 @@ class VerdictPlan(SchemaStricta):
 
 class RaportControl(SchemaStricta):
     planuri: list[VerdictPlan]
+
+
+class AlegereVarianta(SchemaStricta):
+    plan: int
+    varianta: int  # de la 1
+    motiv: str  # pe scurt, în română
+    defecte_ramase: str  # ce defecte are varianta aleasă ("" dacă e curată)
+
+
+class AlegeriVariante(SchemaStricta):
+    alegeri: list[AlegereVarianta]

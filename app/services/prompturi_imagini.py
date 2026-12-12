@@ -4,6 +4,7 @@ Imaginile sunt pas intermediar spre video: fiecare plan e cadrul de start al unu
 deci arată ca un cadru dintr-un film, nu ca o fotografie pozată.
 """
 
+from app.models.baza import SchemaStricta
 from app.models.idei import IdeeSalvata, Plan
 from app.services.taieturi import plan_la_moment
 
@@ -84,3 +85,58 @@ def cerere_prompturi_video(salvata: IdeeSalvata) -> str:
         linii.append(f"{i}.{marcaj} Imaginea de start: {p.descriere} | Mișcare: {p.miscare}")
     linii.append("Întoarce câte un prompt pe plan, în aceeași ordine, în `prompturi`.")
     return "\n".join(linii)
+
+
+# Ghidul Magnific „Character Pipeline”, persoană obișnuită (Track D): o fotografie full-body cu blitz direct,
+# pe un perete gri-cărbune, cu modelul care dă cele mai reale fețe; apoi o foaie de personaj din ea.
+MODEL_PERSONAJ_GHID = "imagen-nano-banana-2-1"
+FORMAT_PERSONAJ_GHID = "2:3"
+
+
+class PrompturiImagine(SchemaStricta):
+    personaj: str  # descrierea persoanei pentru fotografia de referință (engleză)
+    planuri: list[str]  # scena fiecărui plan, cadrul de start (engleză)
+
+
+SISTEM_IMAGINI = """You are the director of photography of a realistic music video. You turn the Romanian character and shot
+descriptions into English image prompts. Style words (camera, film stock, grading) are added separately: do not write them.
+
+`personaj`: the character for a full-body reference photo, as one phrase that continues "full body portrait of ...":
+age, ethnicity, three or four facial features, hair; then "wearing" and the outfit, each garment with its material,
+colour and wear; then a natural pose with presence (weight on one leg, arms relaxed at the sides, looking slightly off
+camera). Only the person: no setting, no weather, no props in the hands. An invented adult, not a real person.
+
+`planuri`: one English paragraph per shot, in order, describing the start frame of the shot: shot size and angle,
+where the character is and what she does at the very beginning of the action, her full outfit repeated explicitly
+(and the state of any accessory), other people only exactly as described (for example only as reflections in windows),
+the real light sources, the weather and the setting. Hands are never close to the camera and never handle small
+objects. The character never looks into the camera."""
+
+
+def cerere_prompturi_imagine(salvata: IdeeSalvata) -> str:
+    idee = salvata.idee
+    linii = [f"Personaj: {idee.personaj}", "Planuri (în ordine):"]
+    linii += [f"{i}. Imaginea de start: {p.descriere} | Acțiunea care urmează: {p.miscare}" for i, p in enumerate(idee.planuri, 1)]
+    linii.append("Întoarce `personaj` și câte un prompt pe plan, în aceeași ordine, în `planuri`.")
+    return "\n".join(linii)
+
+
+def prompt_personaj_foto(descriere: str) -> str:
+    """Fotografia de referință a personajului (Track D din ghid)."""
+    return (
+        f"phone flash photo, full body portrait of {descriere}, natural face and body proportions, "
+        "standing close against a dark charcoal grey wall, direct on-camera flash, hard shadow on the wall, "
+        f"real skin texture, pores, real fabric texture, slight noise. {REGULI}"
+    )
+
+
+def prompt_plan_ghid(scena: str) -> str:
+    """Cadrul de start al unui plan, cu fotografia personajului (imaginea 1) și foaia lui (imaginea 2) ca referințe."""
+    return "\n".join([
+        f"Scene: {scena}",
+        "Image 1 is the main character's identity: the same face, hair, body and clothes. Image 2 is her character "
+        "sheet: the same outfit from the front and back, and the same face. Use them only for identity and wardrobe, "
+        "never for their pose, framing, flash lighting or grey wall. Every object exists only once.",
+        CANDID,
+        f"{STIL_FILM} {REGULI} No logos.",
+    ])

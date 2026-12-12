@@ -37,6 +37,7 @@ class Setari(BaseSettings):
     model_imagine: str = "imagen-nano-banana-3"
     rezolutie_imagine: str | None = "2k"  # implicita Magnific dă 756×1344 la același preț
     cost_credite_imagine: int = 65  # simulate_cost 12.12.2026, 9:16, 2k (1k = 50, 4k = 145)
+    cost_credite_sheet: int = 145  # images_character_sheet (simulate_cost, 12.12)
     limita_credite_job: int = 15000  # 12.12: ridicată pentru film cu Seedance 2.0
     planuri_pe_20s: int = 6  # planuri video de ~5 s; ritmul rapid vine din montaj
     imagini_in_paralel: int = 6  # pe job

@@ -20,6 +20,7 @@ log = logging.getLogger(__name__)
 
 FORMATE_FARA_REPETITII: frozenset[str] = frozenset({"mini_film", "teaser_film"})
 MAX_TAIETURA = 5.0  # secunde
+TOLERANTA_TAIETURA = 0.05  # „5 s” la rotunjire: 12 beat-uri la 143,6 BPM au 5,01 s
 MIN_TAIETURA = 1.5
 MIN_TEXT = 1.0  # sub atât, un text nu mai apucă să fie citit
 DURATA_TITLU = 2.5
@@ -86,7 +87,7 @@ def taieturi_unice(
     ordine = list(primele)
     cheie = plan_la_moment(ordonate, moment_cheie)
     start_cheie = (ordine.index(cheie), moment_cheie) if cheie in ordine and moment_cheie is not None else None
-    maxime = [min(MAX_TAIETURA, maxime_plan.get(p, math.inf)) for p in ordine]
+    maxime = [min(MAX_TAIETURA + TOLERANTA_TAIETURA, maxime_plan.get(p, math.inf)) for p in ordine]
     if _deja_valide(ordonate, beaturi, durata, maxime):
         return ordonate
 
@@ -154,7 +155,7 @@ def limite_pe_beat(
 
     cel_mai_bun: tuple[float, int, float] | None = None
     for k, t in enumerate(puncte):
-        sfarsit = min(float(durata), t + maxime[-1])
+        sfarsit = min(float(durata), t + min(maxime[-1], MAX_TAIETURA))  # finalul nu e pe beat: fără toleranță
         if cost[numar - 1][k] == math.inf or sfarsit - t < MIN_TAIETURA:
             continue
         total = cost[numar - 1][k] + cost_lungime(sfarsit - t) + GREUTATE_NEGRU * (durata - sfarsit)
@@ -181,7 +182,7 @@ def imparte_lungi(cadre: list[Cadru], beaturi: list[float]) -> list[Cadru]:
 
 
 def _imparte(cadru: Cadru, beaturi: list[float]) -> list[Cadru]:
-    if cadru.pana_la - cadru.de_la <= MAX_TAIETURA:
+    if cadru.pana_la - cadru.de_la <= MAX_TAIETURA + TOLERANTA_TAIETURA:
         return [cadru]
     mijloc = (cadru.de_la + cadru.pana_la) / 2
     posibile = [b for b in beaturi if cadru.de_la + MIN_TAIETURA <= b <= cadru.pana_la - MIN_TAIETURA]

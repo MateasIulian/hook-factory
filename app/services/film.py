@@ -19,7 +19,7 @@ from app.models.idei import IdeeSalvata
 from app.models.job import Job
 from app.services import magnific, stocare
 from app.services.claude import cere_structurat
-from app.services.clip import lungimi_pe_plan, miscari_surse, monteaza_idee
+from app.services.clip import lungimi_pe_plan, monteaza_idee
 from app.services.control_calitate import controleaza
 from app.services.generare import (
     EroareGenerare,
@@ -28,7 +28,7 @@ from app.services.generare import (
     ruleaza_in_paralel,
 )
 from app.services.idei import reaplica_reguli
-from app.services.miscare_video import PAS
+from app.services.miscare_video import durata_video
 from app.services.prompturi_imagini import (
     SISTEM_VIDEO,
     cerere_prompturi_video,
@@ -90,7 +90,9 @@ def modele_planuri(salvata: IdeeSalvata) -> dict[int, ModelVideo]:
     # planurile mai lungi decât permite modelul natural merg tot pe Seedance (altfel s-ar îngheța imaginea)
     prea_lungi = {n for n, necesar in necesar_planuri(salvata).items() if math.ceil(necesar - 0.05) > max(natural.durate)}
     seedance = {cheie, *alese[: s.planuri_spectaculoase_max], *prea_lungi} - {None}
-    return {n: spectaculos if n in seedance else natural for n in range(1, len(planuri) + 1)}
+    automate = {n: spectaculos if n in seedance else natural for n in range(1, len(planuri) + 1)}
+    alese_de_regie = {n: MODELE_VIDEO[nume] for n, nume in salvata.regie.modele_video.items() if n in automate}
+    return automate | alese_de_regie
 
 
 def durate_video(salvata: IdeeSalvata) -> dict[int, int]:
@@ -271,7 +273,7 @@ def remonteaza(job_id: str) -> Path:
 def monteaza_film(salvata: IdeeSalvata, folder: Path) -> Path:
     """Montajul final din video-urile planurilor, cu regulile actuale de tăiere (ideea se actualizează)."""
     surse = surse_film(folder, len(salvata.idee.planuri))
-    maxime = {n: len(m) * PAS for n, m in miscari_surse(surse).items()}
+    maxime = {n: durata_video(cale) for n, cale in enumerate(surse, start=1)}
     salvata = reaplica_reguli(salvata, maxime)
     stocare.salveaza_idee(salvata)
     return monteaza_idee(salvata, surse, folder / "clip.mp4")

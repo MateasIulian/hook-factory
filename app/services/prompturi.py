@@ -131,10 +131,11 @@ def construieste_mesaj(
     max_planuri: int,
     concept: str | None = None,
     date_audio: str = "",
+    planuri_fixe: int | None = None,
 ) -> str:
     parti = [
         RETETE[format],
-        f"Piesa: „{titlu or 'fără titlu'}”. Durata clipului: {durata} secunde. {limite_planuri(format, durata, max_planuri)}",
+        f"Piesa: „{titlu or 'fără titlu'}”. Durata clipului: {durata} secunde. {limite_planuri(format, durata, max_planuri, planuri_fixe)}",
         *([f"Date audio despre piesă: {date_audio}"] if date_audio else []),
         _descrie_candidati(candidati, versuri_candidati, durata_piesa),
         "Alege candidatul cel mai potrivit pentru un hook (ideal refrenul sau drop-ul, judecând după "
@@ -153,7 +154,9 @@ def min_planuri(durata: int) -> int:
     return math.ceil(durata / 4.5)
 
 
-def limite_planuri(format: Format, durata: int, max_planuri: int) -> str:
+def limite_planuri(format: Format, durata: int, max_planuri: int, planuri_fixe: int | None = None) -> str:
+    if planuri_fixe:
+        return f"Exact {planuri_fixe} planuri, fiecare într-o singură tăietură de cel mult 5 secunde."
     if format in FORMATE_FARA_REPETITII:
         minim = min(min_planuri(durata), max_planuri)
         return f"Între {minim} și {max_planuri} planuri, fiecare într-o singură tăietură de cel mult 5 secunde."

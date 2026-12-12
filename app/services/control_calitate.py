@@ -12,7 +12,7 @@ import subprocess
 from pathlib import Path
 
 from app.config import setari
-from app.models.control import RaportControl
+from app.models.control import AlegeriVariante, RaportControl
 from app.models.idei import IdeeSalvata
 from app.services.claude import EroareClaude, Optiuni, cere_structurat
 from app.services.clip import miscari_surse, momente_in_plan
@@ -129,3 +129,88 @@ def controleaza(
     marcate = [v.plan for v in raport.planuri if v.regenerare]
     log.info("Control de calitate „%s”: de regenerat %s", salvata.idee.titlu, marcate or "nimic")
     return raport
+
+
+SISTEM_VARIANTE = """Ești director de imagine și supervizor de calitate pentru un videoclip cu aspect de film realist.
+Pentru fiecare plan primești mai multe variante ale imaginii de start (devine primul cadru al unui video generat)
+și imaginea de referință a personajului. Deschide FIECARE imagine cu Read și uită-te atent, la rezoluție completă.
+
+Pe fiecare plan alegi varianta cea mai bună, după criteriile astea, în ordine:
+1. fără defecte: mâini, degete, fețe, corpuri, obiecte dublate, imposibile sau care plutesc fără motiv;
+2. continuitate: aceeași persoană ca în referință (față, păr, haine) și aceleași haine și accesorii ca în variantele
+   alese la celelalte planuri;
+3. respectă descrierea planului: încadrare, acțiune, lumină, decor;
+4. realism de film: lumină din surse reale, piele reală, compoziție naturală; nu pozează, nu privește în cameră;
+5. bună pentru video: lasă loc mișcării descrise, fără detalii fine aproape de cameră care se deformează ușor.
+Scrie motivul pe scurt, în română, și ce defecte rămân în varianta aleasă ("" dacă e curată).
+Întoarce câte o alegere pentru fiecare plan, în ordine."""
+
+
+def cerere_variante(salvata: IdeeSalvata, variante: dict[int, list[Path]], referinta: Path | None) -> str:
+    idee = salvata.idee
+    linii = [f"Clipul „{idee.titlu}”: {idee.rezumat}", f"Personaj: {idee.personaj}"]
+    if referinta:
+        linii.append(f"Referința personajului: {referinta}")
+    linii.append("")
+    for plan, imagini in sorted(variante.items()):
+        p = idee.planuri[plan - 1]
+        linii += [
+            f"PLANUL {plan}",
+            f"  Descriere: {p.descriere}",
+            f"  Acțiunea din video: {p.miscare}",
+            *[f"  Varianta {k}: {cale}" for k, cale in enumerate(imagini, start=1)],
+            "",
+        ]
+    linii.append("Alege varianta cea mai bună pe fiecare plan, în `alegeri`.")
+    return "\n".join(linii)
+
+
+def alege_variante(
+    salvata: IdeeSalvata, variante: dict[int, list[Path]], referinta: Path | None, folder: Path
+) -> dict[int, int]:
+    """Planul → numărul variantei alese (de la 1). Dacă alegerea eșuează, rămâne prima variantă."""
+    try:
+        raspuns = cere_structurat(
+            SISTEM_VARIANTE, cerere_variante(salvata, variante, referinta), AlegeriVariante, optiuni_control(folder)
+        )
+    except EroareClaude:
+        log.exception("Alegerea variantelor a eșuat; păstrez prima variantă pe fiecare plan.")
+        return {plan: 1 for plan in variante}
+    (folder / "alegere_variante.json").write_text(raspuns.model_dump_json(indent=2), encoding="utf-8")
+    alese = {plan: 1 for plan in variante}
+    for alegere in raspuns.alegeri:
+        if alegere.plan in variante and 1 <= alegere.varianta <= len(variante[alegere.plan]):
+            alese[alegere.plan] = alegere.varianta
+            log.info("Planul %d: varianta %d (%s)", alegere.plan, alegere.varianta, alegere.motiv)
+    return alese
+
+
+SISTEM_PERSONAJ = """Ești supervizor de calitate. Alegi fotografia de referință a personajului unui videoclip realist,
+făcută după ghidul Magnific „Character Pipeline” (persoană obișnuită). Deschide FIECARE imagine cu Read.
+Verifici onest, pe fiecare variantă:
+1. e o fotografie, nu un render: perete aproape în spate, blitz direct, umbră tare pe perete, nimic altceva în cadru;
+2. fața e reală (pori, asimetrie), fără nas strâmb, gură ciudată, dinți în plus sau ochi diferiți;
+3. proporții naturale de corp, mâini și degete corecte;
+4. înfățișarea și hainele corespund descrierii;
+5. nimic nu strălucește; persoana e adultă și nu seamănă cu o vedetă.
+Alege varianta care trece cele mai multe linii (`plan` = 0). În `motiv` spune ce linii trec și ce nu."""
+
+
+def alege_personaj(salvata: IdeeSalvata, variante: list[Path], folder: Path) -> int:
+    """Numărul fotografiei de personaj alese (de la 1); dacă alegerea eșuează, prima."""
+    mesaj = "\n".join([
+        f"Personaj: {salvata.idee.personaj}",
+        *[f"Varianta {k}: {cale}" for k, cale in enumerate(variante, start=1)],
+        "Alege varianta cea mai bună, ca singur element în `alegeri`.",
+    ])
+    try:
+        raspuns = cere_structurat(SISTEM_PERSONAJ, mesaj, AlegeriVariante, optiuni_control(folder))
+    except EroareClaude:
+        log.exception("Alegerea personajului a eșuat; păstrez prima variantă.")
+        return 1
+    (folder / "alegere_personaj.json").write_text(raspuns.model_dump_json(indent=2), encoding="utf-8")
+    alegere = next((a for a in raspuns.alegeri if 1 <= a.varianta <= len(variante)), None)
+    if alegere is None:
+        return 1
+    log.info("Personaj: varianta %d (%s)", alegere.varianta, alegere.motiv)
+    return alegere.varianta

@@ -116,6 +116,14 @@ class IdeiRaspuns(BaseModel):
     idei: list[Idee]
 
 
+class Regie(BaseModel):
+    """Opțiuni interne de regie pentru un clip anume (ex. clipul „erou”), peste regulile automate."""
+
+    variante_imagine: int = 1  # câte imagini pe plan la storyboard; controlul de calitate o alege pe cea mai bună
+    modele_video: dict[int, str] = {}  # planul → modelul video (cheie din film.MODELE_VIDEO), peste alegerea automată
+    personaj_ghid: bool = False  # personajul după ghidul Magnific „Character Pipeline”: fotografie cu blitz + character sheet
+
+
 class IdeeSalvata(BaseModel):
     """Tot ce are nevoie /genereaza ca să facă clipul dintr-un singur idee_id."""
 
@@ -127,3 +135,4 @@ class IdeeSalvata(BaseModel):
     brand: Brand | None = None
     analiza_piesei: AnalizaPiesei | None = None  # intern: cum a citit regizorul piesa
     autoevaluare: NotaIdee | None = None  # intern: notele ideii
+    regie: Regie = Regie()  # intern: variante de imagine, modelul video pe plan

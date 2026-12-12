@@ -59,3 +59,15 @@ def ferestre_cu_miscare(miscari: list[float], lungimi: list[float], pas: float =
         e -= pasi[i - 1]
         starturi[i - 1] = round(e * pas, 3)
     return starturi
+
+
+def durata_video(cale: Path) -> float:
+    """Durata unui video, în secunde (ffprobe)."""
+    proces = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(cale)],
+        capture_output=True, text=True,
+    )
+    try:
+        return float(proces.stdout.strip())
+    except ValueError as exc:
+        raise EroareMiscare(f"Nu pot citi durata lui {cale.name}") from exc

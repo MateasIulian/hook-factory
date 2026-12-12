@@ -129,17 +129,18 @@ def salveaza_idee(idee: IdeeSalvata) -> None:
     (folder / f"{idee.idee.idee_id}.json").write_text(idee.model_dump_json(), encoding="utf-8")
 
 
-def salveaza_personaj(piesa_id: str, idee_id: str, identificator: str, imagine: Path) -> None:
-    """Personajul generat al unei idei, refolosit la reîncercări (același om, fără credite în plus)."""
+def salveaza_personaj(piesa_id: str, idee_id: str, identificator: str, imagine: Path, tip: str = "personaj") -> None:
+    """Personajul generat al unei idei (sau foaia lui, `tip="sheet"`), refolosit la reîncercări
+    (același om, fără credite în plus)."""
     folder = dir_piesa(piesa_id) / DIR_IDEI
-    shutil.copyfile(imagine, folder / f"{idee_id}_personaj{imagine.suffix}")
-    (folder / f"{idee_id}_personaj.txt").write_text(identificator, encoding="utf-8")
+    shutil.copyfile(imagine, folder / f"{idee_id}_{tip}{imagine.suffix}")
+    (folder / f"{idee_id}_{tip}.txt").write_text(identificator, encoding="utf-8")
 
 
-def citeste_personaj(piesa_id: str, idee_id: str) -> tuple[str, Path] | None:
+def citeste_personaj(piesa_id: str, idee_id: str, tip: str = "personaj") -> tuple[str, Path] | None:
     folder = dir_piesa(piesa_id) / DIR_IDEI
-    identificator = folder / f"{idee_id}_personaj.txt"
-    imagini = [f for f in folder.glob(f"{idee_id}_personaj.*") if f.suffix != ".txt"]
+    identificator = folder / f"{idee_id}_{tip}.txt"
+    imagini = [f for f in folder.glob(f"{idee_id}_{tip}.*") if f.suffix != ".txt"]
     if not (identificator.is_file() and imagini):
         return None
     return identificator.read_text("utf-8").strip(), imagini[0]

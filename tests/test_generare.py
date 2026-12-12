@@ -37,10 +37,12 @@ def magnific_fals(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str | None
     """Magnific simulat: fiecare „generare” scrie un fișier și întoarce un identificator."""
     generate: list[tuple[str, str | None]] = []
 
-    def genereaza(prompt: str, destinatie: Path, referinta: str | None = None) -> tuple[str, Path]:
+    def genereaza(
+        prompt: str, destinatie: Path, referinta: str | None = None, *, referinte: list[str] | None = None, **_: str
+    ) -> tuple[str, Path]:
         cale = destinatie.with_suffix(".jpg")
         cale.write_bytes(b"img")
-        generate.append((cale.name, referinta))
+        generate.append((cale.name, referinta or (referinte[0] if referinte else None)))
         return f"c_{len(generate)}", cale
 
     monkeypatch.setattr(magnific, "genereaza_imagine", genereaza)
@@ -78,6 +80,40 @@ def test_fluxul_complet(magnific_fals: list, piesa_id: str, tmp_path: Path) -> N
     progres = [p for p, _ in pasi]
     assert progres == sorted(progres) and progres[-1] == 80
     assert pasi[-1][1] == "montaj"
+
+
+def test_storyboard_erou_dupa_ghid(magnific_fals: list, piesa_id: str, tmp_path: Path, monkeypatch) -> None:
+    from app.models.idei import Regie
+    from app.services.prompturi_imagini import PrompturiImagine
+
+    salvata = idee_salvata(piesa_id, planuri=3).model_copy(update={"regie": Regie(variante_imagine=2, personaj_ghid=True)})
+    assert generare.estimeaza_credite(salvata) == (3 * 2 + 2) * 65 + 145  # 2 fotografii + foaia + 2 variante pe plan
+
+    foi: list[list[str]] = []
+
+    def sheet(imagini: list[str], destinatie: Path) -> tuple[str, Path]:
+        foi.append(imagini)
+        cale = destinatie.with_suffix(".jpg")
+        cale.write_bytes(b"sheet")
+        return "foaia", cale
+
+    monkeypatch.setattr(magnific, "genereaza_character_sheet", sheet)
+    monkeypatch.setattr(generare, "prompturi_imagine", lambda s, f: PrompturiImagine(personaj="a woman", planuri=["a", "b", "c"]))
+    monkeypatch.setattr(generare, "alege_personaj", lambda s, variante, f: 2)
+    monkeypatch.setattr(generare, "alege_variante", lambda s, variante, ref, f: {1: 2, 2: 1, 3: 2})
+    ids: dict[int, str] = {}
+
+    _, imagini = generare.genereaza_storyboard(salvata, tmp_path / "job", lambda p, e: None, [], ids)
+
+    personaje = [n for n, _ in magnific_fals if n.startswith("personaj")]
+    assert sorted(personaje) == ["personaj_v1.jpg", "personaj_v2.jpg"]
+    foto = stocare.citeste_personaj(piesa_id, salvata.idee.idee_id)
+    assert foi == [[foto[0]]]  # foaia se face din fotografia aleasă
+    assert all(ref == foto[0] for n, ref in magnific_fals if n.startswith("plan_"))  # imaginea 1 = fotografia
+    assert len([n for n, _ in magnific_fals if n.startswith("plan_")]) == 6
+    assert [i.name for i in imagini] == ["plan_01.jpg", "plan_02.jpg", "plan_03.jpg"]
+    assert (tmp_path / "job" / "personaj_sheet.jpg").is_file()
+    assert len(set(ids.values())) == 3
 
 
 def test_credite_insuficiente(magnific_fals: list, piesa_id: str, tmp_path: Path, monkeypatch) -> None:
@@ -179,7 +215,7 @@ def video_fals(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
     monkeypatch.setattr(magnific, "genereaza_video", genereaza_video)
     monkeypatch.setattr(film, "prompturi_video", lambda salvata: [f"prompt {i}" for i in range(len(salvata.idee.planuri))])
     monkeypatch.setattr(film, "monteaza_idee", lambda salvata, surse, iesire: iesire)
-    monkeypatch.setattr(film, "miscari_surse", lambda surse: {})
+    monkeypatch.setattr(film, "durata_video", lambda cale: 6.0)
     monkeypatch.setattr(film, "controleaza", lambda *argumente: RaportControl(planuri=[]))
     return cereri
 

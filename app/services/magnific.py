@@ -104,19 +104,23 @@ def setari_hook(tool: str = GENERARE) -> str:
     return json.dumps({"hooks": {"PreToolUse": [hook]}})
 
 
-def parametri_generare(prompt: str, referinta: str | None) -> dict:
+def parametri_generare(
+    prompt: str, referinta: str | None, *, referinte: list[str] | None = None, model: str | None = None,
+    format: str = "9:16",
+) -> dict:
     s = setari()
-    parametri: dict = {"prompt": prompt, "mode": s.model_imagine, "aspectRatio": "9:16", "count": 1}
+    parametri: dict = {"prompt": prompt, "mode": model or s.model_imagine, "aspectRatio": format, "count": 1}
     if s.rezolutie_imagine:
         parametri["resolution"] = s.rezolutie_imagine
-    if referinta:
-        parametri["references"] = [{"type": "image", "identifier": referinta}]  # o creație e „image”; „character” = biblioteca de personaje
+    ids = [*([referinta] if referinta else []), *(referinte or [])]
+    if ids:  # o creație e „image”; „character” = biblioteca de personaje
+        parametri["references"] = [{"type": "image", "identifier": i} for i in ids]
     return parametri
 
 
-def instructiuni_generare(parametri: dict) -> str:
+def instructiuni_generare(parametri: dict, tool: str = GENERARE) -> str:
     return f"""Pași, în ordine:
-1. Apelează {GENERARE} O SINGURĂ DATĂ, exact cu acești parametri (JSON):
+1. Apelează {tool} O SINGURĂ DATĂ, exact cu acești parametri (JSON):
 {json.dumps(parametri, ensure_ascii=False, indent=2)}
 2. Ia identificatorul creației din răspuns și apelează {PREFIX}creations_wait cu el,
    din nou dacă e încă în lucru, până e gata (terminal).
@@ -127,15 +131,31 @@ def instructiuni_generare(parametri: dict) -> str:
 Întoarce `identifier`, `url` și `eroare` ("" dacă totul a mers)."""
 
 
-def genereaza_imagine(prompt: str, destinatie: Path, referinta: str | None = None) -> tuple[str, Path]:
-    """Generează o imagine 9:16 și o descarcă lângă `destinatie`, cu extensia ei reală.
+def genereaza_imagine(
+    prompt: str, destinatie: Path, referinta: str | None = None, *, referinte: list[str] | None = None,
+    model: str | None = None, format: str = "9:16",
+) -> tuple[str, Path]:
+    """Generează o imagine (implicit 9:16, modelul din setări) și o descarcă lângă `destinatie`, cu extensia ei reală.
 
     Întoarce (identificatorul creației, calea fișierului salvat)."""
-    parametri = parametri_generare(prompt, referinta)
-    permise = ["images_generate", "creations_wait", "creations_register_download", "creations_get"]
+    parametri = parametri_generare(prompt, referinta, referinte=referinte, model=model, format=format)
+    return _genereaza_si_descarca(GENERARE, parametri, destinatie)
+
+
+CHARACTER_SHEET = f"{PREFIX}images_character_sheet"
+
+
+def genereaza_character_sheet(imagini: list[str], destinatie: Path) -> tuple[str, Path]:
+    """Foaia de personaj Magnific (format „video”: corpul, spatele și o singură față), din fotografia lui.
+    Ghidul Character Pipeline: dă modelelor de imagine și video o singură față de copiat."""
+    return _genereaza_si_descarca(CHARACTER_SHEET, {"images": imagini, "format": "video"}, destinatie)
+
+
+def _genereaza_si_descarca(tool: str, parametri: dict, destinatie: Path) -> tuple[str, Path]:
+    permise = [tool.removeprefix(PREFIX), "creations_wait", "creations_register_download", "creations_get"]
     rezultat = genereaza_cu_reincercare(
-        instructiuni_generare(parametri),
-        optiuni(permise, cu_hook=True, timeout_s=setari().timeout_imagine_s),
+        instructiuni_generare(parametri, tool),
+        optiuni(permise, cu_hook=True, timeout_s=setari().timeout_imagine_s, tool_generare=tool),
         destinatie.stem,
     )
     cale = descarca_verificat(rezultat, destinatie, verifica_imagine)

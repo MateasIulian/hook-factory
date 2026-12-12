@@ -39,16 +39,23 @@ def propune_idei(cerere: IdeiCerere, concept: str | None = None) -> IdeiRaspuns:
 
 
 def propune_idei_intern(
-    piesa_id: str, durata: int, format: Format, brand: Brand | None = None, concept: str | None = None
+    piesa_id: str,
+    durata: int,
+    format: Format,
+    brand: Brand | None = None,
+    concept: str | None = None,
+    start: float | None = None,
+    numar_planuri: int | None = None,
 ) -> IdeiRaspuns:
     """3 idei noi sau, cu `concept`, o singură idee care păstrează conceptul dat (regenerare, regie dată).
 
-    Intern, durata poate fi orice număr de secunde (ex. 30 s pentru un videoclip regizat de om)."""
+    Intern, durata poate fi orice număr de secunde (ex. 30 s pentru un videoclip regizat de om);
+    `start` fixează fragmentul (secunda din piesă), `numar_planuri` fixează numărul de planuri."""
     cerere = IdeiCerere.model_construct(piesa_id=piesa_id, durata=durata, format=format, brand=brand)
     analiza = stocare.citeste_analiza(cerere.piesa_id)
     titlu = stocare.citeste_titlu(cerere.piesa_id)
     versuri_timp = stocare.citeste_versuri_timp(cerere.piesa_id)
-    start_ales = stocare.citeste_start_ales(cerere.piesa_id)
+    start_ales = start if start is not None else stocare.citeste_start_ales(cerere.piesa_id)
     candidati = (
         [candidat_ales(analiza, start_ales, cerere.durata)]
         if start_ales is not None
@@ -56,7 +63,7 @@ def propune_idei_intern(
     )
     versuri_candidati = [versuri_in_fragment(versuri_timp, c.start, c.final) for c in candidati]
 
-    limita = max_planuri(cerere.durata)
+    limita = numar_planuri or max_planuri(cerere.durata)
     numar = 1 if concept else NUMAR_IDEI
     mesaj = construieste_mesaj(
         versuri=stocare.citeste_versuri(cerere.piesa_id),
@@ -68,6 +75,7 @@ def propune_idei_intern(
         format=cerere.format,
         brand=cerere.brand,
         max_planuri=limita,
+        planuri_fixe=numar_planuri,
         concept=concept,
         date_audio=descrie_audio(piesa_id, analiza),
     )
