@@ -1,0 +1,74 @@
+"""Fixture-uri comune: Claude fals (fără apeluri reale), cache gol, site necitit."""
+
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any
+
+import pytest
+
+from app.services.claude import EroareClaude
+from potrivire_talente import profil_brand
+
+PROFIL_VALID: dict[str, Any] = {
+    "valori": ["autenticitate", "creativitate", "distractie"],
+    "ton": ["energic", "amuzant"],
+    "interese_public": ["hip-hop", "trenduri TikTok"],
+    "categorii_relevante": ["clipuri_scurte", "videoclipuri_muzicale"],
+    "categorie_produs": "bauturi_energizante",
+    "teme_evitate": [],
+    "rezumat": "Băutură energizantă pentru tineri activi.",
+}
+
+Raspuns = dict[str, Any] | Exception | Callable[[str], dict[str, Any]]
+
+
+@dataclass
+class ClaudeFals:
+    """Înlocuiește `cere_structurat`: dă pe rând răspunsurile primite (dict, excepție sau funcție de mesaj)."""
+
+    raspunsuri: list[Raspuns] = field(default_factory=list)
+    apeluri: list[dict[str, Any]] = field(default_factory=list)
+
+    def __call__(self, sistem: str, mesaj: str, schema: type, optiuni: Any = None) -> Any:
+        self.apeluri.append({"sistem": sistem, "mesaj": mesaj, "schema": schema, "optiuni": optiuni})
+        if not self.raspunsuri:
+            raise EroareClaude("fără răspuns în test")
+        raspuns = self.raspunsuri.pop(0)
+        if isinstance(raspuns, Exception):
+            raise raspuns
+        date = raspuns(mesaj) if callable(raspuns) else raspuns
+        return schema.model_validate(date)
+
+
+def explicatii_pentru_toti(mesaj: str) -> dict[str, Any]:
+    """Un răspuns valid pentru toate talentele din mesaj (ID-urile se citesc din JSON-ul trimis)."""
+    ids = dict.fromkeys(re.findall(r'"talent_id": "([^"]+)"', mesaj))
+    concept = {"idee": "idee", "format": "Reel de 30 s", "platforma": "instagram", "livrabile": ["1 Reel", "3 Stories"]}
+    return {"explicatii": [{"talent_id": i, "motiv": f"Motiv pentru {i}.", "concept_campanie": concept} for i in ids]}
+
+
+@pytest.fixture(autouse=True)
+def cache_gol() -> None:
+    profil_brand.goleste_cache()
+
+
+@pytest.fixture(autouse=True)
+def fara_site(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(profil_brand, "citeste_site", lambda url: None)
+
+
+@pytest.fixture
+def claude_profil(monkeypatch: pytest.MonkeyPatch) -> ClaudeFals:
+    fals = ClaudeFals()
+    monkeypatch.setattr(profil_brand, "cere_structurat", fals)
+    return fals
+
+
+@pytest.fixture
+def claude_explicatii(monkeypatch: pytest.MonkeyPatch) -> ClaudeFals:
+    from potrivire_talente import explicatii
+
+    fals = ClaudeFals()
+    monkeypatch.setattr(explicatii, "cere_structurat", fals)
+    return fals

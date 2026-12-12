@@ -1,0 +1,254 @@
+from dataclasses import replace
+from typing import Any
+
+import pytest
+
+from potrivire_talente import config as c
+from potrivire_talente.catalog import catalog
+from potrivire_talente.modele import BrandVizibil, Talent
+from potrivire_talente.scorare import (
+    Criterii,
+    alege_top,
+    evalueaza,
+    evalueaza_talent,
+    interval_varsta,
+    modificator_atentie,
+    plaja_pret,
+    scor_buget,
+    scor_nisa,
+    scor_platforme,
+    scor_public,
+    scor_valori,
+    suprapunere_intervale,
+)
+
+BAZA = Criterii(
+    valori=("autenticitate", "creativitate"),
+    ton=("energic",),
+    interese=("hip-hop",),
+    categorii=("videoclipuri_muzicale",),
+    categorie_produs="altele",
+    teme_evitate=(),
+    buget=3000,
+    varsta=(18, 30),
+    platforme=("tiktok", "instagram"),
+)
+
+CONT_ZERO = Criterii(
+    valori=("educatie", "accesibilitate", "inovatie_tech"),
+    ton=("educativ", "amuzant"),
+    interese=("social media", "cariera", "trenduri TikTok"),
+    categorii=("tutoriale_educative", "clipuri_scurte", "TikTok"),
+    categorie_produs="fintech_banking",
+    teme_evitate=(),
+    buget=1500,
+    varsta=(18, 26),
+    platforme=("tiktok", "instagram"),
+)
+
+
+def talent(talent_id: str, **modificari: Any) -> Talent:
+    original = next(t for t in catalog().talente if t.id == talent_id)
+    return original.model_copy(update=modificari) if modificari else original
+
+
+def cu_public(talent_id: str, varsta: str | None, interese: list[str] | None = None) -> Talent:
+    t = talent(talent_id)
+    public = t.public_estimat.model_copy(update={"varsta": varsta, "interese": interese or t.public_estimat.interese})
+    return t.model_copy(update={"public_estimat": public})
+
+
+# --- Componentele, pe cazuri limită ---
+
+
+def test_valori() -> None:
+    killa = talent("killa-fonic")  # autenticitate, creativitate; ton energic
+    assert scor_valori((), ("energic",), killa) is None
+    assert scor_valori(("autenticitate", "creativitate"), ("energic",), killa) == pytest.approx(1.0)
+    assert scor_valori(("familie", "sport_miscare"), ("premium",), killa) == 0.0
+    # a doua valoare din trei: 0,7 / (1 + 0,7 + 0,5)
+    assert scor_valori(("familie", "creativitate", "umor"), ("premium",), killa) == pytest.approx(0.8 * 0.7 / 2.2)
+
+
+def test_valori_fara_ton_la_brand_e_neutru_pe_partea_de_ton() -> None:
+    assert scor_valori(("familie",), (), talent("killa-fonic")) == pytest.approx(0.2 * c.VALOARE_NEUTRA)
+
+
+def test_public() -> None:
+    killa = talent("killa-fonic")  # 18-24: hip-hop, streetwear, cultura urbana
+    assert scor_public(None, ("hip-hop",), killa) is None
+    assert scor_public((18, 24), ("hip-hop", "streetwear", "cultura urbana"), killa) == pytest.approx(1.0)
+    assert scor_public((40, 60), ("gastronomie",), killa) == 0.0
+    assert scor_public((18, 24), (), killa) == pytest.approx(0.6 + 0.4 * c.VALOARE_NEUTRA)
+
+
+def test_suprapunerea_intervalelor() -> None:
+    assert suprapunere_intervale((18, 24), (18, 24)) == 1.0
+    assert suprapunere_intervale((18, 25), (26, 40)) == 0.0
+    assert suprapunere_intervale((18, 25), (18, 34)) == pytest.approx(8 / 17)
+    assert interval_varsta("18-24") == (18, 24)
+    assert interval_varsta(None) is None and interval_varsta("tineri") is None
+
+
+def test_nisa() -> None:
+    noua = talent("noua-unspe")
+    assert scor_nisa((), noua) is None
+    assert scor_nisa(("Beauty & Fashion", "Artists"), noua) == 0.5
+    assert scor_nisa(("retete",), noua) == 0.0
+    assert scor_nisa(("beauty", "Artists"), noua) == 1.0
+
+
+def test_buget_sub_minim_scade_liniar() -> None:
+    assert scor_buget(None, "micro") is None
+    assert scor_buget(800, "mid") == 1.0
+    assert scor_buget(20_000, "micro") == 1.0
+    assert scor_buget(400, "mid") == 0.0  # jumătate din minim
+    assert scor_buget(600, "mid") == pytest.approx(0.5)
+    assert scor_buget(0, "micro") == 0.0
+
+
+@pytest.mark.parametrize(("buget", "asteptat"), [(1500, 0.1), (7999, 0.1), (8000, 0.5), (50_000, 0.5)])
+def test_buget_la_mega(buget: float, asteptat: float) -> None:
+    assert scor_buget(buget, "mega") == asteptat
+    assert plaja_pret("mega").premium_la_cerere is True
+
+
+def test_pragul_mega_e_maximul_de_la_macro() -> None:
+    assert c.PRAG_BUGET_MEGA == c.PLAJE_PRET["macro"][1]
+
+
+def test_platforme() -> None:
+    corina = talent("corina-hendler")  # doar instagram și tiktok
+    assert scor_platforme(None, corina) is None
+    assert scor_platforme((), corina) is None
+    assert scor_platforme(("youtube", "facebook"), corina) == 0.0  # lipsă = zero
+    assert scor_platforme(("tiktok", "instagram"), corina) == 1.0
+    assert scor_platforme(("facebook", "instagram"), talent("killa-fonic")) == 0.5  # facebook 5.000 < 10.000
+
+
+@pytest.mark.parametrize(("rata", "puncte"), [(None, 0), (2.7, 5), (1.0, 5), (0.1, 0), (0.03, -3), (0.02, -3)])
+def test_modificator_de_atentie(rata: float | None, puncte: float) -> None:
+    assert modificator_atentie(rata) == puncte
+
+
+def test_ponderile_insumeaza_1() -> None:
+    assert sum(c.PONDERI.values()) == pytest.approx(1.0)
+    assert c.POND_VALORI_SUPRAPUNERE + c.POND_VALORI_TON == pytest.approx(1.0)
+    assert c.POND_PUBLIC_VARSTA + c.POND_PUBLIC_INTERESE == pytest.approx(1.0)
+
+
+# --- null e neutru, nu zero ---
+
+
+def test_null_nu_da_niciodata_zero() -> None:
+    fara_date = cu_public("olivia-addams", None)  # tiktok_rata_vizualizare: null, vârstă necunoscută
+    brand = replace(BAZA, platforme=None, buget=None, valori=(), categorii=())
+    evaluare = evalueaza_talent(brand, fara_date)
+
+    assert evaluare.modificator == 0
+    detaliat = evaluare.scor_detaliat.model_dump()
+    assert set(evaluare.componente_neutre) == {"valori", "public", "nisa", "buget", "platforme"}
+    for componenta in evaluare.componente_neutre:
+        assert detaliat[componenta] == c.VALOARE_NEUTRA != 0
+    assert evaluare.scor == pytest.approx(c.VALOARE_NEUTRA * 100)
+
+
+def test_brand_fara_platforme_dorite() -> None:
+    evaluare = evalueaza_talent(replace(BAZA, platforme=None), talent("killa-fonic"))
+    assert evaluare.scor_detaliat.platforme == 0.5
+    assert evaluare.componente_neutre == ["platforme"]
+
+
+# --- Conflict de categorie și riscuri ---
+
+
+def test_conflict_de_categorie_nu_schimba_scorul() -> None:
+    noua = talent("noua-unspe")  # NYX Professional Makeup, cosmetice
+    cu_conflict = evalueaza_talent(replace(BAZA, categorie_produs="cosmetice"), noua)
+    fara_conflict = evalueaza_talent(replace(BAZA, categorie_produs="telecom"), noua)
+
+    conflicte = [r for r in cu_conflict.riscuri if r.tip == "conflict_categorie"]
+    assert [(r.brand_existent, r.categorie) for r in conflicte] == [("NYX Professional Makeup", "cosmetice")]
+    assert conflicte[0].mesaj == "Posibil conflict de categorie, de verificat cu agenția."
+    assert not [r for r in fara_conflict.riscuri if r.tip == "conflict_categorie"]
+    assert cu_conflict.scor == fara_conflict.scor
+
+
+def test_altele_nu_produce_conflict() -> None:
+    t = talent("chef-malai", branduri_vizibile=[BrandVizibil(nume="X", categorie="altele")])
+    assert not [r for r in evalueaza_talent(BAZA, t).riscuri if r.tip == "conflict_categorie"]
+
+
+def test_riscuri_din_atentie_si_date_vechi() -> None:
+    riscuri = evalueaza_talent(BAZA, talent("inna")).riscuri  # platforma principală: facebook, sursa GTU
+    assert ("atentie_brand", "Nivel mega: colaborare doar la cerere, prin agenție.") in [(r.tip, r.mesaj) for r in riscuri]
+    assert any(r.tip == "date_vechi" and "facebook" in r.mesaj for r in riscuri)
+    assert not [r for r in evalueaza_talent(BAZA, talent("irina-rimes")).riscuri if r.tip == "date_vechi"]
+
+
+# --- Filtre dure ---
+
+
+def test_categorie_restrictionata_exclude_publicul_cu_minori() -> None:
+    alcool = replace(BAZA, categorie_produs="alcool")
+    evaluari, excluse = evalueaza(alcool, [talent("iuliana-beregoi"), talent("selly"), talent("killa-fonic")])
+    assert {e.talent_id for e in excluse} == {"iuliana-beregoi", "selly"}
+    assert [e.talent.id for e in evaluari] == ["killa-fonic"]
+    assert "restricționată" in excluse[0].motiv
+
+
+def test_categorie_restrictionata_cu_varsta_necunoscuta_nu_exclude() -> None:
+    necunoscut = cu_public("killa-fonic", None)
+    evaluari, excluse = evalueaza(replace(BAZA, categorie_produs="pariuri"), [necunoscut])
+    assert not excluse
+    assert ("public_necunoscut", "Public necunoscut pentru categorie restricționată.") in [
+        (r.tip, r.mesaj) for r in evaluari[0].riscuri
+    ]
+
+
+def test_varsta_sub_18_exclude_si_fara_mentiune() -> None:
+    tanar = cu_public("killa-fonic", "16-24")
+    _, excluse = evalueaza(replace(BAZA, categorie_produs="tutun"), [tanar])
+    assert [e.talent_id for e in excluse] == ["killa-fonic"]
+
+
+def test_teme_evitate_in_continut_sau_atentionari() -> None:
+    teme = replace(BAZA, teme_evitate=("Versuri urbane", "beauty"))
+    _, excluse = evalueaza(teme, [talent("killa-fonic"), talent("noua-unspe"), talent("the-motans")])
+    assert {e.talent_id for e in excluse} == {"killa-fonic", "noua-unspe"}
+
+
+# --- Determinism, ordine, buget ---
+
+
+def test_scorul_e_determinist() -> None:
+    assert evalueaza(CONT_ZERO, catalog().talente) == evalueaza(CONT_ZERO, catalog().talente)
+
+
+def test_ordonare_dupa_scor() -> None:
+    evaluari, _ = evalueaza(BAZA, catalog().talente)
+    scoruri = [e.scor for e in evaluari]
+    assert scoruri == sorted(scoruri, reverse=True)
+    assert all(0 <= s <= 100 for s in scoruri)
+
+
+def test_top_contine_un_talent_in_buget_cont_zero() -> None:
+    evaluari, _ = evalueaza(CONT_ZERO, catalog().talente)
+    top = alege_top(evaluari, 3, CONT_ZERO.buget)
+    assert len(top) == 3
+    assert any(e.in_buget for e in top)
+    assert all(e.in_buget == (e.talent.nivel in ("micro", "mid")) for e in top)  # 1.500 € acoperă micro și mid
+
+
+def test_top_inlocuieste_ultimul_cand_niciunul_nu_e_in_buget() -> None:
+    evaluari = [evalueaza_talent(CONT_ZERO, talent(i)) for i in ("inna", "selly", "irina-rimes", "profa-de-social-media")]
+    top = alege_top(evaluari, 3, 1500)
+    assert [e.talent.id for e in top] == ["inna", "selly", "profa-de-social-media"]
+    assert alege_top(evaluari, 3, None) == evaluari[:3]  # fără buget, regula nu se aplică
+
+
+def test_plaje_de_pret() -> None:
+    assert plaja_pret("mid").afisare == "800–3.000 EUR"
+    assert plaja_pret("mega").afisare == "Premium, la cerere"
+    assert plaja_pret("mega").min is None
+    assert all(plaja_pret(n).eticheta == "Estimare orientativă de piață pe nivel, nu tarif GTU." for n in c.PLAJE_PRET)

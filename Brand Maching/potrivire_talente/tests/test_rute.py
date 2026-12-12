@@ -1,0 +1,146 @@
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.services.claude import EroareClaude
+from potrivire_talente.tests.conftest import (
+    PROFIL_VALID,
+    ClaudeFals,
+    explicatii_pentru_toti,
+)
+
+VOLTUP: dict[str, Any] = {
+    "nume": "VoltUp",
+    "produs": "băutură energizantă pentru tineri",
+    "buget_eur": 3000,
+    "public_tinta": {"varsta_min": 18, "varsta_max": 25},
+    "platforme_dorite": ["tiktok", "instagram"],
+}
+CHEI_RECOMANDARE = {
+    "talent_id", "nume", "nivel", "scor", "scor_detaliat", "componente_neutre", "valori_comune", "public",
+    "motiv", "concept_campanie", "plaja_pret", "in_buget", "riscuri",
+}
+
+
+@pytest.fixture
+def client() -> TestClient:
+    return TestClient(app)
+
+
+@pytest.fixture
+def claude_ok(claude_profil: ClaudeFals, claude_explicatii: ClaudeFals) -> tuple[ClaudeFals, ClaudeFals]:
+    claude_profil.raspunsuri = [PROFIL_VALID]
+    claude_explicatii.raspunsuri = [explicatii_pentru_toti]
+    return claude_profil, claude_explicatii
+
+
+def test_get_talente(client: TestClient) -> None:
+    raspuns = client.get("/talente")
+    assert raspuns.status_code == 200
+    talente = raspuns.json()["talente"]
+    assert len(talente) == 15
+    assert set(talente[0]) == {"id", "nume", "tip", "nivel", "platforma_principala", "valori", "categorii", "tip_continut"}
+    assert set(talente[0]["platforma_principala"]) == {"platforma", "urmaritori", "sursa"}
+    assert "_meta" not in raspuns.text and "are_piese_global" not in raspuns.text
+
+
+def test_forma_raspunsului(client: TestClient, claude_ok: tuple[ClaudeFals, ClaudeFals]) -> None:
+    raspuns = client.post("/potrivire-talente", json=VOLTUP)
+
+    assert raspuns.status_code == 200
+    corp = raspuns.json()
+    assert set(corp) == {"profil_brand", "recomandari", "excluse", "generat_de", "durata_ms"}
+    assert corp["generat_de"] == "claude"
+    assert corp["profil_brand"]["generat_de"] == "claude" and corp["profil_brand"]["site_citit"] is False
+    assert isinstance(corp["durata_ms"], int)
+    assert len(corp["recomandari"]) == 3
+    for rec in corp["recomandari"]:
+        assert set(rec) == CHEI_RECOMANDARE
+        assert 0 <= rec["scor"] <= 100
+        assert set(rec["scor_detaliat"]) == {"valori", "public", "nisa", "buget", "platforme", "modificator_atentie"}
+        assert all(v["estimat"] is True for v in rec["valori_comune"])
+        assert rec["public"]["estimat"] is True and rec["public"]["brand"] == "18-25"
+        assert rec["plaja_pret"]["eticheta"] == "Estimare orientativă de piață pe nivel, nu tarif GTU."
+        assert set(rec["concept_campanie"]) == {"idee", "format", "platforma", "livrabile"}
+        assert rec["motiv"] == f"Motiv pentru {rec['talent_id']}."
+        for risc in rec["riscuri"]:
+            assert set(risc) == {"tip", "mesaj", "brand_existent", "categorie"}
+    scoruri = [r["scor"] for r in corp["recomandari"]]
+    assert scoruri == sorted(scoruri, reverse=True)
+
+
+def test_claude_pica_raspunsul_vine_tot_cu_200(
+    client: TestClient, claude_profil: ClaudeFals, claude_explicatii: ClaudeFals
+) -> None:
+    claude_profil.raspunsuri = [EroareClaude("a"), EroareClaude("b")]
+    claude_explicatii.raspunsuri = [EroareClaude("c")]
+
+    raspuns = client.post("/potrivire-talente", json=VOLTUP)
+
+    assert raspuns.status_code == 200
+    corp = raspuns.json()
+    assert corp["generat_de"] == "fallback"
+    assert corp["profil_brand"]["generat_de"] == "fallback"
+    assert corp["profil_brand"]["categorie_produs"] == "altele"
+    assert len(corp["recomandari"]) == 3
+    assert all(r["motiv"] and r["concept_campanie"]["livrabile"] for r in corp["recomandari"])
+
+
+def test_explicatiile_pica_profilul_nu(client: TestClient, claude_profil: ClaudeFals, claude_explicatii: ClaudeFals) -> None:
+    claude_profil.raspunsuri = [PROFIL_VALID]
+    claude_explicatii.raspunsuri = [EroareClaude("timeout")]
+
+    corp = client.post("/potrivire-talente", json=VOLTUP).json()
+
+    assert corp["generat_de"] == "fallback"
+    assert corp["profil_brand"]["generat_de"] == "claude"
+
+
+def test_fara_platforme_dorite_componenta_e_neutra(client: TestClient, claude_ok: tuple[ClaudeFals, ClaudeFals]) -> None:
+    glow_lab = {"nume": "Glow Lab", "produs": "machiaj și skincare accesibil", "buget_eur": 2500,
+                "public_tinta": {"varsta_min": 18, "varsta_max": 28}}
+
+    corp = client.post("/potrivire-talente", json=glow_lab).json()
+
+    for rec in corp["recomandari"]:
+        assert "platforme" in rec["componente_neutre"]
+        assert rec["scor_detaliat"]["platforme"] == 0.5
+
+
+def test_limita(client: TestClient, claude_ok: tuple[ClaudeFals, ClaudeFals]) -> None:
+    assert len(client.post("/potrivire-talente", json=VOLTUP | {"limita": 5}).json()["recomandari"]) == 5
+
+
+@pytest.mark.parametrize(
+    "gresit",
+    [
+        {"limita": 6},
+        {"limita": 0},
+        {"camp_necunoscut": 1},
+        {"valori_confirmate": ["curaj"]},
+        {"platforme_dorite": ["myspace"]},
+        {"buget_eur": -1},
+        {"public_tinta": {"varsta_min": 30, "varsta_max": 18}},
+        {"produs": ""},
+    ],
+)
+def test_cereri_invalide_dau_422(client: TestClient, gresit: dict[str, Any]) -> None:
+    assert client.post("/potrivire-talente", json=VOLTUP | gresit).status_code == 422
+
+
+def test_top_cu_buget_mic_are_un_talent_in_buget(client: TestClient, claude_explicatii: ClaudeFals,
+                                                 claude_profil: ClaudeFals) -> None:
+    # profil care favorizează talentele mega (distracție, eleganță, ambiție), dar bugetul e de 1.500 €
+    claude_profil.raspunsuri = [PROFIL_VALID | {"valori": ["distractie", "eleganta_premium", "ambitie_succes"],
+                                                "ton": ["energic", "premium"], "categorie_produs": "fintech_banking"}]
+    claude_explicatii.raspunsuri = [explicatii_pentru_toti]
+    cont_zero = {"nume": "Cont Zero", "produs": "aplicație de bugetare și cont bancar pentru studenți",
+                 "buget_eur": 1500, "public_tinta": {"varsta_min": 18, "varsta_max": 26},
+                 "platforme_dorite": ["tiktok", "instagram"]}
+
+    recomandari = client.post("/potrivire-talente", json=cont_zero).json()["recomandari"]
+
+    assert any(r["in_buget"] for r in recomandari)
+    assert all(r["plaja_pret"]["premium_la_cerere"] == (r["nivel"] == "mega") for r in recomandari)

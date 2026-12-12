@@ -1,0 +1,138 @@
+"""Motivul și conceptul de campanie pentru talentele recomandate: un singur apel `claude -p`, cu fallback din șablon.
+
+Claude primește doar câmpuri din catalog (fără linkuri, note interne sau `are_piese_global`) și scorurile calculate.
+"""
+
+import logging
+from typing import Any
+
+from app.services.claude import EroareClaude, cere_structurat
+from potrivire_talente.apel_claude import Termen, optiuni
+from potrivire_talente.config import CONCEPT_PE_PLATFORMA, PRAG_MOTIV_REZERVA
+from potrivire_talente.modele import (
+    BrandInput,
+    ConceptCampanie,
+    ExplicatieTalent,
+    ExplicatiiClaude,
+    GeneratDe,
+    Platforma,
+    ProfilBrand,
+    Talent,
+)
+from potrivire_talente.prompturi import SISTEM_EXPLICATII, mesaj_explicatii
+from potrivire_talente.scorare import Evaluare
+
+log = logging.getLogger(__name__)
+
+
+def explica(
+    brand: BrandInput, profil: ProfilBrand, evaluari: list[Evaluare], termen: Termen
+) -> tuple[dict[str, ExplicatieTalent], GeneratDe]:
+    """O explicație pe talent (după ID) și sursa lor: „claude” doar dacă toate au venit de la Claude."""
+    if not evaluari:
+        return {}, "claude"
+    rezerva = {e.talent.id: explicatie_rezerva(e, brand) for e in evaluari}
+    talente = {e.talent.id: e.talent for e in evaluari}
+    primite = {
+        e.talent_id: pe_platforma_talentului(e, talente[e.talent_id], brand)
+        for e in cere_explicatii(brand, profil, evaluari, termen)
+        if e.talent_id in talente
+    }
+    generat: GeneratDe = "claude" if primite.keys() == rezerva.keys() else "fallback"
+    if generat == "fallback":
+        log.warning("Explicații din șablon pentru %s", sorted(rezerva.keys() - primite.keys()))
+    return rezerva | primite, generat
+
+
+def cere_explicatii(
+    brand: BrandInput, profil: ProfilBrand, evaluari: list[Evaluare], termen: Termen
+) -> list[ExplicatieTalent]:
+    """Explicațiile de la Claude sau listă goală dacă apelul pică ori nu mai e timp (fără retry)."""
+    if (optiuni_apel := optiuni(termen)) is None:
+        log.warning("Nu mai e timp pentru explicații")
+        return []
+    mesaj = mesaj_explicatii(brand, profil, [date_talent(e) for e in evaluari])
+    try:
+        return cere_structurat(SISTEM_EXPLICATII, mesaj, ExplicatiiClaude, optiuni_apel).explicatii
+    except EroareClaude as exc:
+        log.warning("Explicațiile au eșuat: %s", str(exc)[:300])
+        return []
+
+
+def date_talent(evaluare: Evaluare) -> dict[str, Any]:
+    """Doar câmpurile din catalog relevante pentru potrivire, plus scorurile calculate."""
+    t = evaluare.talent
+    return {
+        "talent_id": t.id,
+        "nume": t.nume,
+        "tip": t.tip,
+        "nivel": t.nivel,
+        "categorii_gtu": t.categorii_gtu,
+        "tip_continut": t.tip_continut,
+        "ton": t.ton,
+        "valori_estimate": [v.valoare for v in t.valori],
+        "public_estimat": t.public_estimat.model_dump(include={"varsta", "interese", "geografie"}),
+        "bio_rezumat": t.bio_rezumat,
+        "continut_social": t.continut_social,
+        "atentie_brand": t.atentie_brand,
+        "branduri_vizibile": [b.model_dump() for b in t.branduri_vizibile],
+        "urmaritori": {p: u.valoare for p, u in t.urmaritori.items()},
+        "scor": round(evaluare.scor),
+        "scor_detaliat": evaluare.scor_detaliat.model_dump(),
+        "valori_comune": evaluare.valori_comune,
+    }
+
+
+def platforma_recomandata(talent: Talent, dorite: list[Platforma] | None) -> Platforma:
+    """Platforma dorită de brand pe care talentul are cei mai mulți urmăritori; altfel, platforma lui principală."""
+    comune = [p for p in dorite or [] if p in talent.urmaritori]
+    if not comune:
+        return talent.platforma_principala.platforma
+    return max(comune, key=lambda p: talent.urmaritori[p].valoare)
+
+
+def pe_platforma_talentului(explicatie: ExplicatieTalent, talent: Talent, brand: BrandInput) -> ExplicatieTalent:
+    """Conceptul rămâne pe o platformă unde talentul chiar e prezent."""
+    concept = explicatie.concept_campanie
+    if concept.platforma in talent.urmaritori:
+        return explicatie
+    platforma = platforma_recomandata(talent, brand.platforme_dorite)
+    return explicatie.model_copy(update={"concept_campanie": concept.model_copy(update={"platforma": platforma})})
+
+
+def eticheta(valoare: str) -> str:
+    return valoare.replace("_", " ")
+
+
+def motiv_rezerva(evaluare: Evaluare, brand: BrandInput) -> str:
+    """Motivul din șablon, din componentele cu scor mare."""
+    parti = []
+    if evaluare.valori_comune:
+        parti.append("Valori comune: " + ", ".join(map(eticheta, evaluare.valori_comune)) + ".")
+    public = evaluare.componente["public"]
+    if public is not None and public >= PRAG_MOTIV_REZERVA and brand.public_tinta:
+        varsta = evaluare.talent.public_estimat.varsta
+        parti.append(f"Public estimat {varsta}, care se suprapune cu ținta brandului ({brand.public_tinta.text()}).")
+    if evaluare.categorii_comune:
+        parti.append("Nișă comună: " + ", ".join(map(eticheta, evaluare.categorii_comune)) + ".")
+    if not parti:
+        cunoscute = {n: v for n, v in evaluare.componente.items() if v is not None}
+        cea_mai_buna = max(cunoscute, key=cunoscute.__getitem__) if cunoscute else "scorul total"
+        parti.append(f"Cea mai bună potrivire la: {cea_mai_buna}.")
+    return " ".join(parti)
+
+
+def concept_rezerva(talent: Talent, brand: BrandInput) -> ConceptCampanie:
+    platforma = platforma_recomandata(talent, brand.platforme_dorite)
+    format_, livrabile = CONCEPT_PE_PLATFORMA[platforma]
+    continut = eticheta(talent.tip_continut[0]) if talent.tip_continut else "conținutul obișnuit"
+    idee = f"{brand.nume} ({brand.produs}) apare natural în conținutul de tip {continut} al talentului, fără ton de reclamă."
+    return ConceptCampanie(idee=idee, format=format_, platforma=platforma, livrabile=list(livrabile))
+
+
+def explicatie_rezerva(evaluare: Evaluare, brand: BrandInput) -> ExplicatieTalent:
+    return ExplicatieTalent(
+        talent_id=evaluare.talent.id,
+        motiv=motiv_rezerva(evaluare, brand),
+        concept_campanie=concept_rezerva(evaluare.talent, brand),
+    )

@@ -12,6 +12,10 @@ Până e gata serverul, interfața folosește exemplele de mai jos ca date false
 | 12.12 | `POST /piesa`, câmpul `versuri` | **Devine opțional.** Dacă lipsește sau e gol, serverul transcrie versurile automat (Whisper) și le salvează. | Nimic. Poate trimite versuri ca înainte. Dacă nu le trimite, răspunsul durează mai mult (~1 min). |
 | 12.12 | `POST /idei`, răspuns: `fragment.versuri` | **Câmp nou, opțional:** versurile care se aud în fragment, `[{ "de_la", "pana_la", "text" }]`, timpi relativi la începutul clipului. Listă goală dacă fragmentul e instrumental. | Nimic; îl poate ignora sau afișa. |
 | 12.12 | `POST /idei`, răspuns: `idei[].cadre[].vers` | **Câmp nou, opțional:** versul care se aude în tăietură; `""` pe părțile instrumentale. `fragment.moment_cheie` cade acum pe versul-cheie al refrenului, când fragmentul are versuri. | Nimic; îl poate ignora sau afișa. |
+| 12.12 (v5.1) | `GET /talente` | **Rută nouă:** catalogul de talente GTU (fără date interne). Vezi secțiunea 5. | Nimic obligatoriu; o poate folosi pentru lista de talente. |
+| 12.12 (v5.1) | `POST /potrivire-talente` | **Rută nouă:** din datele unui brand (produs, buget, public, platforme), profilul brandului și 2–3 talente recomandate, cu scor transparent, motiv, concept de campanie, plajă de preț orientativă și riscuri. Vezi secțiunea 5. | Nimic obligatoriu; ecranul nou de potrivire. Răspunsul durează ~20–90 s: indicator de încărcare. |
+
+**v5.1 e doar o adăugire:** rutele 1–4 și câmpurile lor nu s-au schimbat.
 
 Exemplu pentru cele două câmpuri noi de la `/idei`:
 ```json
@@ -281,7 +285,132 @@ Câmpuri:
 
 ---
 
+## 5. Potrivire brand ↔ talente GTU (v5.1, doar adăugiri)
+Un brand dă produsul, bugetul, publicul țintă și, opțional, site-ul. Serverul face profilul brandului (AI),
+calculează un scor transparent pentru fiecare talent din catalog (cod, fără AI) și recomandă 2–3 talente,
+fiecare cu motivul și un concept de campanie (AI). Nu folosește piese, nu face clipuri și nu consumă credite Magnific.
+
+Reguli pentru afișare:
+- Valorile și publicul talentelor sunt **estimări** (`estimat: true`). Interfața le prezintă ca atare.
+- Prețurile sunt **estimări de piață pe nivel, nu tarife GTU**. `plaja_pret.eticheta` se afișează lângă preț.
+- `null` înseamnă **necunoscut**, nu zero sau fals.
+
+### 5.1 `GET /talente`: catalogul
+**Răspuns `200`:**
+```json
+{
+  "talente": [
+    {
+      "id": "killa-fonic",
+      "nume": "Killa Fonic",
+      "tip": "artist",
+      "nivel": "mid",
+      "platforma_principala": { "platforma": "youtube", "urmaritori": 356000, "sursa": "GTU" },
+      "valori": [ { "valoare": "autenticitate", "estimat": true }, { "valoare": "creativitate", "estimat": true } ],
+      "categorii": ["Artists"],
+      "tip_continut": ["videoclipuri_muzicale", "concerte", "clipuri_scurte"]
+    }
+  ]
+}
+```
+- `nivel`: `micro | mid | macro | mega`, după cea mai mare platformă.
+- `platforma_principala.sursa`: `live 2026-12-12` (citit azi) sau `GTU` (din pagina GTU, posibil vechi).
+
+### 5.2 `POST /potrivire-talente`: profilul brandului și talentele recomandate
+**Cerere:**
+```json
+{
+  "nume": "VoltUp",
+  "site": "https://voltup.example",
+  "produs": "băutură energizantă pentru tineri",
+  "buget_eur": 3000,
+  "public_tinta": { "varsta_min": 18, "varsta_max": 25, "descriere": "studenți, gaming și sport" },
+  "platforme_dorite": ["tiktok", "instagram"],
+  "valori_confirmate": null,
+  "limita": 3
+}
+```
+
+| Câmp | Obligatoriu | Descriere |
+|---|---|---|
+| `nume` | da | numele brandului |
+| `produs` | da | ce vinde brandul, o frază |
+| `site` | nu | site-ul brandului; dacă nu se poate citi, potrivirea merge mai departe fără el (`profil_brand.site_citit: false`) |
+| `buget_eur` | nu | bugetul brandului, în EUR, comparat cu plaja de preț pe livrabil a nivelului; fără el, componenta `buget` e neutră |
+| `public_tinta` | nu | `varsta_min`, `varsta_max` (13–99), `descriere` opțională; fără el, componenta `public` e neutră |
+| `platforme_dorite` | nu | din `instagram`, `tiktok`, `facebook`, `youtube`; fără ele, componenta `platforme` e neutră |
+| `valori_confirmate` | nu | cel mult 3 valori din vocabularul catalogului; înlocuiesc valorile propuse de AI (pas de confirmare opțional) |
+| `poza_url` | nu | acceptată, ca la `/idei`, dar nefolosită |
+| `limita` | nu | câte talente recomandate, 1–5 (implicit 3) |
+
+**Răspuns `200`** (prescurtat: o singură recomandare):
+```json
+{
+  "profil_brand": {
+    "valori": ["autenticitate", "distractie", "creativitate"],
+    "ton": ["energic", "amuzant"],
+    "interese_public": ["hip-hop", "trenduri TikTok"],
+    "categorii_relevante": ["clipuri_scurte", "videoclipuri_muzicale"],
+    "categorie_produs": "bauturi_energizante",
+    "teme_evitate": [],
+    "rezumat": "Băutură energizantă pentru tineri activi.",
+    "generat_de": "claude",
+    "site_citit": true
+  },
+  "recomandari": [
+    {
+      "talent_id": "killa-fonic",
+      "nume": "Killa Fonic",
+      "nivel": "mid",
+      "scor": 89,
+      "scor_detaliat": { "valori": 0.75, "public": 0.73, "nisa": 1.0, "buget": 1.0, "platforme": 1.0, "modificator_atentie": 5.0 },
+      "componente_neutre": [],
+      "valori_comune": [ { "valoare": "autenticitate", "estimat": true }, { "valoare": "creativitate", "estimat": true } ],
+      "public": { "talent": "18-24", "brand": "18-25", "estimat": true },
+      "motiv": "Valori comune: autenticitate și creativitate. Publicul estimat 18–24 se suprapune aproape complet cu ținta 18–25 a brandului.",
+      "concept_campanie": {
+        "idee": "O sesiune de studio până noaptea târziu, cu VoltUp pe consolă, în stilul clipurilor lui scurte.",
+        "format": "Reel de 30 s, behind the scenes",
+        "platforma": "instagram",
+        "livrabile": ["1 Reel", "3 Stories"]
+      },
+      "plaja_pret": {
+        "min": 800, "max": 3000, "moneda": "EUR", "premium_la_cerere": false,
+        "afisare": "800–3.000 EUR",
+        "eticheta": "Estimare orientativă de piață pe nivel, nu tarif GTU."
+      },
+      "in_buget": true,
+      "riscuri": [
+        { "tip": "atentie_brand", "mesaj": "Versuri urbane: verificați potrivirea cu brandurile de familie sau pentru copii.", "brand_existent": null, "categorie": null },
+        { "tip": "date_vechi", "mesaj": "Cifrele platformei principale (youtube) vin din pagina GTU și pot fi vechi.", "brand_existent": null, "categorie": null }
+      ]
+    }
+  ],
+  "excluse": [],
+  "generat_de": "claude",
+  "durata_ms": 31500
+}
+```
+Câmpuri:
+- `scor`: 0–100, ordinea recomandărilor. Se calculează în cod, din 5 componente (fiecare 0–1) și un modificator:
+  - `valori` 35%: valorile comune (ordinea brandului contează) și tonul comun;
+  - `public` 25%: suprapunerea vârstelor și interesele comune;
+  - `nisa` 15%: categoriile și tipul de conținut;
+  - `buget` 15%: bugetul față de plaja nivelului (la `mega`: 0,5 de la 8.000 € în sus, altfel 0,1);
+  - `platforme` 10%: platformele dorite pe care talentul are cel puțin 10.000 de urmăritori;
+  - `modificator_atentie`: puncte în plus sau în minus (cel mult ±5) din vizualizările TikTok raportate la urmăritori; `0` dacă nu se știu.
+- `componente_neutre`: componentele fără date suficiente, tratate neutru (0,5). Interfața poate afișa „date insuficiente, tratat neutru”.
+- `plaja_pret`: `min` și `max` sunt `null` la `mega`, cu `premium_la_cerere: true` și `afisare: "Premium, la cerere"`.
+- `in_buget`: bugetul acoperă minimul plajei nivelului (`mega` niciodată); `null` dacă brandul nu a dat buget. Dacă au dat buget, între recomandări e mereu cel puțin un talent în buget.
+- `riscuri[].tip`: `conflict_categorie` (talentul are deja un brand vizibil din aceeași categorie, cu `brand_existent` și `categorie`; de verificat cu agenția), `atentie_brand`, `date_vechi`, `public_necunoscut`. Riscurile nu schimbă scorul.
+- `excluse`: talentele scoase înainte de scor, ca `{ "talent_id", "nume", "motiv" }`, de exemplu `{ "talent_id": "selly", "nume": "Selly", "motiv": "Categoria „alcool” e restricționată, iar publicul talentului poate include minori." }`. Motivele: categorie restricționată (alcool, pariuri sau tutun) cu public care poate include minori, sau o temă evitată de brand.
+- `generat_de`: `claude` sau `fallback`. Dacă AI-ul nu răspunde, răspunsul vine **tot cu `200`**: profil de rezervă (`categorie_produs: "altele"`) și motive scrise din șablon. `profil_brand.generat_de` spune separat cum s-a făcut profilul.
+- Erori: `422` pentru câmpuri lipsă sau nepermise (de exemplu `limita: 6`, o platformă necunoscută sau o valoare din afara vocabularului).
+
+---
+
 ## Istoric
+- **v5.1:** rute noi `GET /talente` și `POST /potrivire-talente` (potrivirea brand ↔ talente GTU). Doar adăugiri: nimic existent nu s-a schimbat.
 - **v5:** ideile au `planuri` (max. 6 pe 20 s, câte un video de ~5 s) și `cadre` (tăieturi pe beat, cu `plan`); `descriere` și `miscare` trec pe plan; storyboard-ul are o imagine pe plan.
 - **v4:**
   - `format` ia locul lui `stil`, cu 5 valori, toate cinematic;
