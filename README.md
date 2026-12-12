@@ -80,10 +80,12 @@ Verificare: `http://localhost:8000/talente` întoarce catalogul; documentația i
 Serverul de potrivire a talentelor (`/opt/hook-factory-matching/`) primește proiectul de pe Mac, cu un singur script:
 ```bash
 scripts/publica_server.sh --test   # doar arată ce s-ar urca (rsync --dry-run); pe server nu se schimbă nimic
-scripts/publica_server.sh          # urcă proiectul, instalează dependențele (pip) și repornește serviciul
+scripts/publica_server.sh          # urcă proiectul, instalează pachetele noi și repornește serviciul
 ```
-- Urcă prin rsync peste SSH, fără proprietari și permisiuni, apoi rulează pe server `.venv/bin/pip install -r requirements.txt`
+- Urcă prin rsync peste SSH, fără proprietari și permisiuni, apoi rulează pe server `.venv/bin/pip install anthropic==2.20.0`
   și `/commands/restart-hook-matching`. Se oprește la prima eroare.
+- Pe server se instalează doar ce e nou pentru potrivire (`PACHETE_NOI` din script, acum `anthropic==2.20.0`).
+  Restul bibliotecilor sunt deja acolo și nu se ating: nu se rulează `pip install -r requirements.txt`.
 - Nu urcă niciodată: `.env`, `.venv/`, `.git/`, `__pycache__/`, `output/`, `piese/`, pozele personajului
   (`poze_personaj/`, `Poze Personaj/`), `Brand Maching/`, notele locale și datele de lucru din `data/`
   (`cereri.json`, cache-urile, fișierele `.lock`).
