@@ -42,3 +42,14 @@ class CadruMontaj(BaseModel):
     de_la: float
     pana_la: float
     inceput_sursa: float = 0.0  # de unde începe tăietura în video-ul planului
+
+
+class PistaAmbianta(BaseModel):
+    """Un fișier de ambianță pus sub muzică: intră la `de_la`, se stinge până la `pana_la`."""
+
+    fisier: Path
+    de_la: float
+    pana_la: float
+    volum: float
+    fade_in: float = 0.3
+    fade_out: float = 0.8

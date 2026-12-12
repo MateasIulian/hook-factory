@@ -334,11 +334,14 @@ def prompturi_creatii(identificatori: list[str]) -> list[CreatieInfo]:
 
 
 def parametri_video(
-    slug: str, prompt: str, start: str, durata: int, rezolutie: str, cu_referinta: bool, referinte: list[str] = ()
+    slug: str, prompt: str, start: str, durata: int, rezolutie: str, cu_referinta: bool, referinte: list[str] = (),
+    *, din_video: bool = False, final: str | None = None,
 ) -> dict:
     """Parametrii video_generate: imaginea planului (creație) ca prim cadru, 9:16, fără sunet.
 
-    `referinte`: creații în plus (ghidul Character Pipeline: fotografia personajului și foaia lui)."""
+    `referinte`: creații în plus (ghidul Character Pipeline: fotografia personajului și foaia lui).
+    `din_video`: `start` e un video generat, iar cadrul de start e ultimul lui frame (film legat).
+    `final`: imaginea pe care se termină cadrul (keyframes.end; la Veo 3.1 același preț)."""
     parametri: dict = {
         "slug": slug,
         "prompt": prompt,
@@ -346,8 +349,10 @@ def parametri_video(
         "resolution": rezolutie,
         "aspectRatio": "9:16",
         "withSoundEffects": False,
-        "keyframes": {"start": {"type": "image", "url": start}},
+        "keyframes": {"start": {"type": "image", "url": start, **({"frame": "end"} if din_video else {})}},
     }
+    if final:
+        parametri["keyframes"]["end"] = {"type": "image", "url": final}
     if cu_referinta or referinte:  # unele modele (Seedance 2.0) cer și o referință vizuală
         parametri["references"] = [{"type": "image", "url": url} for url in [start, *referinte]]
     return parametri
@@ -389,3 +394,25 @@ def genereaza_video(parametri: dict, destinatie: Path) -> tuple[str, Path]:
     cale = descarca_verificat(rezultat, destinatie, verifica_video)
     log.info("Video %s → %s", rezultat.identifier, cale.name)
     return rezultat.identifier, cale
+
+
+SFX = f"{PREFIX}audio_sfx_generate"
+
+
+def verifica_audio(cale: Path) -> str:
+    """Fișierul are un stream audio lizibil; întoarce extensia după container (.mp3, .wav, ...)."""
+    proces = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type:format=format_name", "-of", "json", str(cale)],
+        capture_output=True, text=True, check=False,
+    )
+    date = json.loads(proces.stdout or "{}")
+    if not any(st.get("codec_type") == "audio" for st in date.get("streams", [])):
+        raise EroareMagnific(f"Audio ilizibil: {cale.name}")
+    formatul = date.get("format", {}).get("format_name", "mp3").split(",")[0]
+    return {"mp3": ".mp3", "wav": ".wav", "ogg": ".ogg", "mov": ".m4a"}.get(formatul, f".{formatul}")
+
+
+def genereaza_sfx(prompt: str, durata: int, destinatie: Path) -> tuple[str, Path]:
+    """Un sunet (ElevenLabs prin Magnific, ~5 credite pe secundă), descărcat ca original."""
+    parametri = {"prompt": prompt, "durationSeconds": durata, "variations": 1}
+    return _genereaza_si_descarca(SFX, parametri, destinatie, verifica_audio)

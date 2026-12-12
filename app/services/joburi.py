@@ -10,7 +10,12 @@ from app.config import setari
 from app.models.idei import IdeeSalvata
 from app.models.job import Job
 from app.services import magnific, stocare
-from app.services.film import control_film, estimeaza_credite_film, genereaza_film
+from app.services.film import (
+    control_film,
+    estimeaza_credite_film,
+    genereaza_film,
+    genereaza_film_legat,
+)
 from app.services.generare import estimeaza_credite, genereaza_storyboard
 
 log = logging.getLogger(__name__)
@@ -80,7 +85,9 @@ def ruleaza(job_id: str, salvata: IdeeSalvata, storyboard: Job | None = None) ->
 
     try:
         imagini: list[Path] = []
-        if storyboard:
+        if storyboard and salvata.regie.inlantuit:  # film legat: control pe fiecare cadru, în timpul generării
+            clip = genereaza_film_legat(salvata, storyboard, dir_job(job_id), raporteaza, identificatori, ids_planuri)
+        elif storyboard:
             clip = genereaza_film(salvata, storyboard, dir_job(job_id), raporteaza, identificatori, ids_planuri)
             raporteaza(90, "control de calitate")
             control_sigur(job_id)

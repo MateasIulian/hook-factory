@@ -214,7 +214,7 @@ def video_fals(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
 
     monkeypatch.setattr(magnific, "genereaza_video", genereaza_video)
     monkeypatch.setattr(film, "prompturi_video", lambda salvata: [f"prompt {i}" for i in range(len(salvata.idee.planuri))])
-    monkeypatch.setattr(film, "monteaza_idee", lambda salvata, surse, iesire: iesire)
+    monkeypatch.setattr(film, "monteaza_idee", lambda salvata, surse, iesire, ambianta=(): iesire)
     monkeypatch.setattr(film, "durata_video", lambda cale: 6.0)
     monkeypatch.setattr(film, "controleaza", lambda *argumente: RaportControl(planuri=[]))
     return cereri
@@ -353,3 +353,38 @@ def test_storyboard_film_legat_genereaza_imaginile_cheie(magnific_fals: list, pi
     assert all(ref == "personaj_id" for n, ref in magnific_fals)  # imaginea 1 = fotografia personajului
     chei = {int(k): v for k, v in _json.loads((tmp_path / "job" / "chei.json").read_text()).items()}
     assert len(set(chei.values())) == 4 and ids == {1: chei[0], 2: chei[1], 3: chei[2]}  # cadrul n pornește din K(n-1)
+
+
+def test_film_legat_inlantuie_cadrele_si_se_opreste_la_defect(
+    magnific_fals: list, video_fals: list, piesa_id: str, tmp_path: Path, monkeypatch
+) -> None:
+    import json as _json
+
+    from app.models.control import Defect, VerdictPlan
+    from app.models.idei import Regie, Sunet
+    from app.models.job import Job
+    from app.services import film
+
+    regie = Regie(inlantuit=True, chei=["k0", "k1", "k2", "k3"], max_taietura=8.0,
+                  modele_video={n: "veo-3.1-1080p" for n in (1, 2, 3)},
+                  sunete=[Sunet(prompt="rain", durata=10, de_la=0, pana_la=10)])
+    salvata = idee_salvata(piesa_id, planuri=3).model_copy(update={"regie": regie})
+    sb = setari().dir_output / "j_sb"
+    sb.mkdir(parents=True, exist_ok=True)
+    (sb / "chei.json").write_text(_json.dumps({str(k): f"K{k}" for k in range(4)}))
+    storyboard = Job(job="j_sb", idee_id=salvata.idee.idee_id, stare="gata", progres=100, etapa="gata",
+                     credite_estimate=0, pornit_la=0)
+    monkeypatch.setattr(magnific, "genereaza_sfx", lambda p, d, dest: ("s_1", dest.with_suffix(".mp3")))
+    defect = {2}
+    monkeypatch.setattr(film, "controleaza_cadru", lambda s, n, *a: VerdictPlan(
+        plan=n, defecte=[Defect(tip="maini_degete", cadru="2", descriere="degete", vizibil=True)] if n in defect else [],
+        in_imaginea_de_start=False, regenerare=n in defect, prompt_corectat=""))
+    ids: dict[int, str] = {}
+
+    with pytest.raises(film.OprireLaControl, match="Cadrul 2"):
+        film.genereaza_film_legat(salvata, storyboard, tmp_path / "film", lambda p, e: None, [], ids)
+    assert len(video_fals) == 2  # cadrul 3 nu pornește după un defect la cadrul 2
+    unu, doi = video_fals
+    assert unu["keyframes"] == {"start": {"type": "image", "url": "K0"}, "end": {"type": "image", "url": "K1"}}
+    assert doi["keyframes"] == {"start": {"type": "image", "url": ids[1], "frame": "end"}, "end": {"type": "image", "url": "K2"}}
+    assert unu["resolution"] == "1080p" and unu["slug"] == "google-veo3_1"

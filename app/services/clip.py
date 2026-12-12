@@ -4,7 +4,7 @@ import logging
 from pathlib import Path
 
 from app.models.idei import Cadru, IdeeSalvata
-from app.models.montaj import CadruMontaj
+from app.models.montaj import CadruMontaj, PistaAmbianta
 from app.services import stocare
 from app.services.grafica import genereaza_placeholder
 from app.services.miscare_video import PAS, ferestre_cu_miscare, miscare
@@ -92,8 +92,9 @@ def placeholdere_pentru(salvata: IdeeSalvata, folder: Path) -> list[Path]:
     ]
 
 
-def monteaza_idee(salvata: IdeeSalvata, surse: list[Path], iesire: Path) -> Path:
+def monteaza_idee(salvata: IdeeSalvata, surse: list[Path], iesire: Path, ambianta: list[PistaAmbianta] = ()) -> Path:
     return monteaza(
+        ambianta=list(ambianta),
         cadre=cadre_din_idee(salvata, surse),
         texte=salvata.idee.text_ecran,
         audio=stocare.cale_audio(salvata.piesa_id),

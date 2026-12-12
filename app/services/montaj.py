@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 
 from app.models.idei import TextEcran
-from app.models.montaj import CadruMontaj, Miscare, Preset
+from app.models.montaj import CadruMontaj, Miscare, PistaAmbianta, Preset
 from app.services.grafica import INALTIME, LATIME, randeaza_eticheta_ai, randeaza_text
 
 log = logging.getLogger(__name__)
@@ -83,6 +83,7 @@ def construieste_filtru(
     texte: list[TextEcran],
     preset: Preset,
     durata: float,
+    ambianta: list[PistaAmbianta] = (),
 ) -> str:
     """`filter_complex`-ul complet. Ordinea intrărilor: cadre, texte, eticheta AI, audio."""
     parti = _segmente(cadre, preset)
@@ -93,7 +94,7 @@ def construieste_filtru(
         filtre, eticheta = _text(j, len(cadre) + j, text, preset, eticheta)
         parti += filtre
     parti.append(_eticheta_ai(eticheta, len(cadre) + len(texte)))
-    parti.append(_audio(len(cadre) + len(texte) + 1, preset, durata))
+    parti.append(_audio(len(cadre) + len(texte) + 1, preset, durata, ambianta))
     return ";".join(parti)
 
 
@@ -185,12 +186,27 @@ def _eticheta_ai(eticheta: str, intrare: int) -> str:
     return f"{eticheta}[{intrare}:v]overlay=x={x}:y={y},format=yuv420p[video]"
 
 
-def _audio(intrare: int, preset: Preset, durata: float) -> str:
+def _audio(intrare: int, preset: Preset, durata: float, ambianta: list[PistaAmbianta] = ()) -> str:
+    """Muzica (intrarea `intrare`) și, după ea, pistele de ambianță, fiecare la locul și volumul ei, sub muzică."""
     fade = max(durata - preset.fade_audio_final, 0)
-    return (
+    muzica = (
         f"[{intrare}:a]atrim=duration={durata:.3f},asetpts=PTS-STARTPTS,"
-        f"afade=t=in:st=0:d=0.3,afade=t=out:st={fade:.3f}:d={preset.fade_audio_final}[audio]"
+        f"afade=t=in:st=0:d=0.3,afade=t=out:st={fade:.3f}:d={preset.fade_audio_final}"
     )
+    if not ambianta:
+        return muzica + "[audio]"
+    parti = [muzica + "[muzica]"]
+    for k, pista in enumerate(ambianta, start=1):
+        lungime = min(pista.pana_la, durata) - pista.de_la
+        intarziere = round(pista.de_la * 1000)
+        parti.append(
+            f"[{intrare + k}:a]atrim=duration={lungime:.3f},asetpts=PTS-STARTPTS,"
+            f"afade=t=in:st=0:d={pista.fade_in:.2f},afade=t=out:st={max(lungime - pista.fade_out, 0):.3f}:d={pista.fade_out:.2f},"
+            f"volume={pista.volum:.3f},adelay={intarziere}:all=1[amb{k}]"
+        )
+    intrari = "[muzica]" + "".join(f"[amb{k}]" for k in range(1, len(ambianta) + 1))
+    parti.append(f"{intrari}amix=inputs={len(ambianta) + 1}:normalize=0:duration=first[audio]")
+    return ";".join(parti)
 
 
 def construieste_comanda(
@@ -202,6 +218,7 @@ def construieste_comanda(
     filtru: str,
     durata: float,
     iesire: Path,
+    ambianta: list[PistaAmbianta] = (),
 ) -> list[str]:
     comanda = ["ffmpeg", "-y", "-loglevel", "error"]
     for cadru in cadre:
@@ -212,6 +229,8 @@ def construieste_comanda(
     for imagine in [*imagini_text, eticheta_ai]:
         comanda += ["-loop", "1", "-framerate", str(FPS), "-t", f"{durata:.3f}", "-i", str(imagine)]
     comanda += ["-ss", f"{start_audio:.3f}", "-t", f"{durata:.3f}", "-i", str(audio)]
+    for pista in ambianta:
+        comanda += ["-i", str(pista.fisier)]
     comanda += [
         "-filter_complex", filtru,
         "-map", "[video]", "-map", "[audio]",
@@ -231,8 +250,9 @@ def monteaza(
     durata: float,
     preset: Preset,
     iesire: Path,
+    ambianta: list[PistaAmbianta] = (),
 ) -> Path:
-    """Montează clipul final 1080×1920 și întoarce calea mp4-ului."""
+    """Montează clipul final 1080×1920 și întoarce calea mp4-ului; `ambianta` se mixează sub muzică."""
     if not cadre:
         raise EroareMontaj("Nu există cadre de montat.")
     log.info("Montez %d cadre, %d texte, %.1f s, preset %s → %s", len(cadre), len(texte), durata, preset.nume, iesire.name)
@@ -240,8 +260,8 @@ def monteaza(
         folder = Path(tmp)
         imagini_text = [randeaza_text(t.text, preset.text, folder / f"text_{j}.png") for j, t in enumerate(texte)]
         eticheta_ai = randeaza_eticheta_ai(folder / "ai.png", preset.text.font)
-        filtru = construieste_filtru(cadre, texte, preset, durata)
-        comanda = construieste_comanda(cadre, imagini_text, eticheta_ai, audio, start_audio, filtru, durata, iesire)
+        filtru = construieste_filtru(cadre, texte, preset, durata, ambianta)
+        comanda = construieste_comanda(cadre, imagini_text, eticheta_ai, audio, start_audio, filtru, durata, iesire, ambianta)
         proces = subprocess.run(comanda, capture_output=True, text=True)
     if proces.returncode != 0:
         log.error("FFmpeg: %s", proces.stderr[-1500:])

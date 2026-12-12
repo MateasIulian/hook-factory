@@ -208,3 +208,21 @@ def test_montaj_din_video(tmp_path: Path, metronom_mp3: Path) -> None:
     video_info = next(s for s in info["streams"] if s["codec_type"] == "video")
     assert (video_info["width"], video_info["height"], video_info["r_frame_rate"]) == (1080, 1920, "30/1")
     assert float(info["format"]["duration"]) == pytest.approx(4.0, abs=0.05)
+
+
+def test_ambianta_sub_muzica(metronom_mp3: Path, tmp_path: Path) -> None:
+    from app.models.montaj import PistaAmbianta
+
+    ploaie = tmp_path / "ploaie.wav"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "anoisesrc=d=3:c=pink", str(ploaie)], check=True)
+    pista = PistaAmbianta(fisier=ploaie, de_la=0.5, pana_la=2.5, volum=0.2, fade_out=1.0)
+    filtru = construieste_filtru(cadre_test([0, 1.5, 3.0]), [], PRESET, 3.0, [pista])
+
+    assert "adelay=500:all=1" in filtru and "volume=0.200" in filtru  # intră la 0,5 s, sub muzică
+    assert "afade=t=out:st=1.000:d=1.00" in filtru  # se stinge până la 2,5 s
+    assert "amix=inputs=2:normalize=0:duration=first[audio]" in filtru
+
+    cadre = [CadruMontaj(imagine=genereaza_placeholder(i, "x", PRESET.text.font, tmp_path / f"p{i}.png"), de_la=a, pana_la=b)
+             for i, (a, b) in enumerate([(0, 1.5), (1.5, 3.0)])]
+    iesire = monteaza(cadre, [], metronom_mp3, 0.0, 3.0, PRESET, tmp_path / "clip.mp4", [pista])
+    assert float(ffprobe(iesire)["format"]["duration"]) == pytest.approx(3.0, abs=0.05)

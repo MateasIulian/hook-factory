@@ -8,6 +8,7 @@ taie din ele pe beat momentele cu mișcare (`clip.momente_in_plan`).
 import json
 import logging
 import math
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -17,10 +18,11 @@ from app.models.baza import SchemaStricta
 from app.models.control import RaportControl
 from app.models.idei import IdeeSalvata
 from app.models.job import Job
+from app.models.montaj import PistaAmbianta
 from app.services import magnific, stocare
 from app.services.claude import cere_structurat
 from app.services.clip import lungimi_pe_plan, monteaza_idee
-from app.services.control_calitate import controleaza
+from app.services.control_calitate import controleaza, controleaza_cadru
 from app.services.generare import (
     EroareGenerare,
     Raporteaza,
@@ -105,9 +107,13 @@ def durate_video(salvata: IdeeSalvata) -> dict[int, int]:
     return {n: durata_pentru(modele[n], necesar) for n, necesar in necesar_planuri(salvata).items()}
 
 
+COST_SFX_PE_SECUNDA = 5  # audio_sfx_generate (simulate_cost 12.12: 50 de credite pe 10 s)
+
+
 def estimeaza_credite_film(salvata: IdeeSalvata) -> int:
     modele = modele_planuri(salvata)
-    return sum(durata * modele[n].cost_pe_secunda for n, durata in durate_video(salvata).items())
+    video = sum(durata * modele[n].cost_pe_secunda for n, durata in durate_video(salvata).items())
+    return video + sum(sunet.durata for sunet in salvata.regie.sunete) * COST_SFX_PE_SECUNDA
 
 
 def parametri_plan(salvata: IdeeSalvata, n: int, prompt: str, start: str) -> dict:
@@ -297,7 +303,7 @@ def monteaza_film(salvata: IdeeSalvata, folder: Path) -> Path:
     maxime = {n: durata_video(cale) for n, cale in enumerate(surse, start=1)}
     salvata = reaplica_reguli(salvata, maxime)
     stocare.salveaza_idee(salvata)
-    return monteaza_idee(salvata, surse, folder / "clip.mp4")
+    return monteaza_idee(salvata, surse, folder / "clip.mp4", ambianta_film(salvata, folder))
 
 
 def salveaza_prompturi(folder: Path, prompturi: list[str]) -> None:
@@ -369,3 +375,90 @@ def regenereaza_dupa_control(job_id: str, planuri: list[int]) -> Path:
                 (folder / f"video_{n:02d}_v1.mp4").rename(video)
         monteaza_film(stocare.citeste_idee(job.idee_id), folder)
         raise
+
+
+class OprireLaControl(EroareGenerare):
+    """Un cadru al filmului legat are defecte: generarea se oprește înaintea cadrului următor (care ar porni
+    din ultimul lui frame), ca omul să decidă dacă și cum se reface."""
+
+
+def genereaza_film_legat(
+    salvata: IdeeSalvata,
+    storyboard: Job,
+    folder: Path,
+    raporteaza: Raporteaza,
+    identificatori: list[str],
+    ids_video: dict[int, str],
+) -> Path:
+    """Filmul legat: cadrele unul după altul, fiecare pornind din ultimul frame al celui anterior și terminându-se
+    pe imaginea-cheie lui; după fiecare, controlul de calitate (oprire la defecte). Sunetele de ambianță se
+    generează în paralel. Cadrele deja generate (reluare) se păstrează. Întoarce clipul montat."""
+    from app.services.inlantuire import (
+        citeste_chei,  # import local: inlantuire importă generare
+    )
+
+    folder.mkdir(parents=True, exist_ok=True)
+    numar = len(salvata.idee.planuri)
+    raporteaza(2, "verific creditele")
+    if (sold := magnific.sold_credite()) < (necesar := estimeaza_credite_film(salvata)):
+        raise EroareGenerare(f"Credite insuficiente: {sold} disponibile, {necesar} necesare.")
+    dir_storyboard = setari().dir_output / storyboard.job
+    chei = citeste_chei(dir_storyboard)
+    imagini_chei = {k: next(dir_storyboard.glob(f"cheie_{k}.*"), None) for k in chei}
+    prompturi = prompturi_folosite(folder, storyboard, numar) or prompturi_video(salvata)
+    salveaza_prompturi(folder, prompturi)
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        sunete = executor.submit(genereaza_sunete, salvata, folder, identificatori)
+        for n in range(1, numar + 1):
+            video = folder / f"video_{n:02d}.mp4"
+            if video.is_file() and n in ids_video:
+                continue
+            raporteaza(5 + 80 * (n - 1) // numar, f"cadrul {n}/{numar}")
+            start, din_video = (chei[0], False) if n == 1 else (ids_video[n - 1], True)
+            model = modele_planuri(salvata)[n]
+            parametri = magnific.parametri_video(
+                model.slug, prompturi[n - 1], start, durate_video(salvata)[n], model.rezolutie, False,
+                din_video=din_video, final=chei.get(n),
+            )
+            try:
+                identificator, video = magnific.genereaza_video(parametri, folder / f"video_{n:02d}")
+            except magnific.EroareMagnific as exc:
+                if exc.identificator:
+                    identificatori.append(exc.identificator)
+                raise
+            identificatori.append(identificator)
+            ids_video[n] = identificator
+            raporteaza(5 + 80 * n // numar, f"control cadrul {n}")
+            verdict = controleaza_cadru(
+                salvata, n, video, imagini_chei.get(n - 1) if n == 1 else None, imagini_chei.get(n), prompturi[n - 1], folder
+            )
+            if verdict.regenerare:
+                defecte = "; ".join(d.descriere for d in verdict.defecte if d.vizibil)
+                raise OprireLaControl(f"Cadrul {n} are defecte vizibile: {defecte}")
+        sunete.result()
+
+    raporteaza(90, "montaj")
+    return monteaza_film(salvata, folder)
+
+
+def genereaza_sunete(salvata: IdeeSalvata, folder: Path, identificatori: list[str]) -> list[Path]:
+    """Sunetele de ambianță ale regiei (`sfx_NN`), în paralel; cele deja descărcate se păstrează."""
+    sarcini: dict[int, Sarcina] = {
+        k: partial(magnific.genereaza_sfx, sunet.prompt, sunet.durata, folder / f"sfx_{k:02d}")
+        for k, sunet in enumerate(salvata.regie.sunete, start=1)
+        if not next(folder.glob(f"sfx_{k:02d}.*"), None)
+    }
+    if sarcini:
+        ruleaza_in_paralel(sarcini, len(sarcini), lambda p, e: log.info("Sunete: %s", e), "generez sunetele", identificatori, {})
+    return [next(folder.glob(f"sfx_{k:02d}.*")) for k in range(1, len(salvata.regie.sunete) + 1)]
+
+
+def ambianta_film(salvata: IdeeSalvata, folder: Path) -> list[PistaAmbianta]:
+    """Pistele de ambianță ale montajului, din sunetele regiei deja generate în folderul filmului."""
+    piste = []
+    for k, sunet in enumerate(salvata.regie.sunete, start=1):
+        if fisier := next(folder.glob(f"sfx_{k:02d}.*"), None):
+            piste.append(PistaAmbianta(fisier=fisier, de_la=sunet.de_la, pana_la=sunet.pana_la, volum=sunet.volum,
+                                       fade_in=sunet.fade_in, fade_out=sunet.fade_out))
+    return piste

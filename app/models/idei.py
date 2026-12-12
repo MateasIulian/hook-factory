@@ -116,6 +116,18 @@ class IdeiRaspuns(BaseModel):
     idei: list[Idee]
 
 
+class Sunet(BaseModel):
+    """Un sunet de ambianță (SFX Magnific), pus sub muzică la montaj."""
+
+    prompt: str  # ce se aude, în engleză
+    durata: int  # secunde generate (audio_sfx_generate: 1–30)
+    de_la: float  # unde intră în clip
+    pana_la: float  # unde se termină (după fade-out)
+    volum: float = 0.18  # liniar, față de muzică (≈ −15 dB)
+    fade_in: float = 0.3
+    fade_out: float = 0.8
+
+
 class Regie(BaseModel):
     """Opțiuni interne de regie pentru un clip anume (ex. clipul „erou”), peste regulile automate."""
 
@@ -126,7 +138,8 @@ class Regie(BaseModel):
     # Film legat: cadrele se înlănțuie (startul cadrului N+1 = ultimul frame al cadrului N), fiecare cu un cadru
     # de final dat de o imagine-cheie. `chei` = scenele (engleză) K0..Kn: K0 = startul cadrului 1, Ki = finalul cadrului i.
     inlantuit: bool = False
-    chei: list[str] = []  # personajul după ghidul Magnific „Character Pipeline”: fotografie cu blitz + character sheet
+    chei: list[str] = []
+    sunete: list[Sunet] = []  # ambianța sub muzică (ploaie, tren, uși)  # personajul după ghidul Magnific „Character Pipeline”: fotografie cu blitz + character sheet
 
 
 class IdeeSalvata(BaseModel):

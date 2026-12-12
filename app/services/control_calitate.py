@@ -12,7 +12,7 @@ import subprocess
 from pathlib import Path
 
 from app.config import setari
-from app.models.control import AlegeriVariante, RaportControl
+from app.models.control import AlegeriVariante, RaportControl, VerdictPlan
 from app.models.idei import IdeeSalvata
 from app.services.claude import EroareClaude, Optiuni, cere_structurat
 from app.services.clip import miscari_surse, momente_in_plan
@@ -220,3 +220,36 @@ def alege_personaj(salvata: IdeeSalvata, variante: list[Path], folder: Path) -> 
         return 1
     log.info("Personaj: varianta %d (%s)", alegere.varianta, alegere.motiv)
     return alegere.varianta
+
+
+def controleaza_cadru(
+    salvata: IdeeSalvata, plan: int, video: Path, start: Path | None, final: Path | None, prompt: str, folder: Path
+) -> VerdictPlan:
+    """Controlul unui singur cadru al unui film legat, imediat după generare (înainte de cadrul următor,
+    care pornește din ultimul lui frame): 3 cadre din video, plus imaginea de start și cea de final cerute."""
+    from app.services.miscare_video import (
+        durata_video,  # import local: evită un ciclu la încărcare
+    )
+
+    dir_control = folder / DIR_CONTROL
+    dir_control.mkdir(parents=True, exist_ok=True)
+    imagini: list[tuple[str, Path]] = []
+    for eticheta, cale in (("start (cerut)", start), ("final (cerut)", final)):
+        if cale and cale.is_file():
+            copie = dir_control / f"plan_{plan:02d}_{eticheta.split()[0]}{cale.suffix}"
+            copie.write_bytes(cale.read_bytes())
+            imagini.append((eticheta, copie))
+    for k, moment in enumerate(momente_control(0.0, durata_video(video)), start=1):
+        imagini.append((f"{k} (video, {moment:.1f} s)", extrage_cadru(video, moment, dir_control / f"plan_{plan:02d}_{k}.jpg")))
+    salvata_plan = salvata.model_copy(
+        update={"idee": salvata.idee.model_copy(update={"cadre": [c for c in salvata.idee.cadre if c.plan == plan]})}
+    )
+    prompturi = [prompt if n == plan else "" for n in range(1, len(salvata.idee.planuri) + 1)]
+    mesaj = cerere_control(salvata_plan, prompturi, {plan: imagini})
+    mesaj += ("\nE un film legat: cadrul pornește exact din ultimul frame al cadrului anterior și trebuie să se termine "
+              "pe imaginea „final (cerut)”. Verifică și dacă ploaia, valiza și hainele sunt cum spune descrierea.")
+    raport = cere_structurat(SISTEM_CONTROL, mesaj, RaportControl, optiuni_control(dir_control))
+    verdict = next((v for v in raport.planuri if v.plan == plan), None) or raport.planuri[0]
+    (dir_control / f"raport_plan_{plan:02d}.json").write_text(verdict.model_dump_json(indent=2), encoding="utf-8")
+    log.info("Control cadrul %d: %s", plan, "REGENERARE" if verdict.regenerare else "ok")
+    return verdict
