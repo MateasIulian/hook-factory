@@ -6,6 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import librosa
+import numpy as np
 from faster_whisper import WhisperModel
 
 from app.config import setari
@@ -15,6 +16,7 @@ log = logging.getLogger(__name__)
 
 RATA_WHISPER = 16000  # Whisper lucrează pe mono la 16 kHz
 PAUZA_VERS = 0.8  # secunde de pauză între cuvinte care despart două versuri
+PRAG_LINISTE = 0.15  # sub atât din nivelul mediu al piesei, porțiunea e considerată liniște
 
 
 class EroareTranscriere(Exception):
@@ -49,7 +51,7 @@ def transcrie(cale: Path) -> list[Vers]:
     inceput = time.time()
     # Decodăm noi audio-ul (librosa): decodorul PyAV din faster-whisper nu merge cu versiunea instalată.
     semnal, _ = librosa.load(cale, sr=RATA_WHISPER, mono=True)
-    variante = {nume: _transcrie_mod(semnal, optiuni) for nume, optiuni in MODURI.items()}
+    variante = {nume: fara_liniste(_transcrie_mod(semnal, optiuni), semnal) for nume, optiuni in MODURI.items()}
     ales = max(variante, key=lambda nume: cuvinte_distincte([v.text for v in variante[nume]]))
     versuri = variante[ales]
     if not versuri:
@@ -96,6 +98,21 @@ def versuri_din_cuvinte(cuvinte: list) -> list[Vers]:
         if text:
             versuri.append(Vers(de_la=round(grup[0].start, 2), pana_la=round(grup[-1].end, 2), text=text))
     return versuri
+
+
+def fara_liniste(versuri: list[Vers], semnal) -> list[Vers]:
+    """Scoate versurile „auzite” în liniște: pe porțiuni aproape mute, Whisper inventează text
+    (ex. „Să vă mulțumim pentru vizionare”, la finalul unui videoclip)."""
+    referinta = float(np.sqrt(np.mean(semnal**2))) or 1.0
+    pastrate = []
+    for v in versuri:
+        bucata = semnal[int(v.de_la * RATA_WHISPER) : int(v.pana_la * RATA_WHISPER)]
+        nivel = float(np.sqrt(np.mean(bucata**2))) if bucata.size else 0.0
+        if nivel >= PRAG_LINISTE * referinta:
+            pastrate.append(v)
+        else:
+            log.info("Vers eliminat (liniște, %.0f%% din nivelul piesei): %s", 100 * nivel / referinta, v.text)
+    return pastrate
 
 
 def cuvinte_distincte(randuri: list[str]) -> int:

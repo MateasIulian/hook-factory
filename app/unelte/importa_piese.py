@@ -6,6 +6,7 @@
 - La o rulare nouă, versurile din `<nume>.txt` (eventual corectate) înlocuiesc versurile piesei înregistrate.
 - Opțional, `<nume>.fragment.txt` conține secunda de start a fragmentului ales de om; `/idei` îl folosește
   atunci în locul alegerii automate. Fără fișier, alegerea rămâne automată.
+- Opțional, `<nume>.titlu.txt` conține titlul piesei (apare la finalul teaserului); fără el, titlul e numele fișierului.
 
     python -m app.unelte.importa_piese [--sari bambolina] [--doar-transcriere] [--retranscrie]
 """
@@ -53,14 +54,20 @@ def inregistreaza(mp3: Path, versuri: str, timpi: list[Vers], index: dict[str, s
     """Piesa înregistrată pentru `mp3`: nouă, sau existentă cu versurile (și timpii) actualizați."""
     piesa_id = index.get(mp3.stem)
     if not (piesa_id and stocare.dir_piesa(piesa_id).is_dir()):
-        piesa_id, _ = adauga_piesa(mp3.read_bytes(), versuri, titlu=mp3.stem)
+        piesa_id, _ = adauga_piesa(mp3.read_bytes(), versuri, titlu=titlu(mp3))
         index[mp3.stem] = piesa_id
         (setari().dir_piese / INDEX).write_text(json.dumps(index, indent=2, ensure_ascii=False), encoding="utf-8")
     stocare.salveaza_versuri(piesa_id, versuri)
     if timpi:
         stocare.salveaza_versuri_timp(piesa_id, timpi)
     stocare.salveaza_start_ales(piesa_id, start_ales(mp3))
+    stocare.salveaza_titlu(piesa_id, titlu(mp3))
     return piesa_id
+
+
+def titlu(mp3: Path) -> str:
+    fisier = mp3.with_suffix(".titlu.txt")
+    return (fisier.read_text("utf-8").strip() if fisier.is_file() else "") or mp3.stem
 
 
 def start_ales(mp3: Path) -> float | None:

@@ -104,3 +104,12 @@ def test_versuri_din_cuvinte_rup_la_pauze() -> None:
     versuri = transcriere.versuri_din_cuvinte(cuvinte)
 
     assert [(v.de_la, v.pana_la, v.text) for v in versuri] == [(10.0, 11.6, "Și hop, hop"), (14.0, 15.2, "Viața merge")]
+
+
+def test_versurile_din_liniste_se_elimina() -> None:
+    import numpy as np
+
+    semnal = np.concatenate([np.sin(np.arange(16000 * 4) * 0.05), np.zeros(16000 * 4)]).astype(np.float32)
+    versuri = [Vers(de_la=0.5, pana_la=3.0, text="vers cântat"), Vers(de_la=5.0, pana_la=7.5, text="Să vă mulțumim")]
+
+    assert [v.text for v in transcriere.fara_liniste(versuri, semnal)] == ["vers cântat"]
