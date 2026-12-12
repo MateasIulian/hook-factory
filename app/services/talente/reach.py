@@ -9,12 +9,15 @@ from app.models.talente import Ordonare, Platforma, Reach, Recomandare, Talent
 from app.services.talente import config as c
 
 
-def cost_estimat(nivel: str, nr_livrabile: int) -> int | None:
-    """None la mega (fără plajă de preț, „Premium, la cerere”)."""
+def mijloc_plaja(nivel: str) -> float | None:
+    """Mijlocul plajei de preț pe livrabil; None la mega (fără plajă, „Premium, la cerere”)."""
     plaja = c.PLAJE_PRET[nivel]
-    if plaja is None:
-        return None
-    return round((plaja[0] + plaja[1]) / 2 * nr_livrabile)
+    return None if plaja is None else (plaja[0] + plaja[1]) / 2
+
+
+def cost_estimat(nivel: str, nr_livrabile: int) -> int | None:
+    mijloc = mijloc_plaja(nivel)
+    return None if mijloc is None else round(mijloc * nr_livrabile)
 
 
 def cpm(cost: int | None, vizualizari: int | None) -> int | None:

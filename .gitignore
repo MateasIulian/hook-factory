@@ -7,6 +7,11 @@ piese/*
 output/*
 !output/.gitkeep
 
+# Cererile panoului agenției (date de lucru; demo-ul fictiv e în data/cereri_demo.json)
+data/cereri.json
+data/cereri.json.lock
+data/*.tmp
+
 # Python
 __pycache__/
 *.py[cod]

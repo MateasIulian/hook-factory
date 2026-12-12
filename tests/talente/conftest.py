@@ -3,12 +3,13 @@
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from app.services.claude import EroareClaude
-from app.services.talente import profil_brand
+from app.services.talente import profil_brand, stocare_cereri
 
 PROFIL_VALID: dict[str, Any] = {
     "valori": ["autenticitate", "creativitate", "distractie"],
@@ -72,3 +73,19 @@ def claude_explicatii(monkeypatch: pytest.MonkeyPatch) -> ClaudeFals:
     fals = ClaudeFals()
     monkeypatch.setattr(explicatii, "cere_structurat", fals)
     return fals
+
+
+@pytest.fixture(autouse=True)
+def cereri_temporare(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Niciun test nu scrie în data/cereri.json."""
+    cale = tmp_path / "cereri.json"
+    monkeypatch.setattr(stocare_cereri, "CALE_CERERI", cale)
+    return cale
+
+
+@pytest.fixture
+def claude_ok(claude_profil: ClaudeFals, claude_explicatii: ClaudeFals) -> tuple[ClaudeFals, ClaudeFals]:
+    """Claude fals care răspunde corect o dată la profil și o dată la explicații."""
+    claude_profil.raspunsuri = [PROFIL_VALID]
+    claude_explicatii.raspunsuri = [explicatii_pentru_toti]
+    return claude_profil, claude_explicatii

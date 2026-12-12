@@ -1,0 +1,244 @@
+[
+ {
+  "id": "c_demo0001",
+  "creat_la": "2026-12-12T09:15:00Z",
+  "brand": {
+   "nume": "VoltUp",
+   "site": null,
+   "produs": "băutură energizantă pentru tineri",
+   "buget_eur": 3000.0,
+   "public_tinta": {
+    "varsta_min": 18,
+    "varsta_max": 25,
+    "descriere": null
+   },
+   "platforme_dorite": [
+    "tiktok",
+    "instagram"
+   ],
+   "valori_confirmate": null,
+   "poza_url": null,
+   "contact_email": "parteneriate@voltup.example"
+  },
+  "talent_id": "killa-fonic",
+  "talent_nume": "Killa Fonic",
+  "recomandare": {
+   "scor": 54,
+   "concept_campanie": {
+    "idee": "Clip scurt cu estetica noir a talentului, în care VoltUp apare în decorul urban al unui cadru din proiectul lui. Fragmentul muzical e folosit ca sunet pentru un trend.",
+    "format": "Reel de 20–30 s, clip conceptual cu estetică noir",
+    "platforma": "instagram",
+    "livrabile": [
+     "1 Reel",
+     "1 clip TikTok",
+     "3 Stories"
+    ]
+   },
+   "reach": {
+    "platforma": "tiktok",
+    "vizualizari_mediane": 214000,
+    "nr_livrabile": 3,
+    "vizualizari_estimate": 642000,
+    "cost_estimat_eur": 5700,
+    "cpm_estimat_eur": 9,
+    "estimat": true,
+    "nota": null
+   },
+   "plaja_pret": {
+    "min": 800,
+    "max": 3000,
+    "moneda": "EUR",
+    "premium_la_cerere": false,
+    "afisare": "800–3.000 EUR",
+    "eticheta": "Estimare orientativă de piață pe nivel, nu tarif GTU."
+   },
+   "riscuri": [
+    {
+     "tip": "atentie_brand",
+     "mesaj": "Versuri urbane: verificați potrivirea cu brandurile de familie sau pentru copii.",
+     "brand_existent": null,
+     "categorie": null
+    },
+    {
+     "tip": "date_vechi",
+     "mesaj": "Cifrele platformei principale (youtube) vin din pagina GTU și pot fi vechi.",
+     "brand_existent": null,
+     "categorie": null
+    }
+   ],
+   "rezumat_profil": "VoltUp este o băutură energizantă dedicată tinerilor, cu o comunicare energică și jucăușă. Publicul țintă are 18–25 de ani și este activ pe TikTok și Instagram, interesat de muzică, petreceri, trenduri și stil de viață activ."
+  },
+  "status": "noua",
+  "pret_final_eur": null,
+  "talent_alternativ_id": null,
+  "talent_alternativ_nume": null,
+  "nota_agentie": null,
+  "istoric": [
+   {
+    "status": "noua",
+    "ora": "2026-12-12T09:15:00Z"
+   }
+  ]
+ },
+ {
+  "id": "c_demo0002",
+  "creat_la": "2026-12-12T10:40:00Z",
+  "brand": {
+   "nume": "Casa Mica",
+   "site": null,
+   "produs": "produse și accesorii pentru familii cu copii mici",
+   "buget_eur": 5000.0,
+   "public_tinta": {
+    "varsta_min": 25,
+    "varsta_max": 40,
+    "descriere": null
+   },
+   "platforme_dorite": [
+    "facebook",
+    "instagram"
+   ],
+   "valori_confirmate": null,
+   "poza_url": null,
+   "contact_email": "marketing@casamica.example"
+  },
+  "talent_id": "alina-sorescu",
+  "talent_nume": "Alina Sorescu",
+  "recomandare": {
+   "scor": 71,
+   "concept_campanie": {
+    "idee": "Alina integrează produsele Casa Mica într-un conținut de educație muzicală, într-un colț de activități creative pentru acasă, prezentat relaxat și inspirațional. Nu apar copii în cadru, accentul fiind pe produs și pe sfaturile ei.",
+    "format": "Videoclip scurt de 45 s, în stil povestit, cu prezentarea produselor",
+    "platforma": "facebook",
+    "livrabile": [
+     "1 videoclip Facebook",
+     "1 postare foto cu text",
+     "3 Stories"
+    ]
+   },
+   "reach": {
+    "platforma": "tiktok",
+    "vizualizari_mediane": 5400,
+    "nr_livrabile": 3,
+    "vizualizari_estimate": 16200,
+    "cost_estimat_eur": 16500,
+    "cpm_estimat_eur": 1019,
+    "estimat": true,
+    "nota": "estimare pe TikTok"
+   },
+   "plaja_pret": {
+    "min": 3000,
+    "max": 8000,
+    "moneda": "EUR",
+    "premium_la_cerere": false,
+    "afisare": "3.000–8.000 EUR",
+    "eticheta": "Estimare orientativă de piață pe nivel, nu tarif GTU."
+   },
+   "riscuri": [
+    {
+     "tip": "atentie_brand",
+     "mesaj": "Conținut de familie: brand-safety strict; copiii nu apar în campanie.",
+     "brand_existent": null,
+     "categorie": null
+    },
+    {
+     "tip": "date_vechi",
+     "mesaj": "Cifrele platformei principale (facebook) vin din pagina GTU și pot fi vechi.",
+     "brand_existent": null,
+     "categorie": null
+    }
+   ],
+   "rezumat_profil": "Casa Mica oferă produse și accesorii pentru familii cu copii mici. Se adresează părinților de 25–40 de ani, activi pe Facebook și Instagram."
+  },
+  "status": "in_discutie",
+  "pret_final_eur": null,
+  "talent_alternativ_id": null,
+  "talent_alternativ_nume": null,
+  "nota_agentie": "Conținut de casă și de sezon, fără copii în cadru; de confirmat livrabilele.",
+  "istoric": [
+   {
+    "status": "noua",
+    "ora": "2026-12-12T10:40:00Z"
+   },
+   {
+    "status": "in_discutie",
+    "ora": "2026-12-12T11:20:00Z"
+   }
+  ]
+ },
+ {
+  "id": "c_demo0003",
+  "creat_la": "2026-12-12T11:05:00Z",
+  "brand": {
+   "nume": "Cont Zero",
+   "site": null,
+   "produs": "aplicație de bugetare și cont bancar pentru studenți",
+   "buget_eur": 1500.0,
+   "public_tinta": {
+    "varsta_min": 18,
+    "varsta_max": 26,
+    "descriere": null
+   },
+   "platforme_dorite": [
+    "tiktok",
+    "instagram"
+   ],
+   "valori_confirmate": null,
+   "poza_url": null,
+   "contact_email": null
+  },
+  "talent_id": "profa-de-social-media",
+  "talent_nume": "Profa de Social Media",
+  "recomandare": {
+   "scor": 72,
+   "concept_campanie": {
+    "idee": "Într-un tutorial scurt despre creșterea organică pe social media, creatoarea explică cum își urmărește studentul „bugetul de creator” folosind aplicația Cont Zero, ca pe un exercițiu practic de organizare.",
+    "format": "Reel educativ de 45 s, tutorial în 3 pași",
+    "platforma": "instagram",
+    "livrabile": [
+     "1 Reel",
+     "3 Stories",
+     "1 clip TikTok adaptat"
+    ]
+   },
+   "reach": {
+    "platforma": "tiktok",
+    "vizualizari_mediane": 1000,
+    "nr_livrabile": 3,
+    "vizualizari_estimate": 3000,
+    "cost_estimat_eur": 1425,
+    "cpm_estimat_eur": 475,
+    "estimat": true,
+    "nota": null
+   },
+   "plaja_pret": {
+    "min": 150,
+    "max": 800,
+    "moneda": "EUR",
+    "premium_la_cerere": false,
+    "afisare": "150–800 EUR",
+    "eticheta": "Estimare orientativă de piață pe nivel, nu tarif GTU."
+   },
+   "riscuri": [],
+   "rezumat_profil": "Cont Zero este o aplicație de bugetare și un cont bancar dedicate studenților, care îi ajută să-și gestioneze banii simplu și accesibil. Publicul țintă are 18–26 de ani și este activ pe TikTok și Instagram, unde preferă conținut scurt, autentic și util."
+  },
+  "status": "aprobata",
+  "pret_final_eur": 600.0,
+  "talent_alternativ_id": null,
+  "talent_alternativ_nume": null,
+  "nota_agentie": "Aprobat: 1 TikTok, 1 Reel, 3 Stories.",
+  "istoric": [
+   {
+    "status": "noua",
+    "ora": "2026-12-12T11:05:00Z"
+   },
+   {
+    "status": "in_discutie",
+    "ora": "2026-12-12T11:30:00Z"
+   },
+   {
+    "status": "aprobata",
+    "ora": "2026-12-12T12:10:00Z"
+   }
+  ]
+ }
+]

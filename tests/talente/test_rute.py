@@ -23,13 +23,6 @@ CHEI_RECOMANDARE = {
 }
 
 
-@pytest.fixture
-def claude_ok(claude_profil: ClaudeFals, claude_explicatii: ClaudeFals) -> tuple[ClaudeFals, ClaudeFals]:
-    claude_profil.raspunsuri = [PROFIL_VALID]
-    claude_explicatii.raspunsuri = [explicatii_pentru_toti]
-    return claude_profil, claude_explicatii
-
-
 def test_get_talente(client: TestClient) -> None:
     raspuns = client.get("/talente")
     assert raspuns.status_code == 200
@@ -208,3 +201,12 @@ def test_profil_brand_fallback_si_validare(client: TestClient, claude_profil: Cl
     claude_profil.raspunsuri = [EroareClaude("a"), EroareClaude("b")]
     assert client.post("/profil-brand", json=VOLTUP).json()["generat_de"] == "fallback"
     assert client.post("/profil-brand", json=VOLTUP | {"limita": 3}).status_code == 422  # doar BrandInput
+
+
+def test_get_vocabular(client: TestClient) -> None:
+    raspuns = client.get("/vocabular")
+    assert raspuns.status_code == 200
+    corp = raspuns.json()
+    assert set(corp) == {"valori", "tonuri", "categorii_brand"}
+    assert (len(corp["valori"]), len(corp["tonuri"]), len(corp["categorii_brand"])) == (18, 7, 23)
+    assert "bauturi_energizante" in corp["categorii_brand"]

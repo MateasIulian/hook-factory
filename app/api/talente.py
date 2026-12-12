@@ -1,4 +1,4 @@
-"""Rutele GET /talente, POST /potrivire-talente și POST /profil-brand (CONTRACT.md, secțiunea 5)."""
+"""Rutele GET /talente, GET /vocabular, POST /potrivire-talente și POST /profil-brand (CONTRACT.md, secțiunea 5)."""
 
 from fastapi import APIRouter
 
@@ -8,7 +8,9 @@ from app.models.talente import (
     PotrivireCerere,
     ProfilBrand,
     RaspunsPotrivire,
+    VocabularPublic,
 )
+from app.services.talente import vocabular
 from app.services.talente.catalog import catalog_public
 from app.services.talente.potrivire import potriveste
 from app.services.talente.profil_brand import profileaza
@@ -19,6 +21,13 @@ router = APIRouter(tags=["potrivire talente"])
 @router.get("/talente", response_model=CatalogPublic)
 def talente() -> CatalogPublic:
     return catalog_public()
+
+
+@router.get("/vocabular", response_model=VocabularPublic)
+def vocabular_permis() -> VocabularPublic:
+    return VocabularPublic(
+        valori=vocabular.valori(), tonuri=vocabular.tonuri(), categorii_brand=vocabular.categorii_brand()
+    )
 
 
 @router.post("/potrivire-talente", response_model=RaspunsPotrivire)

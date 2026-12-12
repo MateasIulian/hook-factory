@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api import clipuri, idei, piesa, talente
+from app.api import cereri, clipuri, idei, piesa, talente
 from app.config import setari
 
 logging.basicConfig(
@@ -32,6 +32,7 @@ def creeaza_aplicatia() -> FastAPI:
     aplicatie.include_router(idei.router)
     aplicatie.include_router(clipuri.router)
     aplicatie.include_router(talente.router)
+    aplicatie.include_router(cereri.router)
 
     @aplicatie.get("/")
     def stare() -> dict[str, str]:

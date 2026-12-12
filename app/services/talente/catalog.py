@@ -30,6 +30,10 @@ def catalog() -> Catalog:
     return incarcat
 
 
+def talent(talent_id: str) -> Talent | None:
+    return next((t for t in catalog().talente if t.id == talent_id), None)
+
+
 def sursa_platformei_principale(talent: Talent) -> str | None:
     urmaritori = talent.urmaritori.get(talent.platforma_principala.platforma)
     return urmaritori.sursa if urmaritori else None

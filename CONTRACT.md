@@ -20,7 +20,10 @@ Până e gata serverul, interfața folosește exemplele de mai jos ca date false
 | 12.12 (v5.2) | `POST /profil-brand` | **Rută nouă:** doar profilul brandului, pentru ecranul în care brandul își confirmă valorile. Vezi 5.4. | Nimic obligatoriu. |
 | 12.12 (v5.2) | `POST /potrivire-talente`, `excluse` | **Fără câmpuri schimbate**, doar regulile de excludere: tema evitată se caută doar în subiectul atenționărilor (textul dinaintea „:”), iar `bauturi_energizante` devine categorie restricționată (Legea 42/2024). | Nimic. |
 
-**v5.1 și v5.2 sunt doar adăugiri:** rutele 1–4 și câmpurile lor nu s-au schimbat; nici câmpurile din v5.1.
+| 12.12 (v5.3) | `GET /vocabular` | **Rută nouă:** valorile, tonurile și categoriile de brand permise (ex. pentru ecranul de confirmare a valorilor). Vezi 5.5. | Nimic obligatoriu. |
+| 12.12 (v5.3) | `/cereri` (5 rute) | **Rute noi:** panoul agenției GTU: brandul trimite o cerere pentru un talent, agenția o discută, o aprobă cu preț sau o respinge; statistici. Cod nou: `409` pentru o schimbare de status nepermisă. Vezi secțiunea 6. | Nimic obligatoriu; ecranul nou al agenției. |
+
+**v5.1, v5.2 și v5.3 sunt doar adăugiri:** rutele 1–4 și câmpurile lor nu s-au schimbat; nici câmpurile din v5.1 și v5.2.
 
 Exemplu pentru cele două câmpuri noi de la `/idei`:
 ```json
@@ -472,9 +475,138 @@ Pentru ecranul în care brandul își confirmă valorile, înainte de potrivire.
 - Flux recomandat: `/profil-brand` → brandul confirmă sau schimbă valorile (cel mult 3, din vocabular) → `/potrivire-talente` cu `valori_confirmate`.
 - Durează ~5 s. Dacă AI-ul nu răspunde: tot `200`, cu `generat_de: "fallback"`.
 
+### 5.5 `GET /vocabular`: valorile, tonurile și categoriile permise (v5.3)
+**Răspuns `200`:**
+```json
+{
+  "valori": ["autenticitate", "umor", "familie", "aventura_calatorie", "…"],
+  "tonuri": ["amuzant", "inspirational", "educativ", "premium", "relaxat", "energic", "emotional"],
+  "categorii_brand": ["alimente_bauturi", "bauturi_energizante", "alcool", "…", "altele"]
+}
+```
+- 18 valori, 7 tonuri, 23 de categorii, exact cele din catalog. `valori_confirmate` acceptă doar valori din `valori`.
+
+---
+
+## 6. Panoul agenției GTU (v5.3, doar adăugiri)
+Brandul trimite o cerere pentru un talent recomandat; agenția o vede în panou, o discută, o aprobă cu prețul final
+sau o respinge. Statisticile arată pipeline-ul și cât de bine se potrivesc estimările de preț cu tarifele reale.
+
+GDPR: în afară de datele brandului și ale talentului se salvează doar `contact_email`, opțional. Emailul nu apare în loguri.
+Datele demo sunt fictive (branduri inventate, emailuri pe domenii `.example`); serverul le pune la loc cu
+`python -m app.unelte.reseteaza_cereri`.
+
+### Cererea (obiectul întors de toate rutele)
+```json
+{
+  "id": "c_demo0003",
+  "creat_la": "2026-12-12T11:05:00Z",
+  "brand": {
+    "nume": "Cont Zero", "site": null, "produs": "aplicație de bugetare și cont bancar pentru studenți",
+    "buget_eur": 1500.0, "public_tinta": { "varsta_min": 18, "varsta_max": 26, "descriere": null },
+    "platforme_dorite": ["tiktok", "instagram"], "valori_confirmate": null, "poza_url": null,
+    "contact_email": null
+  },
+  "talent_id": "profa-de-social-media",
+  "talent_nume": "Profa de Social Media",
+  "recomandare": {
+    "scor": 72,
+    "concept_campanie": { "idee": "…", "format": "Reel educativ de 45 s, tutorial în 3 pași", "platforma": "instagram", "livrabile": ["1 Reel", "3 Stories", "1 clip TikTok adaptat"] },
+    "reach": { "platforma": "tiktok", "vizualizari_mediane": 1000, "nr_livrabile": 3, "vizualizari_estimate": 3000, "cost_estimat_eur": 1425, "cpm_estimat_eur": 475, "estimat": true, "nota": null },
+    "plaja_pret": { "min": 150, "max": 800, "moneda": "EUR", "premium_la_cerere": false, "afisare": "150–800 EUR", "eticheta": "Estimare orientativă de piață pe nivel, nu tarif GTU." },
+    "riscuri": [],
+    "rezumat_profil": "Cont Zero este o aplicație de bugetare și un cont bancar dedicate studenților…"
+  },
+  "status": "aprobata",
+  "pret_final_eur": 600.0,
+  "talent_alternativ_id": null,
+  "talent_alternativ_nume": null,
+  "nota_agentie": "Aprobat: 1 TikTok, 1 Reel, 3 Stories.",
+  "istoric": [
+    { "status": "noua", "ora": "2026-12-12T11:05:00Z" },
+    { "status": "in_discutie", "ora": "2026-12-12T11:30:00Z" },
+    { "status": "aprobata", "ora": "2026-12-12T12:10:00Z" }
+  ]
+}
+```
+- `status`: `noua | in_discutie | aprobata | respinsa`. Orele sunt ISO 8601, în UTC.
+- `recomandare`: copia recomandării din momentul trimiterii (nu se recalculează), plus `rezumat_profil`; `null` dacă brandul n-a trimis recomandarea.
+- `pret_final_eur`: prețul final **pe livrabil**, în EUR (aceeași unitate ca `plaja_pret`), completat de agenție.
+- `talent_alternativ_id` / `talent_alternativ_nume`: talentul propus de agenție în locul celui cerut.
+
+### 6.1 `POST /cereri`: brandul trimite o cerere
+**Cerere:**
+```json
+{
+  "brand": { "nume": "VoltUp", "produs": "băutură energizantă pentru tineri", "buget_eur": 3000,
+             "public_tinta": { "varsta_min": 18, "varsta_max": 25 }, "platforme_dorite": ["tiktok", "instagram"],
+             "contact_email": "parteneriate@voltup.example" },
+  "talent_id": "killa-fonic",
+  "recomandare": { "…": "recomandarea întreagă, exact cum a venit în /potrivire-talente → recomandari[]" },
+  "rezumat_profil": "…profil_brand.rezumat de la /potrivire-talente"
+}
+```
+- `brand`: aceleași câmpuri ca la `/potrivire-talente` (fără `limita`, `nr_livrabile`, `ordonare`), plus `contact_email` opțional.
+- `recomandare` și `rezumat_profil` sunt opționale; dacă vine `recomandare`, trebuie să fie pentru același `talent_id`.
+- **Răspuns `201`:** cererea creată, cu `status: "noua"` și o intrare în `istoric`.
+- `422`: talent inexistent în catalog, recomandare pentru alt talent, email invalid, câmp necunoscut.
+
+### 6.2 `GET /cereri?status=`: lista
+- **Răspuns `200`:** `{ "cereri": [ …cereri… ] }`, cea mai nouă prima.
+- `status` e opțional (`noua | in_discutie | aprobata | respinsa`); altă valoare dă `422`.
+
+### 6.3 `GET /cereri/{id}`: detaliul
+- **Răspuns `200`:** cererea. `404` dacă nu există.
+
+### 6.4 `PATCH /cereri/{id}`: agenția schimbă statusul
+**Cerere** (toate câmpurile opționale; cele lipsă rămân neschimbate):
+```json
+{ "status": "aprobata", "pret_final_eur": 600, "talent_alternativ_id": null, "nota_agentie": "Aprobat: 1 TikTok, 1 Reel, 3 Stories." }
+```
+Tranziții permise:
+
+| Din | În |
+|---|---|
+| `noua` | `in_discutie`, `aprobata`, `respinsa` |
+| `in_discutie` | `aprobata`, `respinsa` |
+| `aprobata`, `respinsa` | nimic: cererea nu se mai schimbă deloc (nici nota) |
+
+- Fiecare schimbare de status adaugă `{ "status", "ora" }` în `istoric`. Fără `status`, se schimbă doar celelalte câmpuri.
+- `aprobata` cere `pret_final_eur` (în același PATCH sau dat înainte).
+- **Răspuns `200`:** cererea actualizată.
+- `404`: cererea nu există. **`409`:** tranziție nepermisă sau cerere deja aprobată/respinsă (nu se scrie nimic).
+  `422`: aprobare fără preț, talent alternativ inexistent sau identic cu cel cerut.
+
+### 6.5 `GET /cereri/statistici`
+**Răspuns `200`** (pe datele demo):
+```json
+{
+  "cereri_noi": 1,
+  "valoare_pipeline_eur": 8000.0,
+  "cereri_pipeline_fara_buget": 0,
+  "top_talente_cerute": [
+    { "talent_id": "alina-sorescu", "nume": "Alina Sorescu", "cereri": 1 },
+    { "talent_id": "killa-fonic", "nume": "Killa Fonic", "cereri": 1 },
+    { "talent_id": "profa-de-social-media", "nume": "Profa de Social Media", "cereri": 1 }
+  ],
+  "pret_real_vs_estimat": [
+    { "nivel": "micro", "cereri_aprobate": 1, "media_pret_aprobat_eur": 600.0, "mijloc_plaja_estimata_eur": 475.0, "raport_real_estimat": 1.26 },
+    { "nivel": "mid", "cereri_aprobate": 0, "media_pret_aprobat_eur": null, "mijloc_plaja_estimata_eur": 1900.0, "raport_real_estimat": null },
+    { "nivel": "macro", "cereri_aprobate": 0, "media_pret_aprobat_eur": null, "mijloc_plaja_estimata_eur": 5500.0, "raport_real_estimat": null },
+    { "nivel": "mega", "cereri_aprobate": 0, "media_pret_aprobat_eur": null, "mijloc_plaja_estimata_eur": null, "raport_real_estimat": null }
+  ]
+}
+```
+- `valoare_pipeline_eur`: suma bugetelor cererilor `noua` și `in_discutie`; cele fără buget nu se adună, se numără în `cereri_pipeline_fara_buget`.
+- `top_talente_cerute`: primele 3 talente după numărul de cereri (talentul cerut de brand).
+- `pret_real_vs_estimat`: pe fiecare nivel, media `pret_final_eur` a cererilor aprobate față de mijlocul plajei estimate.
+  Nivelul e al talentului care face campania (alternativa, dacă există). `raport_real_estimat` > 1 înseamnă tarife reale
+  peste estimare. La `mega` nu există plajă, deci mijlocul și raportul sunt `null`.
+
 ---
 
 ## Istoric
+- **v5.3:** rute noi `GET /vocabular` și panoul agenției (`POST /cereri`, `GET /cereri`, `GET /cereri/{id}`, `PATCH /cereri/{id}`, `GET /cereri/statistici`), cu codul `409`. Doar adăugiri: nimic existent nu s-a schimbat.
 - **v5.2:** `/potrivire-talente` primește `nr_livrabile` și `ordonare` și întoarce `recomandari[].reach` (opționale); rută nouă `POST /profil-brand`; excluderea citește doar subiectul atenționărilor, iar băuturile energizante sunt categorie restricționată. Doar adăugiri: nimic existent nu s-a schimbat.
 - **v5.1:** rute noi `GET /talente` și `POST /potrivire-talente` (potrivirea brand ↔ talente GTU). Doar adăugiri: nimic existent nu s-a schimbat.
 - **v5:** ideile au `planuri` (max. 6 pe 20 s, câte un video de ~5 s) și `cadre` (tăieturi pe beat, cu `plan`); `descriere` și `miscare` trec pe plan; storyboard-ul are o imagine pe plan.

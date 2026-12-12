@@ -374,3 +374,11 @@ class TalentPublic(SchemaStricta):
 
 class CatalogPublic(SchemaStricta):
     talente: list[TalentPublic]
+
+
+class VocabularPublic(SchemaStricta):
+    """Valorile, tonurile și categoriile de brand permise (GET /vocabular), ex. pentru confirmarea valorilor."""
+
+    valori: list[str]
+    tonuri: list[str]
+    categorii_brand: list[str]
