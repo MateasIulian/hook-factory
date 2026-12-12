@@ -24,6 +24,7 @@ Componenta = Literal["valori", "public", "nisa", "buget", "platforme"]
 TipRisc = Literal["conflict_categorie", "atentie_brand", "date_vechi", "public_necunoscut"]
 GeneratDe = Literal["claude", "fallback"]
 Ordonare = Literal["potrivire", "rentabilitate"]  # rentabilitate = CPM crescător, null la final
+CalitatePotrivire = Literal["buna", "partiala", "slaba"]  # v5.9, pe scorul final: ≥60, 45–59, ≤44
 
 
 def _vocabular() -> ModuleType:
@@ -343,6 +344,8 @@ class Recomandare(SchemaStricta):
     in_buget: bool | None  # None = brandul nu a dat buget
     riscuri: list[Risc]
     reach: Reach | None = None  # v5.2
+    calitate_potrivire: CalitatePotrivire  # v5.9
+    motiv_calitate: str  # v5.9: de ce are eticheta (ex. nișă îndepărtată, scor plafonat)
 
 
 class Exclus(SchemaStricta):
@@ -357,6 +360,7 @@ class RaspunsPotrivire(SchemaStricta):
     excluse: list[Exclus]
     generat_de: GeneratDe  # „fallback” dacă profilul sau explicațiile nu au venit de la Claude
     durata_ms: int
+    nota_catalog: str | None = None  # v5.9: textul cinstit când nicio recomandare nu e „buna”
 
 
 # --- Catalogul pentru interfață (GET /talente) ---

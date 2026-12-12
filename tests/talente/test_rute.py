@@ -20,6 +20,7 @@ VOLTUP: dict[str, Any] = {
 CHEI_RECOMANDARE = {
     "talent_id", "nume", "nivel", "scor", "scor_detaliat", "componente_neutre", "valori_comune", "public",
     "motiv", "concept_campanie", "plaja_pret", "in_buget", "riscuri", "reach",
+    "calitate_potrivire", "motiv_calitate",  # v5.9
 }
 
 
@@ -38,7 +39,7 @@ def test_forma_raspunsului(client: TestClient, claude_ok: tuple[ClaudeFals, Clau
 
     assert raspuns.status_code == 200
     corp = raspuns.json()
-    assert set(corp) == {"profil_brand", "recomandari", "excluse", "generat_de", "durata_ms"}
+    assert set(corp) == {"profil_brand", "recomandari", "excluse", "generat_de", "durata_ms", "nota_catalog"}
     assert corp["generat_de"] == "claude"
     assert corp["profil_brand"]["generat_de"] == "claude" and corp["profil_brand"]["site_citit"] is False
     assert isinstance(corp["durata_ms"], int)
@@ -239,3 +240,34 @@ def test_a_doua_potrivire_vine_toata_din_cache(client: TestClient, claude_ok: tu
     assert a_doua["recomandari"] == prima["recomandari"]  # același text, aceleași scoruri
     assert a_doua["generat_de"] == "claude"
     assert (len(claude_profil.apeluri), len(claude_explicatii.apeluri)) == (1, 1)
+
+
+# --- Calitatea potrivirii (v5.9) ---
+
+
+def test_calitatea_si_nota_cand_exista_o_potrivire_buna(client: TestClient, claude_ok: tuple[ClaudeFals, ClaudeFals]) -> None:
+    corp = client.post("/potrivire-talente", json=VOLTUP).json()
+
+    primul = corp["recomandari"][0]
+    assert primul["calitate_potrivire"] == "buna" and primul["motiv_calitate"].startswith("Potrivire bună")
+    assert corp["nota_catalog"] is None
+    for rec in corp["recomandari"]:
+        asteptat = "buna" if rec["scor"] >= 60 else "partiala" if rec["scor"] >= 45 else "slaba"
+        assert rec["calitate_potrivire"] == asteptat
+
+
+def test_fara_nisa_comuna_scorul_e_plafonat_si_nota_e_cinstita(
+    client: TestClient, claude_profil: ClaudeFals, claude_explicatii: ClaudeFals
+) -> None:
+    claude_profil.raspunsuri = [{**PROFIL_VALID, "categorii_relevante": ["TikTok", "Cooking"]}]
+    claude_explicatii.raspunsuri = [explicatii_pentru_toti]
+
+    corp = client.post("/potrivire-talente", json=VOLTUP).json()
+
+    for rec in corp["recomandari"]:
+        if rec["talent_id"] != "chef-malai":  # singurul talent cu „Cooking”
+            assert rec["scor"] <= 44 and rec["calitate_potrivire"] == "slaba"
+            assert rec["motiv_calitate"].startswith("Nișă îndepărtată: niciuna dintre temele brandului (Cooking)")
+        assert rec["motiv"] == f"Motiv pentru {rec['talent_id']}."  # alternativele își păstrează motivul
+    if all(rec["calitate_potrivire"] != "buna" for rec in corp["recomandari"]):
+        assert corp["nota_catalog"] == "Catalogul demo nu are încă un talent foarte potrivit pentru acest brand."

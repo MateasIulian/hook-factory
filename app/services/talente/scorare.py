@@ -58,7 +58,7 @@ class Evaluare:
     """Rezultatul scorării unui talent (neexclus)."""
 
     talent: Talent
-    scor: float  # 0–100, nerotunjit (pentru ordonare)
+    scor: float  # 0–100, nerotunjit (pentru ordonare): scorul final, după plafonul de nișă
     componente: dict[str, float | None]
     modificator: float
     valori_comune: list[str]
@@ -66,6 +66,14 @@ class Evaluare:
     riscuri: list[Risc]
     plaja: PlajaPret
     in_buget: bool | None
+    scor_brut: float  # înainte de plafonul de nișă
+    teme_brand: tuple[str, ...]  # categoriile brandului fără cele generice
+    teme_comune: list[str]
+    nisa_teme: float | None  # nișa doar pe teme; None = brandul nu are teme (pragul nu se aplică)
+
+    @property
+    def sub_prag_nisa(self) -> bool:
+        return sub_prag_nisa(self.nisa_teme)
 
     @property
     def componente_neutre(self) -> list[str]:
@@ -151,6 +159,26 @@ def scor_nisa(categorii_brand: tuple[str, ...], talent: Talent) -> float | None:
     if not categorii_brand:
         return None
     return len(comune(categorii_brand, [*talent.categorii_gtu, *talent.tip_continut])) / len(categorii_brand)
+
+
+def teme(categorii: tuple[str, ...]) -> tuple[str, ...]:
+    """Categoriile tematice ale brandului: fără cele generice de format sau platformă (TikTok, clipuri_scurte…)."""
+    generice = {normalizeaza(g) for g in c.CATEGORII_GENERICE}
+    return tuple(x for x in categorii if normalizeaza(x) not in generice)
+
+
+def scor_nisa_teme(teme_brand: tuple[str, ...], talent: Talent) -> float | None:
+    """Ca `scor_nisa`, dar doar pe temele brandului; None dacă brandul nu are nicio temă (pragul nu se aplică)."""
+    return scor_nisa(teme_brand, talent)
+
+
+def sub_prag_nisa(nisa_teme: float | None) -> bool:
+    return nisa_teme is not None and nisa_teme < c.PRAG_NISA_TEME
+
+
+def scor_final(scor: float, nisa_teme: float | None) -> float:
+    """Pragul de nișă: sub PRAG_NISA_TEME, scorul e plafonat, ca bugetul și valorile generale să nu ajungă singure sus."""
+    return min(scor, c.PLAFON_NISA) if sub_prag_nisa(nisa_teme) else scor
 
 
 def scor_buget(buget: float | None, nivel: str) -> float | None:
@@ -282,9 +310,12 @@ def evalueaza_talent(criterii: Criterii, talent: Talent) -> Evaluare:
         "platforme": scor_platforme(criterii.platforme, talent),
     }
     modificator = modificator_atentie(talent.tiktok_rata_vizualizare)
+    scor = scor_total(componente, modificator)
+    teme_brand = teme(criterii.categorii)
+    nisa_teme = scor_nisa_teme(teme_brand, talent)
     return Evaluare(
         talent=talent,
-        scor=scor_total(componente, modificator),
+        scor=scor_final(scor, nisa_teme),
         componente=componente,
         modificator=modificator,
         valori_comune=comune(criterii.valori, [v.valoare for v in talent.valori]),
@@ -292,18 +323,24 @@ def evalueaza_talent(criterii: Criterii, talent: Talent) -> Evaluare:
         riscuri=riscuri(criterii, talent),
         plaja=plaja_pret(talent.nivel),
         in_buget=in_buget(criterii.buget, talent.nivel),
+        scor_brut=scor,
+        teme_brand=teme_brand,
+        teme_comune=comune(teme_brand, [*talent.categorii_gtu, *talent.tip_continut]),
+        nisa_teme=nisa_teme,
     )
 
 
 def evalueaza(criterii: Criterii, talente: list[Talent]) -> tuple[list[Evaluare], list[Exclus]]:
-    """Talentele evaluate, de la scorul cel mai mare (la egalitate, după ID), și cele excluse."""
+    """Talentele evaluate, de la scorul final cel mai mare, și cele excluse.
+
+    La egalitate (ex. talentele plafonate la PLAFON_NISA) decide scorul dinainte de plafon, apoi ID-ul."""
     evaluari, excluse = [], []
     for talent in talente:
         if motiv := motiv_excludere(criterii, talent):
             excluse.append(Exclus(talent_id=talent.id, nume=talent.nume, motiv=motiv))
         else:
             evaluari.append(evalueaza_talent(criterii, talent))
-    evaluari.sort(key=lambda e: (-e.scor, e.talent.id))
+    evaluari.sort(key=lambda e: (-e.scor, -e.scor_brut, e.talent.id))
     return evaluari, excluse
 
 

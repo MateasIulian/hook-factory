@@ -41,6 +41,10 @@ CERINTE_PROFIL = """Profilul cerut:
 - `ton`: 1–3 tonuri potrivite pentru comunicarea brandului, DOAR din vocabularul de ton.
 - `interese_public`: 2–6 interese ale publicului țintă, DOAR din lista de interese permise.
 - `categorii_relevante`: 2–6 categorii sau tipuri de conținut potrivite pentru brand, DOAR din lista de categorii permise.
+  Pune întâi categoriile tematice GTU ale domeniului brandului: de exemplu „Cooking” pentru mâncare și cafenele,
+  „Sport” pentru fitness și băuturi energizante, „Beauty & Fashion” pentru cosmetice, „Travel” pentru turism și
+  mobilitate; apoi tipurile de conținut potrivite. Evită categoriile generice de platformă sau de rol (TikTok,
+  Content Creators, Vloggers, Celebrities): le are aproape orice talent, iar platformele contează separat.
 - `categorie_produs`: O SINGURĂ categorie de produs din vocabularul de categorii de brand („altele” dacă nu se potrivește niciuna).
 - `teme_evitate`: 0–5 teme sau tipuri de conținut pe care brandul trebuie să le evite, scurte (1–3 cuvinte), în română;
   de preferință cu termenii din lista de categorii permise. Listă goală dacă nu e cazul.

@@ -197,3 +197,14 @@ def test_fallback_nu_se_scrie_in_fisier(claude_profil: ClaudeFals, cache_gol: Pa
     claude_profil.raspunsuri = [EroareClaude("a"), EroareClaude("b")]
     assert profil_brand.profileaza(VOLTUP).generat_de == "fallback"
     assert not cache_gol.exists()
+
+
+def test_promptul_cere_categorii_tematice_si_evita_genericele() -> None:
+    from app.services.talente.prompturi import CERINTE_PROFIL
+
+    for exemplu in ("„Cooking” pentru mâncare și cafenele", "„Sport” pentru fitness și băuturi energizante",
+                    "„Beauty & Fashion” pentru cosmetice", "„Travel” pentru turism și"):
+        assert exemplu in CERINTE_PROFIL
+    assert "Evită categoriile generice" in CERINTE_PROFIL
+    for generica in ("TikTok", "Content Creators", "Vloggers", "Celebrities"):
+        assert generica in CERINTE_PROFIL

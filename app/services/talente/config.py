@@ -28,6 +28,18 @@ RATA_MICA = 0.03
 PENALIZARE_RATA_MICA = -3.0
 MODIFICATOR_MAXIM = 5.0
 
+# Pragul de nișă (v5.9): nișa calculată doar pe temele brandului, adică fără categoriile generice de format
+# sau platformă (le are aproape oricine; platformele contează separat, la `platforme`)
+CATEGORII_GENERICE = frozenset({"TikTok", "Content Creators", "Vloggers", "Celebrities", "clipuri_scurte", "vlog", "tv"})
+PRAG_NISA_TEME = 0.25  # sub el, scorul final e plafonat (cu 2–4 teme: nicio temă comună)
+PLAFON_NISA = 44  # scorul final maxim al unui talent sub prag: cel mult „slabă”
+
+# Calitatea potrivirii (v5.9), pe scorul final rotunjit
+PRAG_CALITATE_BUNA = 60
+PRAG_CALITATE_PARTIALA = 45
+PRAG_COMPONENTA_SLABA = 0.5  # o componentă sub el apare în motivul calității
+NOTA_CATALOG = "Catalogul demo nu are încă un talent foarte potrivit pentru acest brand."
+
 # Filtrele dure
 CATEGORII_RESTRICTIONATE = frozenset({"alcool", "pariuri", "tutun", "bauturi_energizante"})
 # Motivul de excludere, acolo unde legea e explicită (altfel, motivul general din scorare.py)

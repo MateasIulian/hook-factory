@@ -20,6 +20,7 @@ from app.services.talente.scorare import (
     scor_public,
     scor_valori,
     suprapunere_intervale,
+    teme,
 )
 
 BAZA = Criterii(
@@ -275,3 +276,67 @@ def test_bauturile_energizante_sunt_restrictionate() -> None:
     assert {e.talent_id for e in excluse} == {"iuliana-beregoi", "selly"}
     assert {e.motiv for e in excluse} == {"Public estimat cu minori; vânzarea către minori e interzisă (Legea 42/2024)"}
     assert [e.talent.id for e in evaluari] == ["killa-fonic"]  # public 18-24, fără mențiune despre minori
+
+
+# --- Pragul de nișă pe teme (v5.9) ---
+
+TROTINETE = Criterii(
+    valori=("educatie", "accesibilitate"),
+    ton=("relaxat",),
+    interese=(),
+    categorii=("TikTok", "Content Creators", "Vloggers", "lifestyle_zilnic", "travel", "clipuri_scurte"),
+    categorie_produs="altele",
+    teme_evitate=(),
+    buget=1500,
+    varsta=(18, 35),
+    platforme=("tiktok", "instagram"),
+)
+
+
+def test_temele_brandului_sunt_categoriile_fara_generice() -> None:
+    assert teme(TROTINETE.categorii) == ("lifestyle_zilnic", "travel")
+    assert teme(("tiktok", "Travel", "content creators")) == ("Travel",)  # fără majuscule și diacritice
+
+
+def test_sub_pragul_de_nisa_scorul_final_e_plafonat() -> None:
+    evaluare = evalueaza_talent(TROTINETE, talent("profa-de-social-media"))
+
+    assert evaluare.teme_comune == [] and evaluare.nisa_teme == 0 and evaluare.sub_prag_nisa
+    assert evaluare.scor_brut > c.PLAFON_NISA and evaluare.scor == c.PLAFON_NISA
+    assert evaluare.componente["nisa"] == pytest.approx(2 / 6)  # componenta `nisa` nu se schimbă
+
+
+def test_peste_prag_scorul_ramane_neschimbat() -> None:
+    evaluare = evalueaza_talent(TROTINETE, talent("corina-hendler"))
+    assert evaluare.teme_comune == ["lifestyle_zilnic", "travel"] and not evaluare.sub_prag_nisa
+    assert evaluare.scor == evaluare.scor_brut
+
+
+def test_talentul_fara_nisa_nu_trece_doar_pe_buget_si_valori() -> None:
+    profa, corina = talent("profa-de-social-media"), talent("corina-hendler")
+    assert evalueaza_talent(TROTINETE, profa).scor_brut > evalueaza_talent(TROTINETE, corina).scor_brut
+    evaluari, _ = evalueaza(TROTINETE, [profa, corina])
+    assert [e.talent.id for e in evaluari] == ["corina-hendler", "profa-de-social-media"]
+
+
+def test_o_tema_din_cinci_e_sub_prag() -> None:
+    cinci = replace(TROTINETE, categorii=("travel", "Cooking", "Sport", "Parenting & Family", "Comedians"))
+    evaluare = evalueaza_talent(cinci, talent("corina-hendler"))
+    assert evaluare.nisa_teme == pytest.approx(0.2) and evaluare.sub_prag_nisa
+    assert evaluare.scor <= c.PLAFON_NISA
+
+
+def test_fara_teme_pragul_nu_se_aplica() -> None:
+    doar_generice = replace(TROTINETE, categorii=("TikTok", "clipuri_scurte"))
+    evaluare = evalueaza_talent(doar_generice, talent("profa-de-social-media"))
+    assert evaluare.teme_brand == () and evaluare.nisa_teme is None and not evaluare.sub_prag_nisa
+    assert evaluare.scor == evaluare.scor_brut
+
+
+def test_intre_plafonate_decide_scorul_dinainte_de_plafon() -> None:
+    fara_potrivire = replace(TROTINETE, categorii=("Parenting & Family",), buget=50_000)
+    evaluari, _ = evalueaza(fara_potrivire, catalog().talente)
+    plafonate = [e for e in evaluari if e.sub_prag_nisa and e.scor == c.PLAFON_NISA]
+    assert len(plafonate) >= 2
+    chei = [(e.scor, e.scor_brut) for e in evaluari]
+    assert chei == sorted(chei, reverse=True)

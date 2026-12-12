@@ -15,6 +15,11 @@ from app.models.talente import (
     ValoareEstimata,
 )
 from app.services.talente.apel_claude import Termen
+from app.services.talente.calitate import (
+    calitate_potrivire,
+    motiv_calitate,
+    nota_catalog,
+)
 from app.services.talente.catalog import catalog
 from app.services.talente.config import BUGET_TOTAL_S
 from app.services.talente.explicatii import explica
@@ -37,14 +42,16 @@ def potriveste(cerere: PotrivireCerere) -> RaspunsPotrivire:
     durata_ms = int((time.monotonic() - start) * 1000)
     log.info(
         "Potrivire %s: %s, %d excluse, %s, %d ms",
-        cerere.nume, [e.talent.id for e in top], len(excluse), generat, durata_ms,
+        cerere.nume, [(e.talent.id, round(e.scor)) for e in top], len(excluse), generat, durata_ms,
     )
+    recomandari = ordoneaza([recomandare(e, explicatii[e.talent.id], cerere) for e in top], cerere.ordonare)
     return RaspunsPotrivire(
         profil_brand=profil,
-        recomandari=ordoneaza([recomandare(e, explicatii[e.talent.id], cerere) for e in top], cerere.ordonare),
+        recomandari=recomandari,
         excluse=excluse,
         generat_de=generat,
         durata_ms=durata_ms,
+        nota_catalog=nota_catalog(recomandari),
     )
 
 
@@ -68,4 +75,6 @@ def recomandare(evaluare: Evaluare, explicatie: ExplicatieTalent, brand: Potrivi
         in_buget=evaluare.in_buget,
         riscuri=evaluare.riscuri,
         reach=estimeaza_reach(talent, brand.nr_livrabile, brand.platforme_dorite),
+        calitate_potrivire=calitate_potrivire(round(evaluare.scor)),
+        motiv_calitate=motiv_calitate(evaluare),
     )

@@ -37,6 +37,10 @@ Până e gata serverul, interfața folosește exemplele de mai jos ca date false
 | 12.12 (v5.8) | `POST /genereaza`, header `X-API-Key` | **Cheie de acces pe ruta care cheltuie credite.** Cererea trimite header-ul `X-API-Key` cu cheia primită de la server (`HOOK_API_KEY` din `.env`-ul serverului). Fără cheie sau cu cheie greșită: `401`; dacă serverul nu are cheie configurată: `503`. Rutele de citire (`GET /clipuri/{job}`, `/output/...`) și celelalte rute rămân fără cheie. | **Obligatoriu:** trimite header-ul `X-API-Key` la `POST /genereaza`, din codul Laravel de pe server (nu din JavaScript-ul paginii, ca cheia să nu ajungă în browser). |
 | 12.12 (v5.8) | `GET /clipuri/{job}`, răspuns: `video_url`, `imagini_url` | **Câmpuri noi:** URL-urile complete ale clipului și ale imaginilor (ex. `http://172.20.10.8:8000/output/j_cd34/clip.mp4`), construite din `PUBLIC_BASE_URL` al serverului sau, dacă lipsește, din adresa cererii. `video` și `imagini` rămân relative, neschimbate; `video_url` e `null` cât timp `video` e `null`. | Nimic obligatoriu; le poate pune direct în `<video src>` și `<img src>`, ca să le redea de pe alt laptop. |
 | 12.12 (v5.8) | CORS | **Configurabil:** `CORS_ORIGINS` din `.env`-ul serverului (adresele site-ului, separate prin virgulă). Gol = orice adresă, ca până acum. | Nimic; colegul spune adresa site-ului, ca să fie pusă în `CORS_ORIGINS`. |
+| 13.12 (v5.9) | `POST /potrivire-talente`, `recomandari[].scor` | **Fără câmp nou; regulă nouă de calcul:** `scor` e **scorul final, după plafonul de nișă**. Nișa pe teme se calculează doar pe categoriile tematice ale brandului, fără cele generice (TikTok, Content Creators, Vloggers, Celebrities, clipuri_scurte, vlog, tv). Dacă e sub 0,25 (cu 2–4 teme: nicio temă comună), `scor` e cel mult 44, ca bugetul și valorile generale să nu ducă singure un talent pe primul loc. Ordinea recomandărilor rămâne după `scor`; între talentele plafonate decide scorul dinainte de plafon. `scor_detaliat` și componenta `nisa` nu se schimbă. | Nimic. |
+| 13.12 (v5.9) | `POST /potrivire-talente`, răspuns: `recomandari[].calitate_potrivire`, `recomandari[].motiv_calitate` | **Câmpuri noi, mereu prezente:** `calitate_potrivire` = `buna` (`scor` ≥ 60), `partiala` (45–59) sau `slaba` (≤ 44), după `scor` (cel final); `motiv_calitate` = o frază calculată în cod, de exemplu „Nișă îndepărtată: niciuna dintre temele brandului (lifestyle_zilnic, travel) nu apare în conținutul talentului; scorul final e limitat la cel mult 44.” sau „Potrivire parțială (scor 59): puține valori comune.” `motiv` (textul AI) nu se schimbă. | Nimic obligatoriu; poate afișa o etichetă (bună / parțială / slabă) și fraza sub scor. |
+| 13.12 (v5.9) | `POST /potrivire-talente`, răspuns: `nota_catalog` | **Câmp nou:** când nicio recomandare nu e `buna`, textul „Catalogul demo nu are încă un talent foarte potrivit pentru acest brand.”; altfel `null`. Recomandările rămân, ca alternative, cu `motiv` și `motiv_calitate`. | Nimic obligatoriu; când nu e `null`, o poate arăta deasupra recomandărilor. |
+| 13.12 (v5.9) | `POST /profil-brand`, `profil_brand.categorii_relevante` | **Fără câmpuri schimbate:** promptul cere întâi categoriile tematice GTU ale domeniului (ex. Cooking pentru mâncare și cafenele, Sport pentru fitness și energizante, Beauty & Fashion pentru cosmetice, Travel pentru turism și mobilitate) și evită genericele. Profilurile deja în cache rămân până la `reimprospateaza: true`. | Nimic. |
 
 **v5.1–v5.5 sunt doar adăugiri:** rutele 1–4 și câmpurile lor nu s-au schimbat; nici câmpurile adăugate în v5.1–v5.3.
 
@@ -424,7 +428,7 @@ Reguli pentru afișare:
 }
 ```
 Câmpuri:
-- `scor`: 0–100, ordinea recomandărilor. Se calculează în cod, din 5 componente (fiecare 0–1) și un modificator:
+- `scor`: 0–100, ordinea recomandărilor. *(v5.9)* E **scorul final, după plafonul de nișă** (vezi mai jos). Se calculează în cod, din 5 componente (fiecare 0–1) și un modificator:
   - `valori` 35%: valorile comune (ordinea brandului contează) și tonul comun;
   - `public` 25%: suprapunerea vârstelor și interesele comune;
   - `nisa` 15%: categoriile și tipul de conținut;
@@ -436,6 +440,9 @@ Câmpuri:
 - `in_buget`: bugetul acoperă minimul plajei nivelului (`mega` niciodată); `null` dacă brandul nu a dat buget. Dacă au dat buget, între recomandări e mereu cel puțin un talent în buget.
 - `riscuri[].tip`: `conflict_categorie` (talentul are deja un brand vizibil din aceeași categorie, cu `brand_existent` și `categorie`; de verificat cu agenția), `atentie_brand`, `date_vechi`, `public_necunoscut`. Riscurile nu schimbă scorul.
 - `excluse`: talentele scoase înainte de scor, ca `{ "talent_id", "nume", "motiv" }`, de exemplu `{ "talent_id": "selly", "nume": "Selly", "motiv": "Categoria „alcool” e restricționată, iar publicul talentului poate include minori." }`. Motivele: categorie restricționată (alcool, pariuri, tutun sau băuturi energizante) cu public care poate include minori, ori o temă evitată de brand care apare în tipul de conținut sau în subiectul unei atenționări (textul dinaintea „:”). La băuturi energizante, motivul e „Public estimat cu minori; vânzarea către minori e interzisă (Legea 42/2024)”.
+- *(v5.9)* **Plafonul de nișă:** nișa pe teme = ce parte din categoriile tematice ale brandului (fără TikTok, Content Creators, Vloggers, Celebrities, clipuri_scurte, vlog, tv) apare la talent. Sub 0,25, `scor` e cel mult 44. Fără nicio temă la brand, plafonul nu se aplică.
+- *(v5.9)* `calitate_potrivire`: `buna` (`scor` ≥ 60), `partiala` (45–59), `slaba` (≤ 44); `motiv_calitate`: de ce are eticheta (nișă îndepărtată, teme comune sau componentele slabe).
+- *(v5.9)* `nota_catalog`: „Catalogul demo nu are încă un talent foarte potrivit pentru acest brand.” când nicio recomandare nu e `buna`; altfel `null`.
 - `generat_de`: `claude` sau `fallback`. Dacă AI-ul nu răspunde, răspunsul vine **tot cu `200`**: profil de rezervă (`categorie_produs: "altele"`) și motive scrise din șablon. `profil_brand.generat_de` spune separat cum s-a făcut profilul.
 - Erori: `422` pentru câmpuri lipsă sau nepermise (de exemplu `limita: 6`, o platformă necunoscută sau o valoare din afara vocabularului).
 
@@ -627,6 +634,7 @@ Tranziții permise:
 ---
 
 ## Istoric
+- **v5.9:** `/potrivire-talente`: `scor` e scorul final, după plafonul de nișă (nișa pe teme sub 0,25 → cel mult 44); câmpuri noi `recomandari[].calitate_potrivire`, `recomandari[].motiv_calitate` și `nota_catalog`; promptul profilului cere categoriile tematice GTU. Câmpurile existente nu s-au redenumit și nu s-au șters.
 - **v5.8:** `POST /genereaza` cere header-ul `X-API-Key` (`401` fără cheie, `503` dacă serverul nu are cheie); `GET /clipuri/{job}` întoarce în plus `video_url` și `imagini_url` (URL-uri complete); CORS configurabil (`CORS_ORIGINS`). Câmpurile existente nu s-au schimbat.
 - **v5.5:** cache persistent și pentru motive și concepte; `reimprospateaza: true` îl ocolește. Fără câmpuri noi; nimic existent nu s-a schimbat.
 - **v5.4:** `reimprospateaza` la `/profil-brand` și `/potrivire-talente` (cache de profiluri persistent); `reach.afisare_principala`; partea video marcată „parcată, nefolosită în demo”. Doar adăugiri: nimic existent nu s-a schimbat.
