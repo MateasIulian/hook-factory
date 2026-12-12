@@ -211,17 +211,48 @@ def test_film_cere_storyboard_valid(client: TestClient, magnific_fals: list, vid
     assert video_fals == []
 
 
-def test_durata_video_dupa_taieturi(piesa_id: str) -> None:
-    from app.models.idei import Cadru
+def salvata_cu_planuri(piesa_id: str, miscari: list[str], cadre: list[tuple[float, float]], moment: float | None):
+    from app.models.idei import Cadru, Plan
+
+    salvata = idee_salvata(piesa_id, planuri=len(miscari))
+    idee = salvata.idee.model_copy(update={
+        "planuri": [Plan(descriere=f"scena {i}", miscare=m) for i, m in enumerate(miscari)],
+        "cadre": [Cadru(de_la=a, pana_la=b, plan=i + 1) for i, (a, b) in enumerate(cadre)],
+    })
+    fragment = salvata.fragment.model_copy(update={"moment_cheie": moment})
+    return salvata.model_copy(update={"idee": idee, "fragment": fragment})
+
+
+def test_modelul_si_durata_pe_plan(piesa_id: str) -> None:
     from app.services import film
 
-    salvata = idee_salvata(piesa_id, planuri=3)
-    # planul 1: o tăietură de 3 s; planul 2: 6,5 s; planul 3: 10,5 s (ultima, cu tranziție)
-    cadre = [Cadru(de_la=0, pana_la=3, plan=1), Cadru(de_la=3, pana_la=9.5, plan=2), Cadru(de_la=9.5, pana_la=20, plan=3)]
-    salvata = salvata.model_copy(update={"idee": salvata.idee.model_copy(update={"cadre": cadre})})
+    salvata = salvata_cu_planuri(
+        piesa_id,
+        ["ea întoarce capul", "camera în mână urmărește lateral, el râde", "ea zâmbește", "camera pe gimbal face un arc în jurul lor"],
+        [(0, 3), (3, 9.5), (9.5, 15), (15, 20)],
+        moment=9.5,  # momentul-cheie: planul 3
+    )
 
-    assert film.durate_video(salvata) == {1: 5, 2: 7, 3: 11}
-    assert film.estimeaza_credite_film(salvata) == round(23 * setari().cost_credite_video / 5)
+    modele = {n: m.slug for n, m in film.modele_planuri(salvata).items()}
+    assert modele[3] == "bytedance-seedance-pro-2.5"  # momentul-cheie
+    assert [n for n, slug in modele.items() if "seedance" in slug] == [3, 4] or \
+        [n for n, slug in modele.items() if "seedance" in slug] == [2, 3]  # + cel mult un plan spectaculos
+    assert sum("seedance" in s for s in modele.values()) == 2 and modele[1] == "google-veo3_1"
+
+    durate = film.durate_video(salvata)
+    assert durate[1] == 6  # Veo: 3 s cerute → cea mai scurtă durată permisă ≥ 5 s
+    assert durate[3] == 6  # Seedance: 5,5 s + tranziție → 6 s
+    estimare = film.estimeaza_credite_film(salvata)
+    assert estimare == sum(durate[n] * film.modele_planuri(salvata)[n].cost_pe_secunda for n in durate)
+
+
+def test_fara_moment_cheie_totul_pe_veo_dar_planul_prea_lung_pe_seedance(piesa_id: str) -> None:
+    from app.services import film
+
+    salvata = salvata_cu_planuri(piesa_id, ["ea merge", "el râde", "ea se oprește"], [(0, 6), (6, 10), (10, 20)], moment=None)
+    modele = {n: m.slug for n, m in film.modele_planuri(salvata).items()}
+    assert modele == {1: "google-veo3_1", 2: "google-veo3_1", 3: "bytedance-seedance-pro-2.5"}  # 10,25 s > 8 s
+    assert film.durate_video(salvata) == {1: 8, 2: 6, 3: 11}
 
 
 def test_film_foloseste_prompturile_aprobate(client: TestClient, magnific_fals: list, video_fals: list, piesa_id: str) -> None:

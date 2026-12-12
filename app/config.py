@@ -41,13 +41,11 @@ class Setari(BaseSettings):
     joburi_in_paralel: int = 5
     timeout_imagine_s: int = 420
     reincercari_conectare: int = 2  # dacă connectorul Magnific nu se conectează (nimic generat)
-    # Video (etapa film): modelul se alege după testul comparativ
-    model_video: str = "bytedance-seedance-pro-2.0"  # ales 12.12 după testul comparativ (urmează mai bine regia)
-    rezolutie_video: str = "720p"
-    durata_video_s: int = 5  # minimum; planurile cu tăieturi mai lungi primesc video mai lung
-    durata_video_max_s: int = 15  # Seedance 2.0: 4–15 s
-    cost_credite_video: int = 1400  # simulate_cost 12.12, Seedance 2.0, 5 s, 720p (Kling 2.5 1080p: 325)
-    video_cu_referinta: bool = False  # Seedance 2.0 a acceptat doar keyframes.start în simulare
+    # Video (etapa film): modelul se alege automat pe plan (app/services/film.py, MODELE_VIDEO)
+    model_video_natural: str = "veo-3.1"  # planurile cu acțiune naturală
+    model_video_cheie: str = "seedance-2.5"  # momentul-cheie + cel mult un plan spectaculos (original 720p, 4:4:4)
+    planuri_spectaculoase_max: int = 1
+    durata_video_s: int = 5  # minimul cerut de la un video (se rotunjește la duratele permise de model)
     timeout_video_s: int = 1500
 
 

@@ -121,8 +121,9 @@ def instructiuni_generare(parametri: dict) -> str:
 2. Ia identificatorul creației din răspuns și apelează {PREFIX}creations_wait cu el,
    din nou dacă e încă în lucru, până e gata (terminal).
 3. Apelează {PREFIX}creations_register_download cu identificatorul.
-4. Apelează {PREFIX}creations_get cu identificatorul. URL-ul imaginii finale e `originals[].url` dacă există,
-   altfel `url` (rezoluție completă, nu preview sau thumbnail).
+4. Apelează {PREFIX}creations_get cu identificatorul. Întoarce fișierul ORIGINAL, la calitate completă:
+   `originals[0].url` dacă există (sau `downloadUrl`); `url` doar dacă nu există niciunul și `isPreviewProxy` nu e true.
+   Niciodată `previewUrl`, `thumbnailUrl` sau un proxy de previzualizare.
 Întoarce `identifier`, `url` și `eroare` ("" dacă totul a mers)."""
 
 
@@ -287,8 +288,9 @@ def instructiuni_video(parametri: dict) -> str:
 2. Ia identificatorul creației din răspuns și apelează {PREFIX}creations_wait cu el, din nou de câte ori e nevoie,
    până e gata (terminal). Generarea video poate dura până la 15 minute.
 3. Apelează {PREFIX}creations_register_download cu identificatorul.
-4. Apelează {PREFIX}creations_get cu identificatorul. URL-ul video-ului final e `originals[].url` dacă există
-   (masterul video), altfel `url`.
+4. Apelează {PREFIX}creations_get cu identificatorul. Întoarce video-ul ORIGINAL, la calitate completă:
+   `originals[0].url` dacă există (sau `downloadUrl`); `url` doar dacă nu există niciunul și `isPreviewProxy`
+   nu e true (`url` e atunci un proxy re-encodat, la rezoluție și bitrate mai mici).
 Întoarce `identifier`, `url` și `eroare` ("" dacă totul a mers)."""
 
 

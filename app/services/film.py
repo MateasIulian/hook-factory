@@ -8,6 +8,7 @@ taie din ele pe beat, cu momentele calculate în `clip.momente_in_plan`.
 import json
 import logging
 import math
+from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
@@ -26,7 +27,11 @@ from app.services.generare import (
 )
 from app.services.montaj import durata_tranzitie
 from app.services.presete import preset_pentru
-from app.services.prompturi_imagini import SISTEM_VIDEO, cerere_prompturi_video
+from app.services.prompturi_imagini import (
+    SISTEM_VIDEO,
+    cerere_prompturi_video,
+    plan_moment_cheie,
+)
 
 log = logging.getLogger(__name__)
 
@@ -35,42 +40,88 @@ class PrompturiVideo(SchemaStricta):
     prompturi: list[str]
 
 
-def durate_video(salvata: IdeeSalvata) -> dict[int, int]:
-    """Durata video-ului fiecărui plan: cât cer tăieturile lui (momentul din plan + lungimea + tranziția),
-    rotunjit în sus, între `durata_video_s` și `durata_video_max_s`. Altfel, montajul ar îngheța ultimul cadru."""
-    s = setari()
+@dataclass(frozen=True)
+class ModelVideo:
+    slug: str
+    rezolutie: str
+    durate: tuple[int, ...]  # duratele permise de model, în secunde
+    cost_pe_secunda: int  # simulate_cost 12.12, 9:16, fără sunet
+    cu_referinta: bool = False
+
+
+MODELE_VIDEO: dict[str, ModelVideo] = {
+    "veo-3.1": ModelVideo("google-veo3_1", "720p", (4, 6, 8), 200),
+    "seedance-2.0": ModelVideo("bytedance-seedance-pro-2.0", "720p", tuple(range(4, 16)), 280),
+    "seedance-2.5": ModelVideo("bytedance-seedance-pro-2.5", "720p", tuple(range(4, 31)), 440),
+}
+
+# Cuvintele din `miscare` care arată o mișcare de cameră spectaculoasă (merită modelul mai scump).
+MISCARI_SPECTACULOASE = ("arc", "circular", "în jurul", "ocolește", "orbit", "rotește", "macara", "dronă",
+                         "urmărește", "lateral", "travelling")
+
+
+def necesar_planuri(salvata: IdeeSalvata) -> dict[int, float]:
+    """Cât video cere fiecare plan: momentul tăieturii în plan + lungimea ei + tranziția (cea mai lungă)."""
     tranzitie = durata_tranzitie(preset_pentru(salvata.format))
     cadre = salvata.idee.cadre
     necesar: dict[int, float] = {}
     for cadru, moment in zip(cadre, momente_in_plan(cadre), strict=True):
-        cat = moment + (cadru.pana_la - cadru.de_la) + tranzitie
-        necesar[cadru.plan] = max(necesar.get(cadru.plan, 0.0), cat)
-    return {
-        n: min(max(s.durata_video_s, math.ceil(necesar.get(n, 0.0) - 0.05)), s.durata_video_max_s)
-        for n in range(1, len(salvata.idee.planuri) + 1)
+        necesar[cadru.plan] = max(necesar.get(cadru.plan, 0.0), moment + (cadru.pana_la - cadru.de_la) + tranzitie)
+    return {n: necesar.get(n, 0.0) for n in range(1, len(salvata.idee.planuri) + 1)}
+
+
+def durata_pentru(model: ModelVideo, necesar: float) -> int:
+    """Cea mai scurtă durată permisă care acoperă planul (cel puțin `durata_video_s`); altfel, cea mai lungă."""
+    minim = max(setari().durata_video_s, math.ceil(necesar - 0.05))
+    return min((d for d in model.durate if d >= minim), default=max(model.durate))
+
+
+def modele_planuri(salvata: IdeeSalvata) -> dict[int, ModelVideo]:
+    """Modelul fiecărui plan: Seedance pe momentul-cheie, pe cel mult `planuri_spectaculoase_max` planuri
+    cu mișcare de cameră spectaculoasă și pe planurile prea lungi pentru Veo; Veo 3.1 pe restul."""
+    s = setari()
+    natural, spectaculos = MODELE_VIDEO[s.model_video_natural], MODELE_VIDEO[s.model_video_cheie]
+    planuri = salvata.idee.planuri
+    cheie = plan_moment_cheie(salvata)
+    scoruri = {
+        n: sum(cuvant in p.miscare.casefold() for cuvant in MISCARI_SPECTACULOASE)
+        for n, p in enumerate(planuri, 1)
+        if n != cheie
     }
+    alese = sorted((n for n, scor in scoruri.items() if scor > 0), key=lambda n: -scoruri[n])
+    # planurile mai lungi decât permite modelul natural merg tot pe Seedance (altfel s-ar îngheța imaginea)
+    prea_lungi = {n for n, necesar in necesar_planuri(salvata).items() if math.ceil(necesar - 0.05) > max(natural.durate)}
+    seedance = {cheie, *alese[: s.planuri_spectaculoase_max], *prea_lungi} - {None}
+    return {n: spectaculos if n in seedance else natural for n in range(1, len(planuri) + 1)}
+
+
+def durate_video(salvata: IdeeSalvata) -> dict[int, int]:
+    """Durata video-ului fiecărui plan, pe duratele permise de modelul lui (altfel montajul ar îngheța cadrul)."""
+    modele = modele_planuri(salvata)
+    return {n: durata_pentru(modele[n], necesar) for n, necesar in necesar_planuri(salvata).items()}
 
 
 def estimeaza_credite_film(salvata: IdeeSalvata) -> int:
-    """Estimare proporțională cu secundele de video (costul de referință e pentru `durata_video_s`)."""
-    s = setari()
-    return round(sum(durate_video(salvata).values()) * s.cost_credite_video / s.durata_video_s)
+    modele = modele_planuri(salvata)
+    return sum(durata * modele[n].cost_pe_secunda for n, durata in durate_video(salvata).items())
 
 
-def simuleaza_film(salvata: IdeeSalvata, storyboard: Job, prompturi: list[str]) -> dict[int, int]:
-    """Costul exact al fiecărui video, cu simulate_cost (gratuit), înainte de generare."""
-    s = setari()
+def parametri_plan(salvata: IdeeSalvata, n: int, prompt: str, start: str) -> dict:
+    model = modele_planuri(salvata)[n]
+    return magnific.parametri_video(model.slug, prompt, start, durate_video(salvata)[n], model.rezolutie, model.cu_referinta)
+
+
+def simuleaza_film(salvata: IdeeSalvata, storyboard: Job, prompturi: list[str]) -> dict[int, tuple[str, int, int]]:
+    """Plan → (modelul, durata, costul exact cu simulate_cost, gratuit), înainte de generare."""
     imagini = recupereaza_ids_planuri(storyboard)
-    costuri = {}
-    for n, durata in durate_video(salvata).items():
-        parametri = magnific.parametri_video(
-            s.model_video, prompturi[n - 1], imagini[n], durata, s.rezolutie_video, s.video_cu_referinta
-        )
-        rezultat = magnific.simuleaza_cost_video(parametri)
-        if rezultat.eroare:
-            raise EroareGenerare(f"Simularea planului {n} a fost respinsă: {rezultat.eroare}")
-        costuri[n] = rezultat.credite
-    return costuri
+    rezultat = {}
+    for n in range(1, len(salvata.idee.planuri) + 1):
+        parametri = parametri_plan(salvata, n, prompturi[n - 1], imagini[n])
+        simulare = magnific.simuleaza_cost_video(parametri)
+        if simulare.eroare:
+            raise EroareGenerare(f"Simularea planului {n} a fost respinsă: {simulare.eroare}")
+        rezultat[n] = (parametri["slug"], parametri["duration"], simulare.credite)
+    return rezultat
 
 
 def prompturi_video(salvata: IdeeSalvata) -> list[str]:
@@ -137,15 +188,8 @@ def genereaza_film(
     prompturi = prompturi_aprobate(storyboard, len(planuri)) or prompturi_video(salvata)
 
     s = setari()
-    durate = durate_video(salvata)
     sarcini: dict[int, Sarcina] = {
-        n: partial(
-            magnific.genereaza_video,
-            magnific.parametri_video(
-                s.model_video, prompturi[n - 1], imagini[n], durate[n], s.rezolutie_video, s.video_cu_referinta
-            ),
-            folder / f"video_{n:02d}",
-        )
+        n: partial(magnific.genereaza_video, parametri_plan(salvata, n, prompturi[n - 1], imagini[n]), folder / f"video_{n:02d}")
         for n in range(1, len(planuri) + 1)
     }
     videouri = ruleaza_in_paralel(
@@ -174,7 +218,6 @@ def reia_film(job_id: str, prompturi_noi: dict[int, str] | None = None) -> Path:
 
     s = setari()
     imagini = recupereaza_ids_planuri(storyboard)
-    durate = durate_video(salvata)
     identificatori: list[str] = []
     ids = dict(job.planuri_ids)
 
@@ -182,11 +225,7 @@ def reia_film(job_id: str, prompturi_noi: dict[int, str] | None = None) -> Path:
         joburi.actualizeaza(job_id, stare="in_lucru", progres=progres, etapa=etapa, eroare=None)
 
     sarcini: dict[int, Sarcina] = {
-        n: partial(
-            magnific.genereaza_video,
-            magnific.parametri_video(s.model_video, prompturi[n - 1], imagini[n], durate[n], s.rezolutie_video, s.video_cu_referinta),
-            folder / f"video_{n:02d}",
-        )
+        n: partial(magnific.genereaza_video, parametri_plan(salvata, n, prompturi[n - 1], imagini[n]), folder / f"video_{n:02d}")
         for n in lipsa
     }
     log.info("%s: reiau planurile %s", job_id, lipsa)
