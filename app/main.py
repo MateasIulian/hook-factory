@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.api import cereri, clipuri, idei, piesa, talente
+from app.api.acces import origini_cors
 from app.config import setari
 
 logging.basicConfig(
@@ -23,7 +24,7 @@ def creeaza_aplicatia() -> FastAPI:
     aplicatie = FastAPI(title="Hook Factory")
     aplicatie.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=origini_cors(),  # CORS_ORIGINS din .env; gol = orice adresă
         allow_methods=["*"],
         allow_headers=["*"],
     )

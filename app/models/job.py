@@ -36,6 +36,13 @@ class JobPublic(BaseModel):
     eroare: str | None = None
 
 
+class JobRaspuns(JobPublic):
+    """Răspunsul GET /clipuri/{job}: JobPublic plus URL-urile complete ale fișierelor (v5.8, câmpuri adăugate)."""
+
+    video_url: str | None = None
+    imagini_url: list[str] = []
+
+
 class Job(JobPublic):
     """Starea completă, salvată în output/<job>/job.json."""
 

@@ -21,6 +21,11 @@ class Setari(BaseSettings):
     claude_cli: str = Field("", validation_alias=AliasChoices("CLAUDE_CLI_PATH", "CLAUDE_CLI"))
     timeout_claude_s: int = 600  # ideile cu autoverificare (ciornă, note, rescriere) durează mai mult
 
+    # Mac-ul ca server de generare (README): site-ul colegului apelează serverul din rețea sau printr-un tunel
+    hook_api_key: str = ""  # cerut în header-ul X-API-Key pe rutele care cheltuie credite; gol = acele rute sunt închise
+    public_base_url: str = ""  # ex. http://172.20.10.8:8000; gol = adresa din cerere
+    cors_origins: str = ""  # adresele site-ului, separate prin virgulă; gol = orice adresă
+
     dir_piese: Path = RADACINA / "piese"
     dir_output: Path = RADACINA / "output"
 

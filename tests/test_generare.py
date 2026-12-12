@@ -148,11 +148,13 @@ def test_rutele_genereaza_si_clipuri(client: TestClient, magnific_fals: list, pi
     assert corp["credite_estimate"] == 325 and corp["job"].startswith("j_")
 
     stare = asteapta_job(client, corp["job"])
-    assert set(stare) == {"job", "idee_id", "tip", "stare", "progres", "etapa", "video", "imagini", "cost_credite", "eroare"}
+    assert set(stare) == {"job", "idee_id", "tip", "stare", "progres", "etapa", "video", "imagini", "cost_credite", "eroare",
+                         "video_url", "imagini_url"}  # v5.8: URL-urile complete, adăugate
     assert stare["tip"] == "storyboard"
     assert stare["imagini"] == [f"/output/{corp['job']}/plan_0{i}.jpg" for i in (1, 2, 3, 4)]
     assert stare["stare"] == "gata" and stare["progres"] == 100
     assert stare["video"] == f"/output/{corp['job']}/clip.mp4"
+    assert stare["video_url"] == f"http://testserver/output/{corp['job']}/clip.mp4"
     assert stare["cost_credite"] == 325
     job = joburi.citeste(corp["job"])
     assert job.durata_s is not None

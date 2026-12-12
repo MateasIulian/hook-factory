@@ -73,6 +73,73 @@ py -3.12 -m venv .venv
 Verificare: `http://localhost:8000/talente` întoarce catalogul; documentația interactivă e la `http://localhost:8000/docs`.
 În aplicația Laravel: `HOOK_API_URL=http://localhost:8000`.
 
+## Mac-ul ca server de generare
+Site-ul colegului (Laravel, pe alt laptop) apelează serverul de pe Mac pentru partea video
+(`/piesa`, `/idei`, `/genereaza`, `/clipuri`). Generarea rulează pe Mac, cu Claude Code și cu connectorul Magnific
+din contul Claude, deci Mac-ul trebuie să rămână pornit și treaz.
+
+**1. `.env` pe Mac** (numele sunt și în `.env.example`):
+```
+HOOK_API_KEY=<cheie lungă, aleatorie>     # o generezi cu: openssl rand -hex 32
+PUBLIC_BASE_URL=http://172.20.10.8:8000    # adresa Mac-ului în rețea sau URL-ul tunelului (pasul 3)
+CORS_ORIGINS=http://<adresa-site-ului>      # adresa site-ului colegului; gol = orice adresă
+```
+- `POST /genereaza`, ruta care cheltuie credite Magnific, cere header-ul `X-API-Key` cu valoarea `HOOK_API_KEY`.
+  Fără cheie sau cu cheie greșită răspunde `401`. Dacă `HOOK_API_KEY` lipsește din `.env`, ruta e închisă (`503`).
+- Rutele de citire (`GET /clipuri/{job}`, fișierele din `/output/...`, `/talente`) rămân libere.
+- `GET /clipuri/{job}` întoarce și `video_url` și `imagini_url`: URL-uri complete, construite din `PUBLIC_BASE_URL`
+  (sau din adresa cererii, dacă lipsește), pe care site-ul le redă direct de pe alt laptop.
+- Adresa Mac-ului în rețea: `ipconfig getifaddr $(route -n get default | awk '/interface:/{print $2}')`.
+  Pe hotspotul unui iPhone e de forma `172.20.10.x`. Dacă se schimbă, actualizezi `PUBLIC_BASE_URL` și repornești serverul.
+
+**2. Pornirea, cu Mac-ul ținut treaz:**
+```bash
+caffeinate -dims .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+- `--host 0.0.0.0`: serverul ascultă în rețea, nu doar pe `localhost`.
+- `caffeinate -dims`: Mac-ul nu adoarme (ecran, sistem, disc) cât timp rulează serverul. Ține laptopul la încărcător
+  și cu capacul deschis: cu capacul închis, macOS adoarme oricum, în afară de cazul cu monitor extern.
+- Fără `--reload`: cu el, serverul repornește la orice fișier salvat și oprește generările în curs, după ce creditele
+  au fost deja cheltuite.
+- La prima pornire, macOS poate întreba dacă Python are voie să primească conexiuni: alegi **Permite**.
+- Verificare, de pe laptopul colegului: `curl http://172.20.10.8:8000/` întoarce `{"stare":"ok",…}`, iar
+  `curl -X POST http://172.20.10.8:8000/genereaza` (fără cheie) întoarce `401`.
+
+**3. Varianta cu tunel `cloudflared`** (dacă laptopurile nu sunt în aceeași rețea):
+```bash
+brew install cloudflared
+cloudflared tunnel --url http://localhost:8000    # afișează un URL https://<ceva>.trycloudflare.com
+```
+- Pui URL-ul afișat în `PUBLIC_BASE_URL` (pe Mac) și în `HOOK_API_URL` (în Laravel), apoi repornești serverul.
+- URL-ul tunelului rapid se schimbă la fiecare pornire a lui `cloudflared`: actualizezi ambele `.env`-uri.
+- Tunelul e public: oricine are URL-ul ajunge la server. `/genereaza` e protejată de cheie, dar `/idei` și `/piesa`
+  nu (folosesc abonamentul Claude și procesorul Mac-ului). Oprește tunelul (Ctrl+C) când nu-l folosești.
+- Cloudflare închide cererile care durează peste ~100 s (eroarea `524`). `/genereaza` răspunde imediat și `/clipuri`
+  e rapid, dar `/idei` și `/piesa` cu transcriere automată pot dura mai mult. În aceeași rețea nu există limita asta.
+
+**4. Cheia în Laravel** (pe laptopul colegului). În `.env`:
+```
+HOOK_API_URL=http://172.20.10.8:8000
+HOOK_API_KEY=<aceeași valoare ca HOOK_API_KEY de pe Mac>
+```
+În `config/services.php`:
+```php
+'hook' => [
+    'url' => env('HOOK_API_URL'),
+    'key' => env('HOOK_API_KEY'),
+],
+```
+Apelul se face din controller, pe server, nu din JavaScript-ul paginii, ca cheia să nu ajungă în browser:
+```php
+use Illuminate\Support\Facades\Http;
+
+$raspuns = Http::withHeaders(['X-API-Key' => config('services.hook.key')])
+    ->post(config('services.hook.url').'/genereaza', ['idee_id' => $ideeId, 'etapa' => 'storyboard']);
+```
+- În pagină, clipul se redă direct din `video_url` (`<video src="…">`), iar imaginile din `imagini_url`.
+- După orice schimbare în `.env`-ul Laravel: `php artisan config:clear`.
+- Cheia se trimite colegului pe un canal privat, niciodată în repo sau în chatul de grup.
+
 ## Arhitectura pe scurt
 Server FastAPI, fără bază de date: catalogul și cererile sunt fișiere JSON în `data/`.
 

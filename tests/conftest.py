@@ -61,6 +61,17 @@ def dir_piese_temporar(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return folder
 
 
+CHEIE_TEST = "cheie-de-test"
+
+
+@pytest.fixture(autouse=True)
+def acces_de_test(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Cheia de acces e cea de test; adresa publică și CORS din .env-ul real nu intră în teste."""
+    monkeypatch.setattr(setari(), "hook_api_key", CHEIE_TEST)
+    monkeypatch.setattr(setari(), "public_base_url", "")
+    monkeypatch.setattr(setari(), "cors_origins", "")
+
+
 @pytest.fixture
 def client() -> TestClient:
-    return TestClient(app)
+    return TestClient(app, headers={"X-API-Key": CHEIE_TEST})

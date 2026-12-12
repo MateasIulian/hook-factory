@@ -34,6 +34,9 @@ Până e gata serverul, interfața folosește exemplele de mai jos ca date false
 
 | 12.12 (v5.6) | `POST /idei`, cerere: `format` | **Valoare nouă: `ugc`.** Un clip de telefon care pare filmat de un tânăr real (nu reclamă, nu film): text hook „POV: …” de la 0 s, 3 cadre cu reacții sau gesturi simple (o acțiune pe cadru, fără lip-sync), poanta pe versul hook-ului; imagine ca de telefon (fără film look), text TikTok alb cu contur negru în zona sigură de sus, maximum 2 rânduri. La `ugc`, clipul are mereu **20 s și 3 planuri** (răspunsul are `durata: 20`, oricare ar fi `durata` trimisă). Câmpurile răspunsului și rutele `/genereaza`, `/clipuri` nu se schimbă; celelalte formate rămân la fel. | Nimic obligatoriu; poate oferi `ugc` în lista de formate. |
 | 12.12 (v5.7) | `POST /idei`, `format: "ugc"` | **Se schimbă doar adăugirea din v5.6:** clipul `ugc` e acum o singură filmare continuă de telefon, de **10 s, cu 1 plan și 1 tăietură** (răspunsul are `durata: 10`, oricare ar fi `durata` trimisă). Potrivirea cu piesa e prin atmosferă, vârful acțiunii cade pe hook; un singur text (hook-ul) și, la final, titlul cu artistul („Artist – Titlu”). Celelalte formate și câmpuri nu se schimbă. | Nimic obligatoriu. |
+| 12.12 (v5.8) | `POST /genereaza`, header `X-API-Key` | **Cheie de acces pe ruta care cheltuie credite.** Cererea trimite header-ul `X-API-Key` cu cheia primită de la server (`HOOK_API_KEY` din `.env`-ul serverului). Fără cheie sau cu cheie greșită: `401`; dacă serverul nu are cheie configurată: `503`. Rutele de citire (`GET /clipuri/{job}`, `/output/...`) și celelalte rute rămân fără cheie. | **Obligatoriu:** trimite header-ul `X-API-Key` la `POST /genereaza`, din codul Laravel de pe server (nu din JavaScript-ul paginii, ca cheia să nu ajungă în browser). |
+| 12.12 (v5.8) | `GET /clipuri/{job}`, răspuns: `video_url`, `imagini_url` | **Câmpuri noi:** URL-urile complete ale clipului și ale imaginilor (ex. `http://172.20.10.8:8000/output/j_cd34/clip.mp4`), construite din `PUBLIC_BASE_URL` al serverului sau, dacă lipsește, din adresa cererii. `video` și `imagini` rămân relative, neschimbate; `video_url` e `null` cât timp `video` e `null`. | Nimic obligatoriu; le poate pune direct în `<video src>` și `<img src>`, ca să le redea de pe alt laptop. |
+| 12.12 (v5.8) | CORS | **Configurabil:** `CORS_ORIGINS` din `.env`-ul serverului (adresele site-ului, separate prin virgulă). Gol = orice adresă, ca până acum. | Nimic; colegul spune adresa site-ului, ca să fie pusă în `CORS_ORIGINS`. |
 
 **v5.1–v5.5 sunt doar adăugiri:** rutele 1–4 și câmpurile lor nu s-au schimbat; nici câmpurile adăugate în v5.1–v5.3.
 
@@ -69,11 +72,13 @@ Cod HTTP 4xx/5xx, cu corpul:
 { "detail": "Fișierul trebuie să fie mp3." }
 ```
 - `400`: date greșite (fișier care nu e mp3, versuri goale, estimare peste limita de credite).
+- `401` *(v5.8)*: cheie de acces lipsă sau greșită la `POST /genereaza` (header-ul `X-API-Key`).
 - `404`: piesă, idee sau job inexistent.
 - `422`: câmp lipsă sau valoare nepermisă (de exemplu `durata: 30` sau `format: "vlog"`).
 - `500`: eroare internă.
 - `501`: etapă încă neimplementată (`/genereaza` cu `etapa: "film"`).
 - `502`: generarea ideilor cu Claude a eșuat. Se poate reîncerca.
+- `503` *(v5.8)*: serverul nu are cheia de acces configurată (`HOOK_API_KEY`); `POST /genereaza` e închisă.
 
 ## Fluxul *(parcată, nefolosită în demo)*
 1. `POST /piesa`: încarci mp3-ul, versurile și, opțional, titlul. Primești `piesa_id`.
@@ -622,6 +627,7 @@ Tranziții permise:
 ---
 
 ## Istoric
+- **v5.8:** `POST /genereaza` cere header-ul `X-API-Key` (`401` fără cheie, `503` dacă serverul nu are cheie); `GET /clipuri/{job}` întoarce în plus `video_url` și `imagini_url` (URL-uri complete); CORS configurabil (`CORS_ORIGINS`). Câmpurile existente nu s-au schimbat.
 - **v5.5:** cache persistent și pentru motive și concepte; `reimprospateaza: true` îl ocolește. Fără câmpuri noi; nimic existent nu s-a schimbat.
 - **v5.4:** `reimprospateaza` la `/profil-brand` și `/potrivire-talente` (cache de profiluri persistent); `reach.afisare_principala`; partea video marcată „parcată, nefolosită în demo”. Doar adăugiri: nimic existent nu s-a schimbat.
 - **v5.3:** rute noi `GET /vocabular` și panoul agenției (`POST /cereri`, `GET /cereri`, `GET /cereri/{id}`, `PATCH /cereri/{id}`, `GET /cereri/statistici`), cu codul `409`. Doar adăugiri: nimic existent nu s-a schimbat.
