@@ -1,4 +1,4 @@
-# CONTRACT.md: interfață ↔ server (v3)
+# CONTRACT.md: interfață ↔ server (v4)
 
 Sursa de adevăr pentru rute și formate. Orice schimbare se discută și se face întâi aici.
 Până e gata serverul, interfața folosește exemplele de mai jos ca date false.
@@ -8,31 +8,35 @@ Până e gata serverul, interfața folosește exemplele de mai jos ca date false
 - Format: JSON, cu excepția `POST /piesa`, care e `multipart/form-data`.
 - Timpii sunt în **secunde** (număr zecimal).
 - Valori permise pentru `durata`: **`20 | 40 | 60`**.
-- Valori permise pentru `stil`: **`cinematic | ugc`**.
+- Valori permise pentru `format`: **`mini_film | teaser_film | pov | dans_tranzitie | contrast_amuzant`**.
+  Toate au aspect cinematic de film; diferă doar tipul de poveste (vezi `/idei`).
 - ID-urile sunt texte cu prefix: piese `p_…`, idei `i_…`, joburi `j_…`.
-- Clipurile se descarcă de la URL-ul relativ din `video`, de exemplu `http://localhost:8000/output/j_cd34.mp4`.
+- Fișierele generate (clipuri, imagini) se descarcă de la URL-urile relative din răspunsuri,
+  de exemplu `http://localhost:8000/output/j_cd34/clip.mp4`.
 
 ### Erori (la toate rutele)
 Cod HTTP 4xx/5xx, cu corpul:
 ```json
 { "detail": "Fișierul trebuie să fie mp3." }
 ```
-- `400`: date greșite (de exemplu un fișier care nu e mp3 sau versuri goale).
+- `400`: date greșite (fișier care nu e mp3, versuri goale, estimare peste limita de credite).
 - `404`: piesă, idee sau job inexistent.
-- `422`: câmp lipsă sau valoare nepermisă (de exemplu `durata: 30`).
+- `422`: câmp lipsă sau valoare nepermisă (de exemplu `durata: 30` sau `format: "vlog"`).
 - `500`: eroare internă.
+- `501`: etapă încă neimplementată (`/genereaza` cu `etapa: "film"`).
 - `502`: generarea ideilor cu Claude a eșuat. Se poate reîncerca.
 
 ## Fluxul
-1. `POST /piesa`: încarci mp3-ul și versurile și primești `piesa_id`.
-2. `POST /idei`: trimiți `piesa_id`, `durata`, `stil` și, opțional, `brand`. Primești fragmentul ales și 3 idei.
-3. `POST /genereaza`: trimiți **o** idee aleasă și primești un `job`. Un job face un clip.
-4. `GET /clipuri/{job}`: întrebi la fiecare 2–3 secunde până când `stare` e `gata` sau `eroare`.
+1. `POST /piesa`: încarci mp3-ul, versurile și, opțional, titlul. Primești `piesa_id`.
+2. `POST /idei`: trimiți `piesa_id`, `durata`, `format` și, opțional, `brand`. Primești fragmentul ales și 3 idei.
+3. `POST /genereaza` cu `etapa: "storyboard"`: o imagine pe cadru, plus un clip de previzualizare. Arăți imaginile pentru aprobare.
+4. `POST /genereaza` cu `etapa: "film"` *(urmează)*: fiecare cadru devine video, cu imaginea din storyboard ca prim cadru. Rezultatul e clipul final.
+5. `GET /clipuri/{job}`: întrebi la fiecare 2–3 secunde până când `stare` e `gata` sau `eroare`.
 
 ---
 
 ## 1. `POST /piesa`: încarcă piesa
-Salvează mp3-ul și versurile și analizează audio (tempo, beat-uri), ca `/idei` să fie rapid.
+Salvează mp3-ul, versurile și titlul și analizează audio (tempo, beat-uri, energie), ca `/idei` să fie rapid.
 
 **Cerere:** `multipart/form-data`
 
@@ -40,11 +44,13 @@ Salvează mp3-ul și versurile și analizează audio (tempo, beat-uri), ca `/ide
 |---|---|---|---|
 | `fisier` | fișier mp3 | da | piesa |
 | `versuri` | text | da | versurile, lipite ca text |
+| `titlu` | text | nu | titlul piesei; implicit, numele fișierului fără `.mp3`. Apare la finalul formatului `teaser_film`. |
 
 Exemplu cu curl:
 ```bash
 curl -X POST http://localhost:8000/piesa \
-  -F "fisier=@piesa.mp3" \
+  -F "fisier=@suna-ma.mp3" \
+  -F "titlu=Sună-mă" \
   -F "versuri=Strofa 1...
 Refren..."
 ```
@@ -53,6 +59,7 @@ Refren..."
 ```json
 {
   "piesa_id": "p_ab12",
+  "titlu": "Sună-mă",
   "durata_piesa": 184.5,
   "bpm": 124.0
 }
@@ -65,8 +72,8 @@ Refren..."
 ```json
 {
   "piesa_id": "p_ab12",
-  "durata": 40,
-  "stil": "cinematic",
+  "durata": 20,
+  "format": "mini_film",
   "brand": {
     "nume": "Fresh Cola",
     "descriere": "răcoritoare la doză, pentru vară și ieșiri cu prietenii",
@@ -74,95 +81,103 @@ Refren..."
   }
 }
 ```
-- `stil`:
-  - `cinematic`: mini-film cu personaj, poveste început → tensiune → eliberare pe refren, cadre de 4–5 s, text minim pe ecran;
-  - `ugc`: pare filmat cu telefonul, o situație în care se regăsește oricine, text POV pe ecran, cadre de 1–3 s.
-- `brand` e opțional: lipsește sau e `null` pentru clipul fără brand.
-- `brand.nume` e obligatoriu când există brand; `brand.descriere` e o frază scurtă despre produs.
-- `brand.poza_url` e opțional și **încă nefolosit**. E rezervat pentru mai târziu.
+- `format`, toate cu aspect cinematic de film:
+  - `mini_film`: poveste cu personaj, legată de sensul versurilor; început → tensiune → eliberare pe refren; cadre de 4–5 s.
+  - `teaser_film`: stil trailer, replici scurte pe ecran („Într-o lume în care…”), tăieturi pe beat; ultimul text e titlul piesei.
+  - `pov`: situație în care se regăsește oricine; text POV mare la început; emoția sau poanta pe refren; cadre de 1–3 s.
+  - `dans_tranzitie`: pentru piese ritmate; schimbări de loc, outfit sau cadru pe beat; energie de petrecere.
+  - `contrast_amuzant`: piesă dramatică sau romantică peste o situație banală sau absurdă; gluma stă în situație și text, nu în expresia personajului; punchline-ul pe refren; nu râdem niciodată de artist sau de piesă.
+- **Reguli comune:**
+  - hook în primele 2 s;
+  - povestea pornește din versurile reale;
+  - momentul-cheie cade pe refren sau drop;
+  - eticheta AI e vizibilă, pusă automat la montaj.
+- `brand` e opțional: lipsește sau e `null` pentru clipul fără brand. `brand.nume` e obligatoriu când există brand. `brand.poza_url` e rezervat, încă nefolosit.
 
 **Răspuns `200`:**
 ```json
 {
   "piesa_id": "p_ab12",
-  "durata": 40,
-  "stil": "cinematic",
+  "durata": 20,
+  "format": "mini_film",
   "fragment": {
-    "start": 45.2,
-    "final": 85.2,
-    "motiv": "începe cu ultimul vers dinaintea refrenului și prinde refrenul complet"
+    "start": 102.1,
+    "final": 122.1,
+    "motiv": "Fragmentul prinde intrarea refrenului „Hai, sună-mă o dată”.",
+    "moment_cheie": 7.3
   },
   "idei": [
     {
       "idee_id": "i_ef56",
-      "titlu": "Mesajul pe care nu l-a trimis",
-      "rezumat": "O fată scrie și șterge un mesaj către fostul iubit, apoi îl trimite exact când intră refrenul.",
-      "personaj": "Ana, 22 de ani, studentă, părul prins, hanorac gri, cameră cu lumini calde",
+      "titlu": "Lumina de pe hol",
+      "rezumat": "O tânără lasă lumina aprinsă pe hol, așteptând un telefon; pe refren se hotărăște să sune ea.",
+      "personaj": "Ana, 25 de ani, păr castaniu ondulat până la umeri, pulover crem, apartament vechi cu lampă caldă",
       "cadre": [
-        { "de_la": 0.0, "pana_la": 4.8, "descriere": "Prim-plan: Ana în pat, se uită la telefon, noaptea." },
-        { "de_la": 4.8, "pana_la": 9.7, "descriere": "Degetul ei scrie și șterge un mesaj." },
-        { "de_la": 9.7, "pana_la": 20.0, "descriere": "Ana iese pe balcon, privește orașul." },
-        { "de_la": 20.0, "pana_la": 40.0, "descriere": "Ana zâmbește și apasă trimite; lumina orașului în fundal." }
+        {
+          "de_la": 0.0, "pana_la": 4.8,
+          "descriere": "Plan larg pe holul îngust, noaptea; Ana stă pe podea, sub lampă.",
+          "miscare": "travelling lent spre ea, ea își ridică privirea spre ușă"
+        },
+        {
+          "de_la": 4.8, "pana_la": 10.1,
+          "descriere": "Prim-plan: fața Anei luminată de ecranul telefonului.",
+          "miscare": "cameră fixă, ea scrie și șterge un mesaj"
+        },
+        {
+          "de_la": 10.1, "pana_la": 15.0,
+          "descriere": "Ana deschide ușa de la balcon, orașul noaptea în spate.",
+          "miscare": "panoramare lentă spre oraș, perdeaua se mișcă în vânt"
+        },
+        {
+          "de_la": 15.0, "pana_la": 20.0,
+          "descriere": "Ana pe balcon, cu telefonul la ureche, zâmbind.",
+          "miscare": "zoom lent spre fața ei, ea închide ochii și zâmbește"
+        }
       ],
       "text_ecran": [
-        { "de_la": 0.0, "pana_la": 4.8, "text": "POV: e 3 dimineața și încă te gândești la el" },
-        { "de_la": 20.0, "pana_la": 26.0, "text": "și atunci a început refrenul…" }
-      ]
-    },
-    {
-      "idee_id": "i_ef57",
-      "titlu": "Ultima vară cu gașca",
-      "rezumat": "Trei prieteni își iau rămas-bun de la vară pe o plajă goală.",
-      "personaj": "Radu, 24 de ani, tricou alb, bronzat, cu prietenii lui",
-      "cadre": [
-        { "de_la": 0.0, "pana_la": 10.0, "descriere": "Plajă la apus, trei prieteni râd." },
-        { "de_la": 10.0, "pana_la": 40.0, "descriere": "Radu deschide o doză Fresh Cola și o ridică spre apus." }
-      ],
-      "text_ecran": [
-        { "de_la": 0.0, "pana_la": 5.0, "text": "POV: ultima seară înainte să se termine vara" }
-      ]
-    },
-    {
-      "idee_id": "i_ef58",
-      "titlu": "Drumul spre casă",
-      "rezumat": "Un tânăr conduce noaptea spre casă și își amintește momente din relație.",
-      "personaj": "Mihai, 27 de ani, geacă de piele, mașină veche",
-      "cadre": [
-        { "de_la": 0.0, "pana_la": 20.0, "descriere": "Mihai la volan, luminile orașului trec pe geam." },
-        { "de_la": 20.0, "pana_la": 40.0, "descriere": "Flash-uri cu o fată care râde, apoi drum gol." }
-      ],
-      "text_ecran": [
-        { "de_la": 0.0, "pana_la": 5.0, "text": "piesa asta când conduci singur noaptea" }
+        { "de_la": 0.0, "pana_la": 2.0, "text": "Poate azi sun eu." }
       ]
     }
   ]
 }
 ```
-Reguli pentru idei:
-- Timpii din `cadre` și `text_ecran` sunt **relativi la începutul clipului** (de la 0 la `durata`).
-- Cadrele acoperă tot clipul, fără goluri.
-- Personajele sunt **inventate**.
-- Cu `brand`, produsul apare natural în 1–2 cadre, nu ca reclamă, fără fața artistului.
-- Tăieturile dintre cadre și apariția textelor sunt aliniate de server la beat-urile piesei.
-- Răspunsul durează de obicei 20–60 s, deci interfața trebuie să afișeze un indicator de încărcare.
+Câmpuri:
+- `fragment.moment_cheie`: secunda de la începutul clipului cu cel mai mare salt de energie, adică intrarea refrenului sau drop-ul. Momentul-cheie al poveștii cade acolo.
+- `cadre[].descriere`: imaginea de start a planului, adică imaginea din storyboard.
+- `cadre[].miscare`: mișcarea camerei și acțiunea personajului, adică promptul video pentru etapa `film`.
+- Timpii din `cadre` și `text_ecran` sunt **relativi la începutul clipului** (de la 0 la `durata`). Cadrele acoperă tot clipul, fără goluri. Tăieturile și apariția textelor sunt aliniate la beat-uri.
+- Personajele sunt **inventate**. Cu `brand`, produsul apare natural în 1–2 cadre, nu ca reclamă, fără fața artistului.
+- Răspunsul durează de obicei 40–80 s: interfața trebuie să afișeze un indicator de încărcare.
 
 ---
 
-## 3. `POST /genereaza`: pornește generarea unui clip
-Ideea vine deja legată de piesă, fragment, durată și brand, din `/idei`, așa că ajunge `idee_id`.
+## 3. `POST /genereaza`: pornește o etapă de generare
+Două etape, una după alta:
 
-**Cerere:**
+| `etapa` | Ce face | Stare |
+|---|---|---|
+| `storyboard` (implicit) | o imagine a personajului + câte o imagine pe cadru, plus un clip de previzualizare montat din ele, pentru aprobarea poveștii | **implementat** |
+| `film` | pe storyboard-ul aprobat: fiecare cadru devine video image-to-video, cu imaginea din storyboard ca prim cadru și `miscare` ca prompt; apoi montajul final pe beat, cu text și eticheta AI | **urmează**, acum răspunde `501` |
+
+**Cerere, storyboard:**
 ```json
-{ "idee_id": "i_ef56" }
+{ "idee_id": "i_ef56", "etapa": "storyboard" }
 ```
+
+**Cerere, film** *(urmează)*:
+```json
+{ "idee_id": "i_ef56", "etapa": "film", "storyboard_job": "j_cd34" }
+```
+Trimiterea lui `storyboard_job` înseamnă aprobarea storyboard-ului.
 
 **Răspuns `200`:**
 ```json
 { "job": "j_cd34", "credite_estimate": 325 }
 ```
-- `credite_estimate`: (1 personaj + nr. de cadre) × costul unei imagini (65 de credite, Nano Banana 3).
+- `credite_estimate` la storyboard: (personaj + nr. de cadre) × 65 de credite (Nano Banana 3, 2k). Personajul nu se mai plătește dacă ideea a mai fost generată.
 - **`400`** dacă estimarea depășește limita pe job (implicit 2.500 de credite). Atunci nu pornește nimic.
 - `404` dacă ideea nu există.
+- `501` pentru `etapa: "film"`, până e implementată.
 - Generarea durează câteva minute: interfața întreabă `GET /clipuri/{job}` la fiecare 2–3 s.
 
 ---
@@ -175,24 +190,33 @@ Exemplu: `GET http://localhost:8000/clipuri/j_cd34`
 {
   "job": "j_cd34",
   "idee_id": "i_ef56",
+  "tip": "storyboard",
   "stare": "in_lucru",
   "progres": 40,
   "etapa": "generez cadrele 2/4",
   "video": null,
+  "imagini": [],
   "cost_credite": null,
   "eroare": null
 }
 ```
 
-**Răspuns `200`, gata:**
+**Răspuns `200`, storyboard gata:**
 ```json
 {
   "job": "j_cd34",
   "idee_id": "i_ef56",
+  "tip": "storyboard",
   "stare": "gata",
   "progres": 100,
   "etapa": "gata",
   "video": "/output/j_cd34/clip.mp4",
+  "imagini": [
+    "/output/j_cd34/cadru_01.jpg",
+    "/output/j_cd34/cadru_02.jpg",
+    "/output/j_cd34/cadru_03.jpg",
+    "/output/j_cd34/cadru_04.jpg"
+  ],
   "cost_credite": 325,
   "eroare": null
 }
@@ -203,16 +227,19 @@ Exemplu: `GET http://localhost:8000/clipuri/j_cd34`
 {
   "job": "j_cd34",
   "idee_id": "i_ef56",
+  "tip": "storyboard",
   "stare": "eroare",
-  "progres": 60,
+  "progres": 80,
   "etapa": "montaj",
   "video": null,
+  "imagini": [],
   "cost_credite": 325,
   "eroare": "FFmpeg a eșuat la montaj."
 }
 ```
 
 Câmpuri:
+- `tip`: `storyboard | film`.
 - `stare`: `in_lucru | gata | eroare`.
 - `progres`: 0–100.
 - `etapa`: text scurt de afișat în interfață, în ordine:
@@ -222,12 +249,20 @@ Câmpuri:
   - `montaj`
   - `calculez costul`
   - `gata`
+- `video`: la storyboard, clipul de previzualizare din imagini; la film, clipul final.
+- `imagini`: la storyboard, câte o imagine pe cadru, în ordinea cadrelor, pentru aprobare.
 - `cost_credite`: creditele Magnific taxate efectiv. E completat la `gata` și, dacă s-a consumat ceva, și la `eroare`. Dacă nu se poate citi, rămâne `null`.
-- `video`: URL relativ, de exemplu `/output/j_cd34/clip.mp4`.
 
 ---
 
 ## Istoric
+- **v4:**
+  - `format` ia locul lui `stil`, cu 5 valori, toate cinematic;
+  - `/piesa` acceptă `titlu` și îl întoarce;
+  - `fragment.moment_cheie` și `cadre[].miscare` la `/idei`;
+  - `/genereaza` are `etapa` (`storyboard` | `film`) și `storyboard_job`;
+  - `/clipuri` are `tip` și `imagini`;
+  - eroarea `501`.
 - **v3:**
   - `cost_lei` devine `cost_credite`;
   - `/genereaza` întoarce și `credite_estimate` și dă `400` peste limita pe job;

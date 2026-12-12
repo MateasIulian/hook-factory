@@ -10,9 +10,9 @@ def test_beaturi_relative() -> None:
 
 def test_cadrele_cad_pe_beat_si_acopera_clipul() -> None:
     cadre = [
-        Cadru(de_la=0, pana_la=4.8, descriere="a"),
-        Cadru(de_la=4.8, pana_la=9.7, descriere="b"),
-        Cadru(de_la=9.7, pana_la=38.0, descriere="c"),  # nu ajunge la final
+        Cadru(de_la=0, pana_la=4.8, descriere="a", miscare="m"),
+        Cadru(de_la=4.8, pana_la=9.7, descriere="b", miscare="m"),
+        Cadru(de_la=9.7, pana_la=38.0, descriere="c", miscare="m"),  # nu ajunge la final
     ]
     rezultat = aliniaza_cadre(cadre, BEATURI, 40)
 
@@ -25,9 +25,9 @@ def test_cadrele_cad_pe_beat_si_acopera_clipul() -> None:
 
 def test_cadru_prea_scurt_se_unește_cu_vecinul() -> None:
     cadre = [
-        Cadru(de_la=0, pana_la=5.0, descriere="a"),
-        Cadru(de_la=5.0, pana_la=5.1, descriere="scurt"),
-        Cadru(de_la=5.1, pana_la=20, descriere="c"),
+        Cadru(de_la=0, pana_la=5.0, descriere="a", miscare="m"),
+        Cadru(de_la=5.0, pana_la=5.1, descriere="scurt", miscare="m"),
+        Cadru(de_la=5.1, pana_la=20, descriere="c", miscare="m"),
     ]
     rezultat = aliniaza_cadre(cadre, BEATURI, 20)
 
@@ -36,7 +36,7 @@ def test_cadru_prea_scurt_se_unește_cu_vecinul() -> None:
 
 
 def test_cadre_nesortate() -> None:
-    cadre = [Cadru(de_la=10, pana_la=20, descriere="b"), Cadru(de_la=0, pana_la=10, descriere="a")]
+    cadre = [Cadru(de_la=10, pana_la=20, descriere="b", miscare="m"), Cadru(de_la=0, pana_la=10, descriere="a", miscare="m")]
     assert [c.descriere for c in aliniaza_cadre(cadre, BEATURI, 20)] == ["a", "b"]
 
 

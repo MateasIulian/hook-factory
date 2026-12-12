@@ -14,6 +14,7 @@ log = logging.getLogger(__name__)
 FISIER_AUDIO = "piesa.mp3"
 FISIER_VERSURI = "versuri.txt"
 FISIER_ANALIZA = "analiza.json"
+FISIER_TITLU = "titlu.txt"
 DIR_IDEI = "idei"
 
 
@@ -33,13 +34,14 @@ def dir_piesa(piesa_id: str) -> Path:
     return setari().dir_piese / piesa_id
 
 
-def creeaza_piesa(continut_mp3: bytes, versuri: str) -> str:
-    """Creează folderul piesei, salvează mp3-ul și versurile; întoarce ID-ul."""
+def creeaza_piesa(continut_mp3: bytes, versuri: str, titlu: str = "") -> str:
+    """Creează folderul piesei, salvează mp3-ul, versurile și titlul; întoarce ID-ul."""
     piesa_id = genereaza_id("p")
     folder = dir_piesa(piesa_id)
     folder.mkdir(parents=True)
     (folder / FISIER_AUDIO).write_bytes(continut_mp3)
     (folder / FISIER_VERSURI).write_text(versuri, encoding="utf-8")
+    (folder / FISIER_TITLU).write_text(titlu, encoding="utf-8")
     log.info("Piesă salvată: %s", piesa_id)
     return piesa_id
 
@@ -58,6 +60,12 @@ def citeste_analiza(piesa_id: str) -> AnalizaAudio:
 
 def citeste_versuri(piesa_id: str) -> str:
     return _fisier_existent(piesa_id, FISIER_VERSURI).read_text("utf-8")
+
+
+def citeste_titlu(piesa_id: str) -> str:
+    """Titlul piesei; gol pentru piesele încărcate fără titlu."""
+    cale = dir_piesa(piesa_id) / FISIER_TITLU
+    return cale.read_text("utf-8").strip() if cale.is_file() else ""
 
 
 def sterge_piesa(piesa_id: str) -> None:

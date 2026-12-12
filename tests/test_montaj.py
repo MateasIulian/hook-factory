@@ -101,7 +101,21 @@ def test_montaj_real(tmp_path: Path, metronom_mp3: Path) -> None:
         assert zona.getextrema()[1] > 200
 
 
-UGC = PRESETE["ugc"]
+# Opțiunile motorului de montaj (tăieturi seci, cameră în mână, text în cutie cu pop),
+# testate pe un preset derivat, fără să fie legate de vreun format.
+UGC = PRESET.model_copy(
+    update={
+        "nume": "test_taieturi",
+        "tranzitie": "none",
+        "durata_tranzitie": 0.0,
+        "miscari": ["zoom_in", "mana"],
+        "grading": "eq=contrast=1.03",
+        "text": PRESET.text.model_copy(
+            update={"font": "/System/Library/Fonts/Supplemental/Arial Bold.ttf", "index_font": 0, "umbra": False,
+                    "animatie": "pop", "fundal": (255, 255, 255, 245), "culoare": (0, 0, 0)}
+        ),
+    }
+)
 
 
 def test_cadre_video_fara_deriva() -> None:

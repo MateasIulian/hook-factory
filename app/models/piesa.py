@@ -13,5 +13,6 @@ class AnalizaAudio(BaseModel):
 
 class PiesaRaspuns(BaseModel):
     piesa_id: str
+    titlu: str
     durata_piesa: float
     bpm: float

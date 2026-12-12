@@ -10,7 +10,7 @@ from app.config import setari
 from app.models.idei import IdeeSalvata
 from app.models.job import Job
 from app.services import magnific, stocare
-from app.services.generare import estimeaza_credite, genereaza_clip
+from app.services.generare import estimeaza_credite, genereaza_storyboard
 
 log = logging.getLogger(__name__)
 
@@ -27,12 +27,18 @@ class LimitaDepasita(Exception):
     """Estimarea de credite depășește limita pe job."""
 
 
+class EtapaNeimplementata(Exception):
+    """Etapa „film” (image-to-video) nu e implementată încă."""
+
+
 def dir_job(job_id: str) -> Path:
     return setari().dir_output / job_id
 
 
-def porneste(idee_id: str) -> Job:
+def porneste(idee_id: str, etapa: str = "storyboard") -> Job:
     """Verifică limita, creează jobul și îl pornește în fundal."""
+    if etapa == "film":
+        raise EtapaNeimplementata("Etapa „film” (video pe storyboard-ul aprobat) nu e implementată încă.")
     salvata = stocare.citeste_idee(idee_id)
     estimare = estimeaza_credite(salvata)
     if estimare > setari().limita_credite_job:
@@ -60,14 +66,15 @@ def ruleaza(job_id: str, salvata: IdeeSalvata) -> None:
         actualizeaza(job_id, progres=progres, etapa=etapa, identificatori=list(identificatori))
 
     try:
-        clip = genereaza_clip(salvata, dir_job(job_id), raporteaza, identificatori)
+        clip, imagini = genereaza_storyboard(salvata, dir_job(job_id), raporteaza, identificatori)
         raporteaza(95, "calculez costul")
         actualizeaza(
             job_id,
             stare="gata",
             progres=100,
             etapa="gata",
-            video=f"/output/{job_id}/{clip.name}",
+            video=url_output(job_id, clip),
+            imagini=[url_output(job_id, imagine) for imagine in imagini],
             cost_credite=cost_sigur(identificatori),
         )
     except Exception as exc:
@@ -77,6 +84,10 @@ def ruleaza(job_id: str, salvata: IdeeSalvata) -> None:
         job = citeste(job_id)
         actualizeaza(job_id, identificatori=identificatori, durata_s=round(time.time() - job.pornit_la, 1))
         log.info("Job %s: %s în %.0f s, %s credite", job_id, job.stare, time.time() - job.pornit_la, job.cost_credite)
+
+
+def url_output(job_id: str, fisier: Path) -> str:
+    return f"/output/{job_id}/{fisier.name}"
 
 
 def cost_sigur(identificatori: list[str]) -> int | None:

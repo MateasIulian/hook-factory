@@ -5,10 +5,13 @@ from typing import Literal
 from pydantic import BaseModel
 
 StareJob = Literal["in_lucru", "gata", "eroare"]
+EtapaGenerare = Literal["storyboard", "film"]
 
 
 class GenereazaCerere(BaseModel):
     idee_id: str
+    etapa: EtapaGenerare = "storyboard"
+    storyboard_job: str | None = None  # la etapa „film”: jobul de storyboard aprobat
 
 
 class GenereazaRaspuns(BaseModel):
@@ -21,10 +24,12 @@ class JobPublic(BaseModel):
 
     job: str
     idee_id: str
+    tip: EtapaGenerare = "storyboard"
     stare: StareJob
     progres: int
     etapa: str
     video: str | None = None
+    imagini: list[str] = []  # storyboard: câte o imagine pe cadru, în ordine, pentru aprobare
     cost_credite: int | None = None
     eroare: str | None = None
 

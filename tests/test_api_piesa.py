@@ -24,7 +24,8 @@ def test_incarca_piesa_valida(client: TestClient, metronom_mp3: Path, dir_piese_
 
     assert raspuns.status_code == 200
     corp = raspuns.json()
-    assert set(corp) == {"piesa_id", "durata_piesa", "bpm"}
+    assert set(corp) == {"piesa_id", "titlu", "durata_piesa", "bpm"}
+    assert corp["titlu"] == "piesa"  # implicit: numele fișierului
     assert corp["bpm"] == pytest.approx(120, rel=0.05)
     assert stocare.citeste_versuri(corp["piesa_id"]) == "Strofa\nRefren"
     assert stocare.citeste_analiza(corp["piesa_id"]).durata == corp["durata_piesa"]
@@ -60,3 +61,14 @@ def test_fisier_prea_mare(client: TestClient, monkeypatch: pytest.MonkeyPatch) -
 def test_lipsesc_versurile(client: TestClient) -> None:
     raspuns = client.post("/piesa", files={"fisier": ("piesa.mp3", b"x", "audio/mpeg")})
     assert raspuns.status_code == 422
+
+
+def test_titlu_explicit(client: TestClient, metronom_mp3: Path) -> None:
+    raspuns = client.post(
+        "/piesa",
+        files={"fisier": ("x.mp3", metronom_mp3.read_bytes(), "audio/mpeg")},
+        data={"versuri": "Refren", "titlu": "  Sună-mă  "},
+    )
+    corp = raspuns.json()
+    assert corp["titlu"] == "Sună-mă"
+    assert stocare.citeste_titlu(corp["piesa_id"]) == "Sună-mă"

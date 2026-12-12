@@ -9,6 +9,8 @@ from app.models.piesa import AnalizaAudio
 
 log = logging.getLogger(__name__)
 
+FEREASTRA_SALT = 1.0  # secunde de comparat înainte și după fiecare punct
+
 
 class FragmentImposibil(Exception):
     """Piesa e mai scurtă decât durata cerută."""
@@ -24,7 +26,8 @@ def candidati_fragment(analiza: AnalizaAudio, durata: float, numar: int = 3) -> 
     for index in np.argsort(-medii, kind="stable"):
         start = _lipeste_de_beat(index * analiza.pas_energie, analiza.beaturi, analiza.durata - durata)
         if all(abs(start - c.start) >= durata / 2 for c in candidati):
-            candidati.append(_candidat(start, durata, float(medii[index])))
+            moment = moment_cheie(analiza, start, durata)
+            candidati.append(_candidat(start, durata, float(medii[index]), moment))
         if len(candidati) == numar:
             break
 
@@ -48,5 +51,30 @@ def _lipeste_de_beat(start: float, beaturi: list[float], start_maxim: float) -> 
     return min(posibile, key=lambda b: abs(b - start))
 
 
-def _candidat(start: float, durata: float, energie: float) -> CandidatFragment:
-    return CandidatFragment(start=round(start, 3), final=round(start + durata, 3), energie_medie=round(energie, 3))
+def moment_cheie(analiza: AnalizaAudio, start: float, durata: float) -> float:
+    """Secunda (de la `start`) cu cel mai mare salt de energie: probabil intrarea refrenului sau drop-ul.
+
+    Compară energia medie din secunda de după fiecare punct cu cea din secunda de dinainte,
+    apoi lipește rezultatul de cel mai apropiat beat din fragment."""
+    pas = analiza.pas_energie
+    energie = np.asarray(analiza.energie, dtype=float)
+    fereastra = max(1, round(FEREASTRA_SALT / pas))
+    inceput, sfarsit = round(start / pas), round((start + durata) / pas)
+    salturi = [
+        (energie[i : i + fereastra].mean() - energie[i - fereastra : i].mean(), i)
+        for i in range(max(inceput + fereastra, fereastra), min(sfarsit, energie.size - fereastra))
+    ]
+    if not salturi:
+        return 0.0
+    _, index = max(salturi)
+    moment = index * pas
+    beaturi = [b for b in analiza.beaturi if start <= b <= start + durata]
+    if beaturi:
+        moment = min(beaturi, key=lambda b: abs(b - moment))
+    return round(moment - start, 3)
+
+
+def _candidat(start: float, durata: float, energie: float, moment: float) -> CandidatFragment:
+    return CandidatFragment(
+        start=round(start, 3), final=round(start + durata, 3), energie_medie=round(energie, 3), moment_cheie=moment
+    )

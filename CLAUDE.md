@@ -2,7 +2,7 @@
 
 ## Proiectul
 Hook Factory, la hackathonul Hackstage (Global Records, 12–13.12.2026).
-Un tool care, dintr-o piesă a unui artist Global Records, creează automat un clip UGC de tip poveste, de 20, 40 sau 60 de secunde, gata de TikTok și Instagram (1080×1920). Opțional, clipul include natural un brand.
+Un tool care, dintr-o piesă a unui artist Global Records, creează automat un clip video scurt de tip poveste, cu aspect cinematic de film, de 20, 40 sau 60 de secunde, gata de TikTok și Instagram (1080×1920). Opțional, clipul include natural un brand.
 
 ## Echipa
 - Eu: serverul (Python, FastAPI).
@@ -36,14 +36,25 @@ Un tool care, dintr-o piesă a unui artist Global Records, creează automat un c
 - Eticheta „AI” e arsă în fiecare clip.
 - Cheile API stau doar în `.env`, niciodată în repo. `.env.example` conține doar numele variabilelor.
 
-## Etapa următoare: dezvoltarea ideii (decisă 12.12, ~11:30, încă neimplementată)
-- **Pauză de generare:** nu se generează nimic în Magnific până la o nouă decizie explicită.
-- **Piese reale:** alegem piesele Global Records pentru demo, cu mp3-ul și versurile lor.
-- **Formatele de clip:** le definim împreună (stiluri, durate, structură) înainte de cod.
-- **Video în locul imaginilor, în doi pași:**
-  1. **Storyboard pe imagini:** fluxul actual (personaj + câte o imagine pe cadru), ieftin, pentru aprobarea poveștii.
-  2. **Video doar pe povestea aprobată:** image-to-video pornind de la imaginile din storyboard.
-- Discutăm fiecare pas înainte de implementare.
+## Formatele și fluxul (decise 12.12)
+- **Cele 5 formate** (parametrul `format` la `/idei`): `mini_film`, `teaser_film`, `pov`, `dans_tranzitie`, `contrast_amuzant`.
+  **Toate au aspect cinematic de film**; diferă doar tipul de poveste. Detaliile sunt în `CONTRACT.md` și în `app/services/prompturi.py`.
+- **Reguli comune:** hook în primele 2 s; povestea pornește din versurile reale; momentul-cheie pe refren sau drop; eticheta AI vizibilă.
+- **Rezultatul final e video, nu imagini cu mișcare.** Fluxul `/genereaza`, în două etape:
+  1. **`storyboard`** (implementat): personaj + câte o imagine pe cadru (Nano Banana 3, 2k), plus un clip de previzualizare, pentru aprobare.
+  2. **`film`** (de implementat): după aprobare, fiecare cadru devine video image-to-video, cu imaginea din storyboard
+     ca prim cadru și cu `miscare` din idee ca prompt (mișcarea camerei + acțiunea personajului,
+     ex. „travelling lent spre fața ei, ea întoarce capul spre fereastră”). Apoi montaj final pe beat, cu text și eticheta AI.
+- **Test comparativ video, înainte de implementarea etapei `film`:** când avem piesele reale și un storyboard aprobat,
+  un singur cadru cu **Kling 2.5 la 1080p** și cu **Seedance 2.0**. Costul se arată înainte.
+  Estimări gratuite din 12.12 (5 s, 9:16): Kling 2.5 = 325 de credite la 1080p (~10 min), Seedance 2.0 = 3.500 la 1080p (~5 min).
+- **Atenție la cost:** modelele video generează minimum 4–5 s pe cadru, deci cadrele de 1–3 s (pov, dans, contrast)
+  plătesc un video întreg fiecare. De rediscutat la etapa `film`.
+
+## Pauza de generare (12.12, ~11:30)
+- **Nu se generează nimic în Magnific** (imagini sau video) până la o nouă decizie explicită.
+- Se permit doar tool-urile gratuite: profil, sold, estimări (`simulate_cost`), citiri.
+- Următorul test permis: `/idei` (doar Claude) pe versurile reale, când piesele sunt în `piese/`.
 
 ## Termene
 - Prima variantă (draft): azi, 12.12, între 20:00 și 22:00.

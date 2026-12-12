@@ -16,8 +16,8 @@ def idee_falsa(titlu: str) -> dict[str, Any]:
         "rezumat": "rezumat",
         "personaj": "Ana, 22 de ani",
         "cadre": [
-            {"de_la": 0, "pana_la": 4.8, "descriere": "cadru 1"},
-            {"de_la": 4.8, "pana_la": 20, "descriere": "cadru 2"},
+            {"de_la": 0, "pana_la": 4.8, "descriere": "cadru 1", "miscare": "zoom lent"},
+            {"de_la": 4.8, "pana_la": 20, "descriere": "cadru 2", "miscare": "ea se întoarce"},
         ],
         "text_ecran": [{"de_la": 0.2, "pana_la": 3, "text": "POV: test"}],
     }
@@ -49,12 +49,12 @@ def mesaje(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 def test_idei_conform_contract(client: TestClient, piesa_id: str, mesaje: list[str]) -> None:
-    raspuns = client.post("/idei", json={"piesa_id": piesa_id, "durata": 20, "stil": "ugc"})
+    raspuns = client.post("/idei", json={"piesa_id": piesa_id, "durata": 20, "format": "pov"})
 
     assert raspuns.status_code == 200
     corp = raspuns.json()
-    assert set(corp) == {"piesa_id", "durata", "stil", "fragment", "idei"}
-    assert corp["stil"] == "ugc" and corp["durata"] == 20
+    assert set(corp) == {"piesa_id", "durata", "format", "fragment", "idei"}
+    assert corp["format"] == "pov" and corp["durata"] == 20
     assert corp["fragment"]["motiv"] == "intră refrenul"
     assert corp["fragment"]["final"] - corp["fragment"]["start"] == pytest.approx(20)
     assert len(corp["idei"]) == 3
@@ -62,18 +62,18 @@ def test_idei_conform_contract(client: TestClient, piesa_id: str, mesaje: list[s
     assert set(idee) == {"idee_id", "titlu", "rezumat", "personaj", "cadre", "text_ecran"}
     assert idee["idee_id"].startswith("i_")
     assert idee["cadre"][-1]["pana_la"] == 20
-    assert "Stil: UGC" in mesaje[0]
+    assert "Format: POV" in mesaje[0]
 
 
 def test_ideile_se_salveaza_pentru_genereaza(client: TestClient, piesa_id: str, mesaje: list[str]) -> None:
     brand = {"nume": "Fresh Cola", "descriere": "răcoritoare"}
     corp = client.post(
-        "/idei", json={"piesa_id": piesa_id, "durata": 40, "stil": "cinematic", "brand": brand}
+        "/idei", json={"piesa_id": piesa_id, "durata": 40, "format": "mini_film", "brand": brand}
     ).json()
 
     salvata = stocare.citeste_idee(corp["idei"][1]["idee_id"])
     assert salvata.piesa_id == piesa_id
-    assert salvata.durata == 40 and salvata.stil == "cinematic"
+    assert salvata.durata == 40 and salvata.format == "mini_film"
     assert salvata.brand is not None and salvata.brand.nume == "Fresh Cola"
     assert salvata.fragment.model_dump() == corp["fragment"]
     assert "Brand partener: Fresh Cola" in mesaje[0]
@@ -85,17 +85,17 @@ def test_candidat_invalid_ia_primul(
     gresit = RASPUNS_FALS.model_copy(update={"candidat_ales": 7})
     monkeypatch.setattr(serviciu_idei, "cere_structurat", lambda *a: gresit)
 
-    corp = client.post("/idei", json={"piesa_id": piesa_id, "durata": 20, "stil": "ugc"}).json()
+    corp = client.post("/idei", json={"piesa_id": piesa_id, "durata": 20, "format": "pov"}).json()
     assert corp["fragment"]["start"] == pytest.approx(60.1, abs=0.3)
 
 
 @pytest.mark.parametrize(
     "cerere",
     [
-        {"durata": 30, "stil": "ugc"},
-        {"durata": 20, "stil": "vlog"},
+        {"durata": 30, "format": "pov"},
+        {"durata": 20, "format": "vlog"},
         {"durata": 20},
-        {"durata": 20, "stil": "ugc", "brand": {"nume": ""}},
+        {"durata": 20, "format": "pov", "brand": {"nume": ""}},
     ],
 )
 def test_cereri_invalide(client: TestClient, piesa_id: str, mesaje: list[str], cerere: dict) -> None:
@@ -104,7 +104,7 @@ def test_cereri_invalide(client: TestClient, piesa_id: str, mesaje: list[str], c
 
 
 def test_piesa_inexistenta(client: TestClient, mesaje: list[str]) -> None:
-    raspuns = client.post("/idei", json={"piesa_id": "p_lipsa000", "durata": 20, "stil": "ugc"})
+    raspuns = client.post("/idei", json={"piesa_id": "p_lipsa000", "durata": 20, "format": "pov"})
     assert raspuns.status_code == 404
 
 
@@ -112,7 +112,7 @@ def test_piesa_prea_scurta(client: TestClient, mesaje: list[str]) -> None:
     piesa_id = stocare.creeaza_piesa(b"mp3", "x")
     stocare.salveaza_analiza(piesa_id, analiza_cu_refren(durata=30, refren=(10, 20)))
 
-    raspuns = client.post("/idei", json={"piesa_id": piesa_id, "durata": 60, "stil": "ugc"})
+    raspuns = client.post("/idei", json={"piesa_id": piesa_id, "durata": 60, "format": "pov"})
     assert raspuns.status_code == 400
     assert mesaje == []
 
@@ -130,5 +130,22 @@ def test_eroare_claude(
         return RASPUNS_FALS.model_copy(update={"idei": RASPUNS_FALS.idei[:1]})
 
     monkeypatch.setattr(serviciu_idei, "cere_structurat", cere)
-    raspuns = client.post("/idei", json={"piesa_id": piesa_id, "durata": 20, "stil": "ugc"})
+    raspuns = client.post("/idei", json={"piesa_id": piesa_id, "durata": 20, "format": "pov"})
     assert raspuns.status_code == 502
+
+
+def test_teaser_se_incheie_cu_titlul(client: TestClient, piesa_id: str, mesaje: list[str]) -> None:
+    (stocare.dir_piesa(piesa_id) / stocare.FISIER_TITLU).write_text("Sună-mă", encoding="utf-8")
+
+    corp = client.post("/idei", json={"piesa_id": piesa_id, "durata": 20, "format": "teaser_film"}).json()
+
+    for idee in corp["idei"]:
+        ultimul = max(idee["text_ecran"], key=lambda t: t["de_la"])
+        assert ultimul["text"] == "Sună-mă" and ultimul["pana_la"] == 20
+    assert "Piesa: „Sună-mă”" in mesaje[0] and "Format: TEASER" in mesaje[0]
+    assert "moment_cheie" in corp["fragment"]
+
+
+def test_cadrele_pastreaza_miscarea(client: TestClient, piesa_id: str, mesaje: list[str]) -> None:
+    corp = client.post("/idei", json={"piesa_id": piesa_id, "durata": 20, "format": "mini_film"}).json()
+    assert [c["miscare"] for c in corp["idei"][0]["cadre"]] == ["zoom lent", "ea se întoarce"]

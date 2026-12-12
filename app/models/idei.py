@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from app.models.baza import SchemaStricta
 
 Durata = Literal[20, 40, 60]
-Stil = Literal["cinematic", "ugc"]
+Format = Literal["mini_film", "teaser_film", "pov", "dans_tranzitie", "contrast_amuzant"]
 
 
 class Brand(BaseModel):
@@ -19,7 +19,7 @@ class Brand(BaseModel):
 class IdeiCerere(BaseModel):
     piesa_id: str
     durata: Durata
-    stil: Stil
+    format: Format
     brand: Brand | None = None
 
 
@@ -27,18 +27,21 @@ class Fragment(BaseModel):
     start: float
     final: float
     motiv: str
+    moment_cheie: float | None = None  # secunde de la începutul clipului: saltul de energie (refren/drop)
 
 
 class CandidatFragment(BaseModel):
     start: float
     final: float
     energie_medie: float
+    moment_cheie: float  # relativ la `start`
 
 
 class Cadru(SchemaStricta):
     de_la: float
     pana_la: float
-    descriere: str
+    descriere: str  # imaginea de start a planului (storyboard)
+    miscare: str  # mișcarea camerei și acțiunea personajului (promptul video)
 
 
 class TextEcran(SchemaStricta):
@@ -72,7 +75,7 @@ class Idee(IdeeClaude):
 class IdeiRaspuns(BaseModel):
     piesa_id: str
     durata: Durata
-    stil: Stil
+    format: Format
     fragment: Fragment
     idei: list[Idee]
 
@@ -83,6 +86,6 @@ class IdeeSalvata(BaseModel):
     idee: Idee
     piesa_id: str
     durata: Durata
-    stil: Stil
+    format: Format
     fragment: Fragment
     brand: Brand | None = None

@@ -1,9 +1,9 @@
-"""Presetele de montaj, câte unul pe stil."""
+"""Presetele de montaj. Acum unul singur, cinematic, pentru toate formatele."""
 
-from app.models.idei import Stil
+from app.models.idei import Format
 from app.models.montaj import Preset, StilText
 
-FONT_TITLU = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+FONT_TITLU = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"  # eticheta AI, placeholdere
 FONT_ELEGANT = "/System/Library/Fonts/Avenir Next.ttc"  # index 2 = Demi Bold
 
 # Grading de film: contrast puțin mai mare, culori ușor stinse, umbre reci și lumini calde,
@@ -17,10 +17,7 @@ GRADING_CINEMATIC = ",".join(
     ]
 )
 
-# UGC: imagine naturală de telefon, fără look de film.
-GRADING_UGC = "eq=contrast=1.03:saturation=1.06"
-
-PRESETE: dict[Stil, Preset] = {
+PRESETE: dict[str, Preset] = {
     "cinematic": Preset(
         nume="cinematic",
         tranzitie="fade",
@@ -43,29 +40,9 @@ PRESETE: dict[Stil, Preset] = {
             ridicare_px=16,
         ),
     ),
-    "ugc": Preset(
-        nume="ugc",
-        tranzitie="none",  # tăieturi seci, pe beat
-        durata_tranzitie=0.0,
-        miscari=["zoom_in", "mana", "pan_dreapta", "zoom_out", "mana", "pan_stanga"],
-        intensitate_miscare=0.12,  # pe cadre de 1–3 s: mișcare scurtă și energică
-        grading=GRADING_UGC,
-        fade_video=0.15,
-        fade_audio_final=0.8,
-        text=StilText(
-            font=FONT_TITLU,
-            marime=70,
-            culoare=(0, 0, 0),
-            contur=0,
-            pozitie_y=0.30,
-            durata_fade=0.06,
-            ridicare_px=0,
-            animatie="pop",
-            fundal=(255, 255, 255, 245),
-        ),
-    ),
 }
 
 
-def preset_pentru(stil: Stil) -> Preset:
-    return PRESETE[stil]
+def preset_pentru(format: Format) -> Preset:
+    """Toate formatele au aspect cinematic de film; diferă doar tipul de poveste."""
+    return PRESETE["cinematic"]

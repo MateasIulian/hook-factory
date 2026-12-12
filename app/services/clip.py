@@ -23,7 +23,7 @@ def cadre_din_idee(salvata: IdeeSalvata, imagini: list[Path]) -> list[CadruMonta
 def placeholdere_pentru(salvata: IdeeSalvata, folder: Path) -> list[Path]:
     """Câte o imagine de test pentru fiecare cadru (până vin imaginile Magnific)."""
     folder.mkdir(parents=True, exist_ok=True)
-    font = preset_pentru(salvata.stil).text.font
+    font = preset_pentru(salvata.format).text.font
     return [
         genereaza_placeholder(i, cadru.descriere, font, folder / f"cadru_{i:02d}.png")
         for i, cadru in enumerate(salvata.idee.cadre, start=1)
@@ -37,6 +37,6 @@ def monteaza_idee(salvata: IdeeSalvata, imagini: list[Path], iesire: Path) -> Pa
         audio=stocare.cale_audio(salvata.piesa_id),
         start_audio=salvata.fragment.start,
         durata=float(salvata.durata),
-        preset=preset_pentru(salvata.stil),
+        preset=preset_pentru(salvata.format),
         iesire=iesire,
     )

@@ -1,7 +1,7 @@
 import pytest
 
 from app.models.piesa import AnalizaAudio
-from app.services.fragment import FragmentImposibil, candidati_fragment
+from app.services.fragment import FragmentImposibil, candidati_fragment, moment_cheie
 
 
 def analiza_cu_refren(durata: float = 120.0, refren: tuple[float, float] = (60.0, 80.0)) -> AnalizaAudio:
@@ -51,3 +51,11 @@ def test_piesa_exact_cat_durata() -> None:
 def test_piesa_scurta_da_mai_putini_candidati() -> None:
     """În 120 s încap doar două ferestre de 60 s distanțate cu cel puțin 30 s."""
     assert len(candidati_fragment(analiza_cu_refren(), 60)) == 2
+
+
+def test_momentul_cheie_e_saltul_de_energie() -> None:
+    # „refrenul” intră la 70 s: într-un fragment 60–80 s, momentul-cheie e la ~10 s de la început
+    analiza = analiza_cu_refren(durata=200, refren=(70, 100))
+
+    assert moment_cheie(analiza, 60.1, 20) == pytest.approx(9.9, abs=0.6)
+    assert all(0 <= c.moment_cheie <= 20 for c in candidati_fragment(analiza, 20))

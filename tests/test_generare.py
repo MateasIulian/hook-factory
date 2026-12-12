@@ -10,18 +10,18 @@ from app.services import generare, joburi, magnific, stocare
 from app.services.prompturi_imagini import prompt_cadru, prompt_personaj
 
 
-def idee_salvata(piesa_id: str, cadre: int = 3, stil: str = "cinematic") -> IdeeSalvata:
+def idee_salvata(piesa_id: str, cadre: int = 3, format: str = "mini_film") -> IdeeSalvata:
     pas = 20 / cadre
     idee = Idee(
         idee_id=stocare.genereaza_id("i"),
         titlu="t",
         rezumat="r",
         personaj="Ana, 22 de ani",
-        cadre=[Cadru(de_la=i * pas, pana_la=(i + 1) * pas, descriere=f"scena {i}") for i in range(cadre)],
+        cadre=[Cadru(de_la=i * pas, pana_la=(i + 1) * pas, descriere=f"scena {i}", miscare="travelling lent") for i in range(cadre)],
         text_ecran=[],
     )
     salvata = IdeeSalvata(
-        idee=idee, piesa_id=piesa_id, durata=20, stil=stil, fragment=Fragment(start=0, final=20, motiv="m")
+        idee=idee, piesa_id=piesa_id, durata=20, format=format, fragment=Fragment(start=0, final=20, motiv="m")
     )
     stocare.salveaza_idee(salvata)
     return salvata
@@ -60,9 +60,10 @@ def test_fluxul_complet(magnific_fals: list, piesa_id: str, tmp_path: Path) -> N
     pasi: list[tuple[int, str]] = []
     ids: list[str] = []
 
-    clip = generare.genereaza_clip(salvata, tmp_path / "job", lambda p, e: pasi.append((p, e)), ids)
+    clip, imagini = generare.genereaza_storyboard(salvata, tmp_path / "job", lambda p, e: pasi.append((p, e)), ids)
 
     assert clip == tmp_path / "job" / "clip.mp4"
+    assert [i.name for i in imagini] == ["cadru_01.jpg", "cadru_02.jpg", "cadru_03.jpg"]
     assert magnific_fals[0] == ("personaj.jpg", None)
     assert sorted(magnific_fals[1:]) == [(f"cadru_0{i}.jpg", "c_1") for i in (1, 2, 3)]
     assert len(ids) == 4
@@ -74,7 +75,7 @@ def test_fluxul_complet(magnific_fals: list, piesa_id: str, tmp_path: Path) -> N
 def test_credite_insuficiente(magnific_fals: list, piesa_id: str, tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(magnific, "sold_credite", lambda: 100)
     with pytest.raises(generare.EroareGenerare, match="insuficiente"):
-        generare.genereaza_clip(idee_salvata(piesa_id), tmp_path, lambda p, e: None, [])
+        generare.genereaza_storyboard(idee_salvata(piesa_id), tmp_path, lambda p, e: None, [])
     assert magnific_fals == []
 
 
@@ -103,7 +104,9 @@ def test_rutele_genereaza_si_clipuri(client: TestClient, magnific_fals: list, pi
     assert corp["credite_estimate"] == 325 and corp["job"].startswith("j_")
 
     stare = asteapta_job(client, corp["job"])
-    assert set(stare) == {"job", "idee_id", "stare", "progres", "etapa", "video", "cost_credite", "eroare"}
+    assert set(stare) == {"job", "idee_id", "tip", "stare", "progres", "etapa", "video", "imagini", "cost_credite", "eroare"}
+    assert stare["tip"] == "storyboard"
+    assert stare["imagini"] == [f"/output/{corp['job']}/cadru_0{i}.jpg" for i in (1, 2, 3, 4)]
     assert stare["stare"] == "gata" and stare["progres"] == 100
     assert stare["video"] == f"/output/{corp['job']}/clip.mp4"
     assert stare["cost_credite"] == 325
@@ -137,14 +140,22 @@ def test_inexistente(client: TestClient) -> None:
 
 def test_personajul_se_refoloseste(magnific_fals: list, piesa_id: str, tmp_path: Path) -> None:
     salvata = idee_salvata(piesa_id, cadre=2)
-    generare.genereaza_clip(salvata, tmp_path / "j1", lambda p, e: None, [])
+    generare.genereaza_storyboard(salvata, tmp_path / "j1", lambda p, e: None, [])
     assert generare.estimeaza_credite(salvata) == 2 * 65  # personajul nu se mai plătește
 
     magnific_fals.clear()
     ids: list[str] = []
-    generare.genereaza_clip(salvata, tmp_path / "j2", lambda p, e: None, ids)
+    generare.genereaza_storyboard(salvata, tmp_path / "j2", lambda p, e: None, ids)
 
     assert [nume for nume, _ in magnific_fals] != [] and "personaj.jpg" not in [n for n, _ in magnific_fals]
     assert {ref for _, ref in magnific_fals} == {"c_1"}  # cadrele folosesc personajul din prima rulare
     assert (tmp_path / "j2" / "personaj.jpg").read_bytes() == b"img"
     assert len(ids) == 2
+
+
+def test_etapa_film_nu_e_implementata(client: TestClient, magnific_fals: list, piesa_id: str) -> None:
+    idee_id = idee_salvata(piesa_id).idee.idee_id
+    raspuns = client.post("/genereaza", json={"idee_id": idee_id, "etapa": "film", "storyboard_job": "j_x"})
+
+    assert raspuns.status_code == 501
+    assert magnific_fals == []

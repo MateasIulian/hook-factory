@@ -27,8 +27,12 @@ def estimeaza_credite(salvata: IdeeSalvata) -> int:
     return (len(salvata.idee.cadre) + personaj_nou) * setari().cost_credite_imagine
 
 
-def genereaza_clip(salvata: IdeeSalvata, folder: Path, raporteaza: Raporteaza, identificatori: list[str]) -> Path:
-    """Rulează tot fluxul și întoarce calea clipului. `identificatori` se completează pe parcurs (pentru cost)."""
+def genereaza_storyboard(
+    salvata: IdeeSalvata, folder: Path, raporteaza: Raporteaza, identificatori: list[str]
+) -> tuple[Path, list[Path]]:
+    """Storyboard-ul: personaj + câte o imagine pe cadru + clipul de previzualizare montat din ele.
+
+    Întoarce (clipul, imaginile cadrelor). `identificatori` se completează pe parcurs (pentru cost)."""
     folder.mkdir(parents=True, exist_ok=True)
 
     raporteaza(2, "verific creditele")
@@ -42,7 +46,7 @@ def genereaza_clip(salvata: IdeeSalvata, folder: Path, raporteaza: Raporteaza, i
     imagini = genereaza_cadre(salvata, folder, personaj, raporteaza, identificatori)
 
     raporteaza(80, "montaj")
-    return monteaza_idee(salvata, imagini, folder / "clip.mp4")
+    return monteaza_idee(salvata, imagini, folder / "clip.mp4"), imagini
 
 
 def obtine_personaj(salvata: IdeeSalvata, folder: Path, identificatori: list[str]) -> str:
