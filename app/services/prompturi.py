@@ -4,6 +4,7 @@ Toate formatele au aspect cinematic de film; diferă doar tipul de poveste.
 """
 
 from app.models.idei import Brand, CandidatFragment, Format
+from app.models.piesa import Vers
 
 SISTEM = """Ești regizor de clipuri scurte verticale (9:16) pentru TikTok și Instagram Reels, cu aspect cinematic de film.
 Lucrezi pentru un label muzical care lansează o piesă nouă. Primești versurile reale, titlul piesei,
@@ -18,8 +19,11 @@ Clipul se construiește din PLANURI și TĂIETURI:
 Reguli comune, obligatorii:
 - HOOK în primele 2 secunde: primul text apare la 0 s și oprește scroll-ul.
 - Povestea pornește din versurile reale: folosește imaginile, situațiile și emoția lor concretă.
-- Momentul-cheie al poveștii (eliberarea, poanta, schimbarea) cade exact pe momentul-cheie al fragmentului
-  (refrenul sau drop-ul), dat în secunde de la începutul clipului.
+- Legătura versuri–imagine: primești versurile fiecărui fragment cu timpii lor (secunde de la începutul clipului).
+  Fiecare tăietură ilustrează versul care se aude atunci; pe părțile instrumentale, imaginea respiră pe muzică.
+- Versul-cheie: alege din fragmentul ales versul-cheie al refrenului și scrie-l în `vers_cheie` EXACT cum apare
+  în listă (sau "" dacă fragmentul e instrumental). Momentul-cheie al poveștii (eliberarea, poanta, schimbarea)
+  cade exact pe el; fără versuri, cade pe momentul-cheie de energie al fragmentului.
 - Personajele sunt INVENTATE. Nu descrie și nu numi persoane reale, vedete sau artistul piesei.
 - Nu râdem niciodată de artist sau de piesă.
 - `personaj` e o descriere fizică detaliată și constantă (vârstă, înfățișare, păr, haine, decor),
@@ -33,8 +37,7 @@ Reguli comune, obligatorii:
 - Timpii tăieturilor sunt în secunde, relativi la începutul clipului: încep la 0, se termină la durata clipului,
   sunt consecutive și fără goluri.
 - Textul de pe ecran e scurt (maximum 8–10 cuvinte), în limba versurilor.
-- Fără conținut ofensator, violent sau sexual explicit.
-- Scrie exact 3 idei diferite între ele (situații, personaje, emoții diferite)."""
+- Fără conținut ofensator, violent sau sexual explicit."""
 
 RETETE: dict[Format, str] = {
     "mini_film": """Format: MINI-FILM, poveste cu personaj, legată de sensul versurilor.
@@ -66,36 +69,51 @@ REGULA_BRAND = """Brand partener: {nume}. {descriere}
 - Fața artistului nu apare niciodată."""
 
 
+CERINTA_IDEI = "Scrie exact 3 idei diferite între ele (situații, personaje, emoții diferite)."
+CERINTA_CONCEPT = """Scrie O SINGURĂ idee (lista `idei` are un element) care păstrează exact acest concept,
+adaptat pe fragmentul ales, cu momentul-cheie pe versul-cheie:
+<concept>
+{concept}
+</concept>"""
+
+
 def construieste_mesaj(
+    *,
     versuri: str,
     titlu: str,
     candidati: list[CandidatFragment],
+    versuri_candidati: list[list[Vers]],
     durata_piesa: float,
     durata: int,
     format: Format,
     brand: Brand | None,
     max_planuri: int,
+    concept: str | None = None,
 ) -> str:
     parti = [
         RETETE[format],
         f"Piesa: „{titlu or 'fără titlu'}”. Durata clipului: {durata} secunde. Maximum {max_planuri} planuri.",
-        _descrie_candidati(candidati, durata_piesa),
+        _descrie_candidati(candidati, versuri_candidati, durata_piesa),
         "Alege candidatul cel mai potrivit pentru un hook (ideal refrenul sau drop-ul, judecând după "
-        "poziția în piesă, energie și structura versurilor). Pune numărul lui în `candidat_ales` și "
+        "versurile lui, poziția în piesă și energie). Pune numărul lui în `candidat_ales` și "
         "explică într-o singură propoziție scurtă, în română, în `motiv_fragment`.",
+        CERINTA_CONCEPT.format(concept=concept) if concept else CERINTA_IDEI,
     ]
     if brand:
         parti.append(REGULA_BRAND.format(nume=brand.nume, descriere=brand.descriere).strip())
-    parti.append(f"Versurile piesei:\n<versuri>\n{versuri}\n</versuri>")
+    parti.append(f"Versurile întregii piese (pentru sens):\n<versuri>\n{versuri}\n</versuri>")
     return "\n\n".join(parti)
 
 
-def _descrie_candidati(candidati: list[CandidatFragment], durata_piesa: float) -> str:
-    linii = ["Fragmente candidate (energia medie e între 0 și 1; momentul-cheie = cel mai mare salt de energie):"]
-    for numar, c in enumerate(candidati, start=1):
+def _descrie_candidati(
+    candidati: list[CandidatFragment], versuri_candidati: list[list[Vers]], durata_piesa: float
+) -> str:
+    linii = ["Fragmente candidate (energia medie e între 0 și 1; momentul-cheie de energie = cel mai mare salt):"]
+    for numar, (c, versuri) in enumerate(zip(candidati, versuri_candidati, strict=True), start=1):
         pozitie = f"{c.start / durata_piesa:.0%}–{c.final / durata_piesa:.0%} din piesă"
         linii.append(
             f"{numar}. {c.start:.1f}–{c.final:.1f} s ({pozitie}), energie {c.energie_medie:.2f}, "
-            f"momentul-cheie la {c.moment_cheie:.1f} s de la începutul clipului"
+            f"momentul-cheie de energie la {c.moment_cheie:.1f} s de la începutul clipului"
         )
+        linii += [f"   {v.de_la:5.1f}–{v.pana_la:5.1f} s  {v.text}" for v in versuri] or ["   (instrumental, fără versuri)"]
     return "\n".join(linii)

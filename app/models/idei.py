@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.models.baza import SchemaStricta
+from app.models.piesa import Vers
 
 Durata = Literal[20, 40, 60]
 Format = Literal["mini_film", "teaser_film", "pov", "dans_tranzitie", "contrast_amuzant"]
@@ -27,7 +28,8 @@ class Fragment(BaseModel):
     start: float
     final: float
     motiv: str
-    moment_cheie: float | None = None  # secunde de la începutul clipului: saltul de energie (refren/drop)
+    moment_cheie: float | None = None  # secunde de la începutul clipului: versul-cheie sau saltul de energie
+    versuri: list[Vers] = []  # adăugire opțională după v5: versurile din fragment, timpi relativi la clip
 
 
 class CandidatFragment(BaseModel):
@@ -50,6 +52,7 @@ class Cadru(SchemaStricta):
     de_la: float
     pana_la: float
     plan: int  # numărul planului din `planuri`, de la 1
+    vers: str = ""  # adăugire opțională după v5: versul care se aude în tăietură ("" = instrumental)
 
 
 class TextEcran(SchemaStricta):
@@ -74,6 +77,7 @@ class RaspunsClaude(SchemaStricta):
 
     candidat_ales: int
     motiv_fragment: str
+    vers_cheie: str  # versul-cheie al refrenului din fragmentul ales, exact ca în listă ("" dacă e instrumental)
     idei: list[IdeeClaude]
 
 

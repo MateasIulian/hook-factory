@@ -4,6 +4,7 @@ import logging
 
 from app.config import setari
 from app.models.idei import (
+    Cadru,
     CandidatFragment,
     Fragment,
     Idee,
@@ -14,45 +15,63 @@ from app.models.idei import (
     RaspunsClaude,
     TextEcran,
 )
+from app.models.piesa import Vers
 from app.services import stocare
 from app.services.aliniere import aliniaza_idee, beaturi_relative
 from app.services.claude import EroareClaude, cere_structurat
-from app.services.fragment import candidat_ales, candidati_fragment
+from app.services.fragment import candidat_ales, candidati_fragment, versuri_in_fragment
 from app.services.prompturi import SISTEM, construieste_mesaj
 
 log = logging.getLogger(__name__)
 
 NUMAR_IDEI = 3
+PRAG_POTRIVIRE = 0.5  # cât trebuie să semene versul-cheie scris de Claude cu un vers din fragment
+PRAG_VERS = 0.3  # cât din tăietură trebuie să acopere un vers ca să fie „versul ei”
+MIN_VERS_S = 1.0  # secunde: sub atât, un rest de vers nu definește tăietura
 DURATA_TITLU_FINAL = 2.5  # secunde, la teaser_film
 
 
-def propune_idei(cerere: IdeiCerere) -> IdeiRaspuns:
+def propune_idei(cerere: IdeiCerere, concept: str | None = None) -> IdeiRaspuns:
+    """3 idei noi sau, cu `concept`, o singură idee care păstrează conceptul dat (regenerare)."""
     analiza = stocare.citeste_analiza(cerere.piesa_id)
-    versuri = stocare.citeste_versuri(cerere.piesa_id)
     titlu = stocare.citeste_titlu(cerere.piesa_id)
+    versuri_timp = stocare.citeste_versuri_timp(cerere.piesa_id)
     start_ales = stocare.citeste_start_ales(cerere.piesa_id)
     candidati = (
         [candidat_ales(analiza, start_ales, cerere.durata)]
         if start_ales is not None
         else candidati_fragment(analiza, cerere.durata)
     )
+    versuri_candidati = [versuri_in_fragment(versuri_timp, c.start, c.final) for c in candidati]
 
     limita = max_planuri(cerere.durata)
+    numar = 1 if concept else NUMAR_IDEI
     mesaj = construieste_mesaj(
-        versuri, titlu, candidati, analiza.durata, cerere.durata, cerere.format, cerere.brand, limita
+        versuri=stocare.citeste_versuri(cerere.piesa_id),
+        titlu=titlu,
+        candidati=candidati,
+        versuri_candidati=versuri_candidati,
+        durata_piesa=analiza.durata,
+        durata=cerere.durata,
+        format=cerere.format,
+        brand=cerere.brand,
+        max_planuri=limita,
+        concept=concept,
     )
     raspuns = cere_structurat(SISTEM, mesaj, RaspunsClaude)
-    if len(raspuns.idei) < NUMAR_IDEI:
-        raise EroareClaude(f"Claude a trimis {len(raspuns.idei)} idei în loc de {NUMAR_IDEI}.")
+    if len(raspuns.idei) < numar:
+        raise EroareClaude(f"Claude a trimis {len(raspuns.idei)} idei în loc de {numar}.")
 
-    fragment = fragment_ales(candidati[alege_candidat(raspuns.candidat_ales, len(candidati))], raspuns.motiv_fragment)
+    ales = alege_candidat(raspuns.candidat_ales, len(candidati))
+    fragment = fragment_ales(candidati[ales], raspuns.motiv_fragment, versuri_candidati[ales], raspuns.vers_cheie)
     beaturi = beaturi_relative(analiza.beaturi, fragment.start, fragment.final)
 
     idei = []
-    for idee in raspuns.idei[:NUMAR_IDEI]:
+    for idee in raspuns.idei[:numar]:
         if cerere.format == "teaser_film" and titlu:
             idee = cu_titlu_final(idee, titlu, cerere.durata)
         idee = normalizeaza_planuri(aliniaza_idee(idee, beaturi, cerere.durata), limita)  # după aliniere
+        idee = idee.model_copy(update={"cadre": cu_versuri(idee.cadre, fragment.versuri)})
         idei.append(Idee(idee_id=stocare.genereaza_id("i"), **idee.model_dump()))
 
     for idee in idei:
@@ -92,8 +111,43 @@ def normalizeaza_planuri(idee: IdeeClaude, limita: int) -> IdeeClaude:
     return idee.model_copy(update={"planuri": [planuri[v] for v in ordine], "cadre": renumerotate})
 
 
-def fragment_ales(candidat: CandidatFragment, motiv: str) -> Fragment:
-    return Fragment(start=candidat.start, final=candidat.final, motiv=motiv, moment_cheie=candidat.moment_cheie)
+def fragment_ales(candidat: CandidatFragment, motiv: str, versuri: list[Vers], vers_cheie: str) -> Fragment:
+    """Fragmentul ales, cu versurile lui; momentul-cheie trece pe versul-cheie, dacă îl găsim."""
+    vers = gaseste_vers(versuri, vers_cheie)
+    moment = vers.de_la if vers else candidat.moment_cheie
+    return Fragment(start=candidat.start, final=candidat.final, motiv=motiv, moment_cheie=moment, versuri=versuri)
+
+
+def gaseste_vers(versuri: list[Vers], text: str) -> Vers | None:
+    """Versul din fragment care seamănă cel mai mult cu `text` (cuvinte comune), preferând aparițiile întregi."""
+    cautate = _cuvinte(text)
+    if not cautate:
+        return None
+    scoruri = [(len(cautate & _cuvinte(v.text)) / len(cautate | _cuvinte(v.text)), v.pana_la - v.de_la, v) for v in versuri]
+    scor, _, vers = max(scoruri, key=lambda s: (round(s[0], 2), s[1]), default=(0, 0, None))
+    return vers if scor >= PRAG_POTRIVIRE else None
+
+
+def cu_versuri(cadre: list[Cadru], versuri: list[Vers]) -> list[Cadru]:
+    """Fiecare tăietură primește versul care se aude cel mai mult în ea ("" dacă e instrumentală).
+
+    Un vers contează dacă acoperă cel puțin PRAG_VERS din tăietură sau dacă măcar jumătate din el
+    (și minimum MIN_VERS_S secunde) se aude în ea: resturile de vers tăiate la margini nu contează."""
+    rezultat = []
+    for cadru in cadre:
+        candidati = []
+        for v in versuri:
+            suprapunere = min(cadru.pana_la, v.pana_la) - max(cadru.de_la, v.de_la)
+            pe_cadru = suprapunere >= PRAG_VERS * (cadru.pana_la - cadru.de_la)
+            vers_intreg = suprapunere >= max(0.5 * (v.pana_la - v.de_la), MIN_VERS_S)
+            if pe_cadru or vers_intreg:
+                candidati.append((suprapunere, v.text))
+        rezultat.append(cadru.model_copy(update={"vers": max(candidati)[1] if candidati else ""}))
+    return rezultat
+
+
+def _cuvinte(text: str) -> set[str]:
+    return {c.strip(".,!?;:\"'„”…-").casefold() for c in text.split()} - {""}
 
 
 def cu_titlu_final(idee: IdeeClaude, titlu: str, durata: float) -> IdeeClaude:

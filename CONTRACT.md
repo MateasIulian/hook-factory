@@ -10,6 +10,23 @@ Până e gata serverul, interfața folosește exemplele de mai jos ca date false
 | Data | Unde | Ce | Ce trebuie să facă interfața |
 |---|---|---|---|
 | 12.12 | `POST /piesa`, câmpul `versuri` | **Devine opțional.** Dacă lipsește sau e gol, serverul transcrie versurile automat (Whisper) și le salvează. | Nimic. Poate trimite versuri ca înainte. Dacă nu le trimite, răspunsul durează mai mult (~1 min). |
+| 12.12 | `POST /idei`, răspuns: `fragment.versuri` | **Câmp nou, opțional:** versurile care se aud în fragment, `[{ "de_la", "pana_la", "text" }]`, timpi relativi la începutul clipului. Listă goală dacă fragmentul e instrumental. | Nimic; îl poate ignora sau afișa. |
+| 12.12 | `POST /idei`, răspuns: `idei[].cadre[].vers` | **Câmp nou, opțional:** versul care se aude în tăietură; `""` pe părțile instrumentale. `fragment.moment_cheie` cade acum pe versul-cheie al refrenului, când fragmentul are versuri. | Nimic; îl poate ignora sau afișa. |
+
+Exemplu pentru cele două câmpuri noi de la `/idei`:
+```json
+"fragment": {
+  "start": 116.8, "final": 136.8, "motiv": "…", "moment_cheie": 7.6,
+  "versuri": [
+    { "de_la": 0.4, "pana_la": 2.3, "text": "Paharul e cu venin" },
+    { "de_la": 7.6, "pana_la": 10.0, "text": "Da, hop, hop, hop, hop, hop" }
+  ]
+},
+"cadre": [
+  { "de_la": 0.0, "pana_la": 2.3, "plan": 1, "vers": "Paharul e cu venin" },
+  { "de_la": 12.1, "pana_la": 20.0, "plan": 4, "vers": "" }
+]
+```
 
 ## Reguli generale
 - Server: `http://localhost:8000`. CORS e deschis pentru interfață.

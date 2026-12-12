@@ -28,7 +28,7 @@ def idee_falsa(titlu: str) -> dict[str, Any]:
 
 
 RASPUNS_FALS = RaspunsClaude.model_validate(
-    {"candidat_ales": 1, "motiv_fragment": "intră refrenul", "idei": [idee_falsa(t) for t in "ABC"]}
+    {"candidat_ales": 1, "motiv_fragment": "intră refrenul", "vers_cheie": "", "idei": [idee_falsa(t) for t in "ABC"]}
 )
 
 
@@ -169,3 +169,46 @@ def test_fragment_ales_de_om(client: TestClient, piesa_id: str, mesaje: list[str
     stocare.salveaza_start_ales(piesa_id, None)
     corp = client.post("/idei", json={"piesa_id": piesa_id, "durata": 20, "format": "mini_film"}).json()
     assert corp["fragment"]["start"] == pytest.approx(60.1, abs=0.3)  # înapoi la alegerea automată
+
+
+def test_legatura_versuri_imagine(client: TestClient, piesa_id: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.models.piesa import Vers
+
+    stocare.salveaza_start_ales(piesa_id, 60.1)
+    stocare.salveaza_versuri_timp(piesa_id, [
+        Vers(de_la=58.0, pana_la=61.0, text="Vers dinainte"),
+        Vers(de_la=61.1, pana_la=64.0, text="Mă lași să plec"),
+        Vers(de_la=66.0, pana_la=70.0, text="Hai, sună-mă o dată"),
+    ])
+    stocare.salveaza_versuri(piesa_id, "Vers dinainte\nMă lași să plec\nHai, sună-mă o dată")
+    trimise: list[str] = []
+    raspuns_cu_vers = RASPUNS_FALS.model_copy(update={"vers_cheie": "hai, suna-ma o data", "idei": RASPUNS_FALS.idei[:1]})
+    raspuns_cu_vers = raspuns_cu_vers.model_copy(update={"vers_cheie": "Hai, sună-mă o dată"})
+
+    def cere(sistem: str, mesaj: str, schema: type) -> RaspunsClaude:
+        trimise.append(mesaj)
+        return raspuns_cu_vers
+
+    monkeypatch.setattr(serviciu_idei, "cere_structurat", cere)
+    raspuns = serviciu_idei.propune_idei(
+        serviciu_idei.IdeiCerere(piesa_id=piesa_id, durata=20, format="mini_film"), concept="Lumina de pe hol: ..."
+    )
+
+    fragment = raspuns.fragment
+    assert [v.text for v in fragment.versuri][-1] == "Hai, sună-mă o dată"
+    assert fragment.moment_cheie == pytest.approx(66.0 - fragment.start, abs=0.01)  # pe versul-cheie
+    assert len(raspuns.idei) == 1
+    assert [c.vers for c in raspuns.idei[0].cadre] == ["Mă lași să plec", "Hai, sună-mă o dată"]
+    assert "Mă lași să plec" in trimise[0] and "O SINGURĂ idee" in trimise[0] and "Lumina de pe hol" in trimise[0]
+
+
+def test_vers_instrumental_si_potrivire() -> None:
+    from app.models.idei import Cadru
+    from app.models.piesa import Vers
+
+    versuri = [Vers(de_la=0.0, pana_la=0.4, text="Da, hop, hop"), Vers(de_la=7.6, pana_la=10.0, text="Da, hop, hop")]
+    assert serviciu_idei.gaseste_vers(versuri, "da hop hop").de_la == 7.6  # aparitia întreagă, nu ciotul
+    assert serviciu_idei.gaseste_vers(versuri, "alt vers deloc") is None
+
+    cadre = serviciu_idei.cu_versuri([Cadru(de_la=0, pana_la=5, plan=1), Cadru(de_la=7, pana_la=11, plan=2)], versuri)
+    assert [c.vers for c in cadre] == ["", "Da, hop, hop"]  # 0.4 s din 5 s nu ajunge

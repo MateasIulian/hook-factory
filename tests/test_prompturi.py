@@ -3,6 +3,7 @@ from typing import get_args
 import pytest
 
 from app.models.idei import Brand, CandidatFragment, Format
+from app.models.piesa import Vers
 from app.services.prompturi import RETETE, SISTEM, construieste_mesaj
 
 CANDIDATI = [
@@ -15,24 +16,40 @@ def test_fiecare_format_are_reteta() -> None:
     assert set(RETETE) == set(get_args(Format))
 
 
+VERSURI = [[Vers(de_la=7.4, pana_la=10.3, text="Am să țin minte")], []]
+
+
+def mesaj(format: str = "mini_film", brand: Brand | None = None, titlu: str = "Sună-mă", concept: str | None = None) -> str:
+    return construieste_mesaj(
+        versuri="Refren de test", titlu=titlu, candidati=CANDIDATI, versuri_candidati=VERSURI, durata_piesa=200.0,
+        durata=20, format=format, brand=brand, max_planuri=6, concept=concept,
+    )
+
+
 def test_reguli_comune_in_sistem() -> None:
     for regula in (
         "HOOK în primele 2 secunde", "versurile reale", "momentul-cheie", "Nu râdem niciodată",
-        "`miscare`", "`planuri`", "2–3 tăieturi", "numărul maxim de planuri",
+        "`miscare`", "`planuri`", "2–3 tăieturi", "numărul maxim de planuri", "`vers_cheie`", "Legătura versuri–imagine",
     ):
         assert regula in SISTEM
 
 
 @pytest.mark.parametrize("format", get_args(Format))
 def test_mesaj_pentru_fiecare_format(format: str) -> None:
-    mesaj = construieste_mesaj("Refren de test", "Sună-mă", CANDIDATI, 200.0, 20, format, None, 6)
+    text = mesaj(format)
 
-    assert RETETE[format] in mesaj
-    assert all(RETETE[alt] not in mesaj for alt in RETETE if alt != format)
-    assert "Piesa: „Sună-mă”. Durata clipului: 20 secunde. Maximum 6 planuri." in mesaj
-    assert "1. 60.0–80.0 s (30%–40% din piesă), energie 0.95, momentul-cheie la 7.5 s" in mesaj
-    assert "<versuri>\nRefren de test\n</versuri>" in mesaj
-    assert "Brand partener" not in mesaj
+    assert RETETE[format] in text
+    assert all(RETETE[alt] not in text for alt in RETETE if alt != format)
+    assert "Piesa: „Sună-mă”. Durata clipului: 20 secunde. Maximum 6 planuri." in text
+    assert "1. 60.0–80.0 s (30%–40% din piesă), energie 0.95, momentul-cheie de energie la 7.5 s" in text
+    assert "    7.4– 10.3 s  Am să țin minte" in text and "(instrumental, fără versuri)" in text
+    assert "<versuri>\nRefren de test\n</versuri>" in text
+    assert "exact 3 idei" in text and "Brand partener" not in text
+
+
+def test_mesaj_concept() -> None:
+    text = mesaj(concept="Biletul expirat: Mara rupe biletul pe refren.")
+    assert "O SINGURĂ idee" in text and "Biletul expirat" in text and "exact 3 idei" not in text
 
 
 def test_teaser_cere_titlul_la_final() -> None:
@@ -41,8 +58,8 @@ def test_teaser_cere_titlul_la_final() -> None:
 
 def test_mesaj_cu_brand() -> None:
     brand = Brand(nume="Fresh Cola", descriere="răcoritoare la doză")
-    mesaj = construieste_mesaj("x", "", CANDIDATI, 200.0, 40, "pov", brand, 12)
+    text = mesaj("pov", brand, titlu="")
 
-    assert "Brand partener: Fresh Cola. răcoritoare la doză" in mesaj
-    assert "Nu e reclamă" in mesaj
-    assert "Piesa: „fără titlu”" in mesaj
+    assert "Brand partener: Fresh Cola. răcoritoare la doză" in text
+    assert "Nu e reclamă" in text
+    assert "Piesa: „fără titlu”" in text
