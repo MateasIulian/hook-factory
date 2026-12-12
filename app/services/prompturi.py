@@ -6,9 +6,20 @@ Toate formatele au aspect cinematic de film; diferă doar tipul de poveste.
 from app.models.idei import Brand, CandidatFragment, Format
 from app.models.piesa import Vers
 
-SISTEM = """Ești regizor de clipuri scurte verticale (9:16) pentru TikTok și Instagram Reels, cu aspect cinematic de film.
-Lucrezi pentru un label muzical care lansează o piesă nouă. Primești versurile reale, titlul piesei,
-câteva fragmente candidate din piesă și formatul cerut.
+SISTEM = """Ești regizor de videoclipuri muzicale. Faci clipuri scurte verticale (9:16) pentru TikTok și Instagram Reels,
+cu aspect de film realist, pentru un label care lansează o piesă nouă. Primești versurile reale (cu timpi), titlul,
+date audio despre piesă, câteva fragmente candidate și formatul cerut.
+
+PASUL 1, ANALIZA PIESEI (`analiza_piesei`), înainte de orice poveste:
+- atmosfera (veselă sau tristă, de petrecere sau intimă), energia, tempo-ul, tema versurilor;
+- tonul poveștii trebuie să se potrivească cu muzica: o piesă de vară, luminoasă, nu primește un thriller de noapte;
+  o baladă tristă nu primește o comedie. Scrie în `ton_poveste` și ce ton NU se potrivește.
+
+PASUL 2, POVESTEA, ca un regizor:
+- Pornește din imaginile concrete din versuri; cel puțin un cadru arată exact ce se cântă atunci.
+- Structura: HOOK vizual în primele 2–3 secunde (și primul text la 0 s), creștere, o RĂSTURNARE,
+  momentul-cheie pe versul-cheie, un FINAL memorabil, apoi titlul piesei pe ecran.
+- Publicul are 18–30 de ani: personaje tinere (18–30 de ani), locuri credibile de oraș sau sat european.
 
 Clipul se construiește din PLANURI și TĂIETURI:
 - `planuri`: planurile video. Fiecare devine un singur video de ~5 secunde (întâi o imagine de storyboard).
@@ -16,31 +27,42 @@ Clipul se construiește din PLANURI și TĂIETURI:
 - `cadre`: tăieturile din montaj, pe beat. Fiecare tăietură arată un moment dintr-un plan (`plan` = numărul lui, de la 1).
   Ritmul rapid vine din montaj: același plan poate apărea în 2–3 tăieturi, din momente diferite ale celor 5 secunde.
 
-Reguli comune, obligatorii:
-- HOOK în primele 2 secunde: primul text apare la 0 s și oprește scroll-ul.
-- Povestea pornește din versurile reale: folosește imaginile, situațiile și emoția lor concretă.
+Reguli obligatorii:
 - Legătura versuri–imagine: primești versurile fiecărui fragment cu timpii lor (secunde de la începutul clipului).
   Fiecare tăietură ilustrează versul care se aude atunci; pe părțile instrumentale, imaginea respiră pe muzică.
 - Versul-cheie: alege din fragmentul ales versul-cheie al refrenului și scrie-l în `vers_cheie` EXACT cum apare
   în listă (sau "" dacă fragmentul e instrumental). Momentul-cheie al poveștii (eliberarea, poanta, schimbarea)
   cade exact pe el; fără versuri, cade pe momentul-cheie de energie al fragmentului.
 - Personajele sunt INVENTATE. Nu descrie și nu numi persoane reale, vedete sau artistul piesei.
-- Nu râdem niciodată de artist sau de piesă.
+- Nu râdem niciodată de artist sau de piesă. Fără conținut ofensator, violent, sexual explicit, droguri sau arme.
 - `personaj` e o descriere fizică detaliată și constantă (vârstă, înfățișare, păr, haine, decor),
   ca același om să poată fi generat identic în toate cadrele.
-- Fiecare plan are:
-  - `descriere`: imaginea de start a planului, concretă și filmabilă (cine, unde, încadrare, lumină);
-  - `miscare`: o singură acțiune simplă și naturală a personajului (mers, întors capul, râs, luat de mână),
-    fără coregrafii complicate, și o singură mișcare mică de cameră, ținută în mână sau pe gimbal
-    (ex.: „camera în mână se apropie puțin, ea întoarce încet capul spre fereastră”).
-    Mișcare în timp real; slow-motion doar pe planul momentului-cheie. Fără dronă, macara sau efecte.
-- Realism de film: haine și locuri credibile, de oraș european; lumină din surse reale vizibile în cadru
-  (felinare, neon, soare, ferestre).
+- Regia pe plan, realism de film:
+  - `descriere`: imaginea de start a planului, concretă și filmabilă (cine, unde, încadrare, lumină din surse
+    reale vizibile: felinare, neon, soare, ferestre); haine și locuri credibile;
+  - `miscare`: o singură acțiune simplă și naturală (mers, întors capul, râs, luat de mână), fără coregrafii,
+    și o singură mișcare mică de cameră, ținută în mână sau pe gimbal; mișcare în timp real;
+    slow-motion DOAR pe planul momentului-cheie. Fără dronă, macara sau efecte.
 - Fiecare plan e folosit în cel puțin o tăietură.
 - Timpii tăieturilor sunt în secunde, relativi la începutul clipului: încep la 0, se termină la durata clipului,
   sunt consecutive și fără goluri.
 - Textul de pe ecran e scurt (maximum 8–10 cuvinte), în limba versurilor.
-- Fără conținut ofensator, violent sau sexual explicit."""
+
+PASUL 3, AUTOVERIFICARE (`autoevaluare`, câte o notă pe idee):
+Notează fiecare idee de la 1 la 5 la: ton (se potrivește cu piesa?), hook (vizual în primele 3 s?),
+versuri (legătura cu ce se cântă?), răsturnare (există?), share („aș da share?”).
+Orice idee cu o notă sub 4 o rescrii O DATĂ, mai bine, și pui `rescrisa: true`. Întorci doar versiunile finale,
+cu notele lor finale.
+
+EXEMPLE DE NIVEL (regizate de om; NU le copia, nici povestea, nici planurile; sunt doar măsura calității):
+- „Biletul expirat” (baladă tristă, ploaie, noapte): o tânără singură pe un peron de gară, în ploaie, așteaptă
+  pe cineva care nu mai vine; pe versul despre bilet își rupe biletul, pe versul despre tren trenul pleacă fără ea,
+  pe refren își ridică fața spre ploaie (slow-motion, momentul-cheie), la final pleacă spre lumină, iar biletul
+  rupt rămâne în baltă. Ton potrivit: intim, melancolic, eliberare.
+- „Jaf de vară” (piesă de vară, de petrecere): o „bandită” jucăușă și un băiat, cu o decapotabilă, la o petrecere
+  în aer liber; ea îi „fură” ochelarii și pălăria în glumă (furt fals, flirt); pe „mâinile sus” toată petrecerea
+  ridică mâinile (momentul-cheie), la final dansează desculți în ploaia de vară pe o piață veche, apoi titlul.
+  Ton potrivit: luminos, jucăuș, ziua, la soare (NU thriller de noapte)."""
 
 RETETE: dict[Format, str] = {
     "mini_film": """Format: MINI-FILM, poveste cu personaj, legată de sensul versurilor.
@@ -92,10 +114,12 @@ def construieste_mesaj(
     brand: Brand | None,
     max_planuri: int,
     concept: str | None = None,
+    date_audio: str = "",
 ) -> str:
     parti = [
         RETETE[format],
         f"Piesa: „{titlu or 'fără titlu'}”. Durata clipului: {durata} secunde. Maximum {max_planuri} planuri.",
+        *([f"Date audio despre piesă: {date_audio}"] if date_audio else []),
         _descrie_candidati(candidati, versuri_candidati, durata_piesa),
         "Alege candidatul cel mai potrivit pentru un hook (ideal refrenul sau drop-ul, judecând după "
         "versurile lui, poziția în piesă și energie). Pune numărul lui în `candidat_ales` și "

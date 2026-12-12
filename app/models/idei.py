@@ -72,13 +72,36 @@ class IdeeClaude(SchemaStricta):
     text_ecran: list[TextEcran]
 
 
+class AnalizaPiesei(SchemaStricta):
+    """Ce a înțeles regizorul din piesă înainte de poveste."""
+
+    atmosfera: str  # ex. veselă de vară, tristă și intimă, de petrecere
+    energie: str  # ex. mare, dansantă / mică, lentă
+    tema: str  # tema versurilor, într-o frază
+    ton_poveste: str  # tonul potrivit pentru poveste (și ce ton NU se potrivește)
+
+
+class NotaIdee(SchemaStricta):
+    """Autoevaluarea unei idei, note de la 1 la 5."""
+
+    titlu: str
+    ton: int  # tonul se potrivește cu piesa?
+    hook: int  # hook vizual în primele 3 s?
+    versuri: int  # legătura cu versurile, măcar un cadru arată ce se cântă?
+    rasturnare: int  # are o răsturnare?
+    share: int  # „aș da share?”
+    rescrisa: bool  # a fost rescrisă după prima notare
+
+
 class RaspunsClaude(SchemaStricta):
     """Schema răspunsului structurat cerut de la Claude."""
 
+    analiza_piesei: AnalizaPiesei
     candidat_ales: int
     motiv_fragment: str
     vers_cheie: str  # versul-cheie al refrenului din fragmentul ales, exact ca în listă ("" dacă e instrumental)
     idei: list[IdeeClaude]
+    autoevaluare: list[NotaIdee]  # câte una pe idee, pentru versiunea finală
 
 
 class Idee(IdeeClaude):
@@ -102,3 +125,5 @@ class IdeeSalvata(BaseModel):
     format: Format
     fragment: Fragment
     brand: Brand | None = None
+    analiza_piesei: AnalizaPiesei | None = None  # intern: cum a citit regizorul piesa
+    autoevaluare: NotaIdee | None = None  # intern: notele ideii

@@ -20,6 +20,7 @@ from app.models.idei import (
 from app.models.piesa import Vers
 from app.services import stocare
 from app.services.aliniere import aliniaza_idee, beaturi_relative
+from app.services.audio import EroareAudio, tonalitate
 from app.services.claude import EroareClaude, cere_structurat
 from app.services.fragment import candidat_ales, candidati_fragment, versuri_in_fragment
 from app.services.prompturi import SISTEM, construieste_mesaj
@@ -69,6 +70,7 @@ def propune_idei_intern(
         brand=cerere.brand,
         max_planuri=limita,
         concept=concept,
+        date_audio=descrie_audio(piesa_id, analiza),
     )
     raspuns = cere_structurat(SISTEM, mesaj, RaspunsClaude)
     if len(raspuns.idei) < numar:
@@ -80,12 +82,13 @@ def propune_idei_intern(
 
     idei = []
     for idee in raspuns.idei[:numar]:
-        if cerere.format == "teaser_film" and titlu:
+        if titlu:  # structura de videoclip se încheie cu titlul piesei, la toate formatele
             idee = cu_titlu_final(idee, titlu, cerere.durata)
         idee = normalizeaza_planuri(aliniaza_idee(idee, beaturi, cerere.durata), limita)  # după aliniere
         idee = idee.model_copy(update={"cadre": cu_versuri(idee.cadre, fragment.versuri)})
         idei.append(Idee(idee_id=stocare.genereaza_id("i"), **idee.model_dump()))
 
+    note = {n.titlu: n for n in raspuns.autoevaluare}
     for idee in idei:
         stocare.salveaza_idee(
             IdeeSalvata(
@@ -95,12 +98,29 @@ def propune_idei_intern(
                 format=cerere.format,
                 fragment=fragment,
                 brand=cerere.brand,
+                analiza_piesei=raspuns.analiza_piesei,
+                autoevaluare=note.get(idee.titlu),
             )
         )
+    log.info("Analiza piesei: %s", raspuns.analiza_piesei.model_dump())
+    for nota in raspuns.autoevaluare:
+        log.info("Autoevaluare „%s”: %s", nota.titlu, nota.model_dump(exclude={"titlu"}))
     log.info("Idei %s pentru %s: %s", cerere.format, cerere.piesa_id, [i.idee_id for i in idei])
     return IdeiRaspuns(
         piesa_id=cerere.piesa_id, durata=cerere.durata, format=cerere.format, fragment=fragment, idei=idei
     )
+
+
+def descrie_audio(piesa_id: str, analiza) -> str:
+    """Datele audio pentru regizor: tempo, energie, tonalitate (indicii despre caracterul piesei)."""
+    energie = sum(analiza.energie) / max(len(analiza.energie), 1)
+    text = f"tempo {analiza.bpm:.0f} BPM, energie medie {energie:.2f} (0–1)"
+    try:
+        nota, mod = tonalitate(stocare.cale_audio(piesa_id))
+    except EroareAudio:
+        return text + "."
+    caracter = "de obicei luminoasă" if mod == "major" else "de obicei melancolică sau tensionată"
+    return f"{text}, tonalitate estimată {nota} {mod} ({caracter}; e doar un indiciu, decide împreună cu versurile)."
 
 
 def max_planuri(durata: int) -> int:

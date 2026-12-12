@@ -28,7 +28,14 @@ def idee_falsa(titlu: str) -> dict[str, Any]:
 
 
 RASPUNS_FALS = RaspunsClaude.model_validate(
-    {"candidat_ales": 1, "motiv_fragment": "intră refrenul", "vers_cheie": "", "idei": [idee_falsa(t) for t in "ABC"]}
+    {
+        "analiza_piesei": {"atmosfera": "tristă", "energie": "mică", "tema": "despărțire", "ton_poveste": "intim, nu comedie"},
+        "candidat_ales": 1, "motiv_fragment": "intră refrenul", "vers_cheie": "",
+        "idei": [idee_falsa(t) for t in "ABC"],
+        "autoevaluare": [
+            {"titlu": t, "ton": 5, "hook": 4, "versuri": 4, "rasturnare": 4, "share": 4, "rescrisa": t == "B"} for t in "ABC"
+        ],
+    }
 )
 
 
@@ -212,3 +219,13 @@ def test_vers_instrumental_si_potrivire() -> None:
 
     cadre = serviciu_idei.cu_versuri([Cadru(de_la=0, pana_la=5, plan=1), Cadru(de_la=7, pana_la=11, plan=2)], versuri)
     assert [c.vers for c in cadre] == ["", "Da, hop, hop"]  # 0.4 s din 5 s nu ajunge
+
+
+def test_analiza_si_notele_se_salveaza(client: TestClient, piesa_id: str, mesaje: list[str]) -> None:
+    corp = client.post("/idei", json={"piesa_id": piesa_id, "durata": 20, "format": "pov"}).json()
+
+    salvata = stocare.citeste_idee(corp["idei"][1]["idee_id"])
+    assert salvata.analiza_piesei.ton_poveste == "intim, nu comedie"
+    assert salvata.autoevaluare.rescrisa is True
+    assert "analiza_piesei" not in corp and "autoevaluare" not in corp["idei"][0]  # contractul rămâne neschimbat
+    assert "Date audio despre piesă: tempo" in mesaje[0]

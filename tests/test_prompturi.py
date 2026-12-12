@@ -28,10 +28,13 @@ def mesaj(format: str = "mini_film", brand: Brand | None = None, titlu: str = "S
 
 def test_reguli_comune_in_sistem() -> None:
     for regula in (
-        "HOOK în primele 2 secunde", "versurile reale", "momentul-cheie", "Nu râdem niciodată",
-        "`miscare`", "`planuri`", "2–3 tăieturi", "numărul maxim de planuri", "`vers_cheie`", "Legătura versuri–imagine",
+        "ANALIZA PIESEI", "ton_poveste", "HOOK vizual în primele 2–3 secunde", "RĂSTURNARE", "FINAL memorabil",
+        "18–30 de ani", "european", "versurile reale", "momentul-cheie", "Nu râdem niciodată",
+        "`miscare`", "`planuri`", "2–3 tăieturi", "numărul maxim de planuri", "`vers_cheie`",
+        "Legătura versuri–imagine", "AUTOVERIFICARE", "aș da share", "rescrisa", "NU le copia",
+        "Biletul expirat", "Jaf de vară", "slow-motion DOAR pe planul momentului-cheie",
     ):
-        assert regula in SISTEM
+        assert regula in SISTEM, regula
 
 
 @pytest.mark.parametrize("format", get_args(Format))

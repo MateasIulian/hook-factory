@@ -59,3 +59,21 @@ def analizeaza_piesa(cale: Path) -> AnalizaAudio:
     )
     log.info("Analiză gata: %.1f s, %.1f BPM, %d beat-uri", analiza.durata, bpm, len(beaturi))
     return analiza
+
+
+# Profilele Krumhansl–Schmuckler: cât de „acasă” sună fiecare treaptă într-o tonalitate majoră / minoră.
+PROFIL_MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]
+PROFIL_MINOR = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17]
+NOTE = ["Do", "Do#", "Re", "Mi♭", "Mi", "Fa", "Fa#", "Sol", "La♭", "La", "Si♭", "Si"]
+
+
+def tonalitate(cale: Path) -> tuple[str, str]:
+    """Tonalitatea estimată (nota, „major” sau „minor”) din media cromei: indiciu pentru caracterul piesei."""
+    croma = librosa.feature.chroma_cqt(y=incarca_audio(cale), sr=RATA_ESANTIONARE).mean(axis=1)
+    scoruri = [
+        (float(np.corrcoef(croma, np.roll(profil, k))[0, 1]), NOTE[k], mod)
+        for k in range(12)
+        for mod, profil in (("major", PROFIL_MAJOR), ("minor", PROFIL_MINOR))
+    ]
+    _, nota, mod = max(scoruri)
+    return nota, mod
