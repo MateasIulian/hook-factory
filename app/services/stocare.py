@@ -75,16 +75,23 @@ def salveaza_versuri_timp(piesa_id: str, versuri: list[Vers]) -> None:
 
 
 def citeste_versuri_timp(piesa_id: str) -> list[Vers]:
-    """Versurile cu timpi. Dacă textul a fost corectat păstrând numărul de rânduri, textul corectat
-    preia timpii lui Whisper rând cu rând; altfel rămâne textul lui Whisper (timpii lui sunt cei siguri)."""
+    """Versurile cu timpi: textul corectat de om, cu timpii lui Whisper.
+
+    Același număr de rânduri: rând cu rând. Altfel: potrivire pe cuvinte (aliniere_versuri),
+    ca textul corectat să păstreze timpii chiar dacă rândurile au fost unite sau despărțite."""
+    from app.services.aliniere_versuri import (
+        aliniaza_versuri,  # import local: aliniere_versuri e un serviciu
+    )
+
     cale = dir_piesa(piesa_id) / FISIER_VERSURI_TIMP
     if not cale.is_file():
         return []
     versuri = [Vers.model_validate(v) for v in json.loads(cale.read_text("utf-8"))]
-    corectate = [r.strip() for r in citeste_versuri(piesa_id).splitlines() if r.strip()]
+    text = citeste_versuri(piesa_id)
+    corectate = [r.strip() for r in text.splitlines() if r.strip()]
     if len(corectate) == len(versuri):
-        return [v.model_copy(update={"text": text}) for v, text in zip(versuri, corectate, strict=True)]
-    return versuri
+        return [v.model_copy(update={"text": rand}) for v, rand in zip(versuri, corectate, strict=True)]
+    return aliniaza_versuri(text, versuri)
 
 
 def salveaza_start_ales(piesa_id: str, start: float | None) -> None:

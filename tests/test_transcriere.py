@@ -90,9 +90,10 @@ def test_timpii_versurilor_si_corecturile(metronom_mp3: Path, whisper_fals: list
     assert [(v.de_la, v.text) for v in stocare.citeste_versuri_timp(piesa_id)] == [
         (1.0, "Rând corectat unu"), (3.0, "Rând corectat doi")]
 
-    (folder / "a-b.txt").write_text("Un singur rând, comasat\n")  # alt număr de rânduri: rămân cele cu timpi siguri
+    (folder / "a-b.txt").write_text("Rând corectat unu, rând corectat doi\n")  # alt număr de rânduri: potrivire pe cuvinte
     importa_piese.importa(sari=[])
-    assert [v.text for v in stocare.citeste_versuri_timp(piesa_id)] == ["Rând transcris unu", "Rând transcris doi"]
+    versuri = stocare.citeste_versuri_timp(piesa_id)
+    assert [(v.de_la, v.pana_la, v.text) for v in versuri] == [(1.0, 5.5, "Rând corectat unu, rând corectat doi")]
 
 
 def test_versuri_din_cuvinte_rup_la_pauze() -> None:
