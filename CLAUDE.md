@@ -97,6 +97,15 @@ Colegul construiește deja interfața pe el.
   Unelte: `python -m app.unelte.remonteaza <job>` (din video-urile existente, fără credite),
   `python -m app.unelte.control_calitate <job>` (raport + cost estimat, fără generare).
 
+## Clipul „erou” (12.12, ~15:45): Irina Rimes, „Trenurile care nu opresc”, 30 s, 6 planuri
+- Ideea `i_2cfe63c8`, fragmentul 87,45–117,45 s (versul despre tren la 19 s = planul 5, refrenul pe planul 6).
+- **Regie pe idee** (`IdeeSalvata.regie`, intern, nu e în contract): 2 variante pe imaginea fiecărui plan
+  (controlul de calitate o alege), modelul video pe plan (Seedance 2.5 pe 1, 5, 6; Veo 3.1 pe 2, 3, 4),
+  personajul după **ghidul Magnific „Character Pipeline”** (persoană obișnuită): fotografie cu blitz pe perete gri
+  (`imagen-nano-banana-2-1`, 2:3, 2 variante), apoi `images_character_sheet`; planurile primesc ambele ca referințe.
+- Ghidurile Magnific citite sunt în `output/ghiduri/ghiduri_magnific.json`.
+- Filmul doar după aprobarea storyboard-ului, cu costul arătat înainte.
+
 ## Termene
 - Prima variantă (draft): azi, 12.12, între 20:00 și 22:00.
 - Predarea: duminică, 13.12, la 10:00.
