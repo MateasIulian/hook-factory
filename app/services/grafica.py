@@ -50,7 +50,9 @@ def randeaza_text(text: str, stil: StilText, cale: Path) -> Path:
 
 
 def _randuri(text: str, marime: int) -> list[str]:
-    return textwrap.wrap(text, max(10, int(LATIME_TEXT / (marime * 0.55)))) or [""]
+    """Rândurile textului: rupturile scrise explicit (\\n) se păstrează, apoi fiecare rând se rupe după lățime."""
+    latime = max(10, int(LATIME_TEXT / (marime * 0.55)))
+    return [rand for paragraf in text.splitlines() for rand in textwrap.wrap(paragraf, latime)] or [""]
 
 
 def cu_umbra(imagine: Image.Image) -> Image.Image:

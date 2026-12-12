@@ -8,6 +8,7 @@ from PIL import Image
 from app.models.idei import TextEcran
 from app.models.montaj import CadruMontaj
 from app.services.grafica import (
+    _randuri,
     genereaza_placeholder,
     randeaza_eticheta_ai,
     randeaza_text,
@@ -238,3 +239,10 @@ def test_ugc_fara_film_look_si_text_tiktok(tmp_path: Path) -> None:
     text = randeaza_text("POV: prietena ta zice că pleacă devreme de la petrecere și e ora 4", ugc.text, tmp_path / "t.png")
     with Image.open(text) as img:
         assert img.height <= 2 * int(ugc.text.marime * 1.3) + 2 * ugc.text.contur  # maximum 2 rânduri
+
+
+def test_textul_pastreaza_rupturile_de_rand_scrise() -> None:
+    assert _randuri("Comentariu: „prea mult”.\nEu, noaptea, cu ochelari de soare:", 48) == [
+        "Comentariu: „prea mult”.",
+        "Eu, noaptea, cu ochelari de soare:",
+    ]
