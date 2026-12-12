@@ -15,7 +15,6 @@ from app.models.idei import (
     IdeiCerere,
     IdeiRaspuns,
     RaspunsClaude,
-    TextEcran,
 )
 from app.models.piesa import Vers
 from app.services import stocare
@@ -24,6 +23,7 @@ from app.services.audio import EroareAudio, tonalitate
 from app.services.claude import EroareClaude, cere_structurat
 from app.services.fragment import candidat_ales, candidati_fragment, versuri_in_fragment
 from app.services.prompturi import SISTEM, construieste_mesaj
+from app.services.taieturi import aplica_reguli
 
 log = logging.getLogger(__name__)
 
@@ -31,7 +31,6 @@ NUMAR_IDEI = 3
 PRAG_POTRIVIRE = 0.5  # cât trebuie să semene versul-cheie scris de Claude cu un vers din fragment
 PRAG_VERS = 0.3  # cât din tăietură trebuie să acopere un vers ca să fie „versul ei”
 MIN_VERS_S = 1.0  # secunde: sub atât, un rest de vers nu definește tăietura
-DURATA_TITLU_FINAL = 2.5  # secunde, la teaser_film
 
 
 def propune_idei(cerere: IdeiCerere, concept: str | None = None) -> IdeiRaspuns:
@@ -82,9 +81,9 @@ def propune_idei_intern(
 
     idei = []
     for idee in raspuns.idei[:numar]:
-        if titlu:  # structura de videoclip se încheie cu titlul piesei, la toate formatele
-            idee = cu_titlu_final(idee, titlu, cerere.durata)
         idee = normalizeaza_planuri(aliniaza_idee(idee, beaturi, cerere.durata), limita)  # după aliniere
+        # fără repetiții la formatele cinematice, tăieturi de cel mult 5 s, texte pe planul lor, titlul la final
+        idee = aplica_reguli(idee, cerere.format, beaturi, cerere.durata, fragment.moment_cheie, titlu)
         idee = idee.model_copy(update={"cadre": cu_versuri(idee.cadre, fragment.versuri)})
         idei.append(Idee(idee_id=stocare.genereaza_id("i"), **idee.model_dump()))
 
@@ -109,6 +108,19 @@ def propune_idei_intern(
     return IdeiRaspuns(
         piesa_id=cerere.piesa_id, durata=cerere.durata, format=cerere.format, fragment=fragment, idei=idei
     )
+
+
+def reaplica_reguli(salvata: IdeeSalvata, maxime_plan: dict[int, float] | None = None) -> IdeeSalvata:
+    """Regulile actuale de tăiere pe o idee salvată (ex. una scrisă înaintea lor), cu versurile reatribuite.
+
+    `maxime_plan`: câte secunde de video are fiecare plan, când filmul e deja generat."""
+    analiza = stocare.citeste_analiza(salvata.piesa_id)
+    fragment = salvata.fragment
+    beaturi = beaturi_relative(analiza.beaturi, fragment.start, fragment.final)
+    titlu = stocare.citeste_titlu(salvata.piesa_id)
+    idee = aplica_reguli(salvata.idee, salvata.format, beaturi, salvata.durata, fragment.moment_cheie, titlu, maxime_plan)
+    idee = idee.model_copy(update={"cadre": cu_versuri(idee.cadre, fragment.versuri)})
+    return salvata.model_copy(update={"idee": idee})
 
 
 def descrie_audio(piesa_id: str, analiza) -> str:
@@ -180,15 +192,6 @@ def cu_versuri(cadre: list[Cadru], versuri: list[Vers]) -> list[Cadru]:
 
 def _cuvinte(text: str) -> set[str]:
     return {c.strip(".,!?;:\"'„”…-").casefold() for c in text.split()} - {""}
-
-
-def cu_titlu_final(idee: IdeeClaude, titlu: str, durata: float) -> IdeeClaude:
-    """Teaserul se încheie cu titlul piesei; îl adăugăm dacă ultimul text nu e deja titlul."""
-    ultimul = max(idee.text_ecran, key=lambda t: t.de_la, default=None)
-    if ultimul and ultimul.text.strip(" „”\"'.").casefold() == titlu.casefold():
-        return idee
-    titlu_final = TextEcran(de_la=durata - DURATA_TITLU_FINAL, pana_la=durata, text=titlu)
-    return idee.model_copy(update={"text_ecran": [*idee.text_ecran, titlu_final]})
 
 
 def alege_candidat(numar: int, total: int) -> int:

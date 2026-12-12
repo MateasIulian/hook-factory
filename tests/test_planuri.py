@@ -46,9 +46,27 @@ def test_momente_diferite_in_acelasi_plan() -> None:
 
     momente = momente_in_plan(cadre)
 
-    assert momente[0] == 0.0 and momente[2] == 1.5 and momente[3] == 3.0  # planul 1: început, mijloc, final
+    assert momente[0] == 0.0 and momente[2] == 2.0 and momente[3] == 4.0  # planul 1: ferestre consecutive
     assert momente[1] == 0.0 and momente[4] == 0.0  # planuri folosite o singură dată
-    assert all(m + (c.pana_la - c.de_la) <= 5.0 for m, c in zip(momente, cadre, strict=True))
+
+
+def test_momentele_cu_miscare_fara_suprapunere() -> None:
+    # 6 s de video la pas 0,1 s: liniște, mișcare între 2 și 3 s, liniște, mișcare între 4,5 și 5,5 s
+    miscari = [0.0] * 60
+    miscari[20:30] = [1.0] * 10
+    miscari[45:55] = [1.0] * 10
+    cadre = [Cadru(de_la=0, pana_la=1, plan=1), Cadru(de_la=1, pana_la=2, plan=2), Cadru(de_la=2, pana_la=3, plan=1)]
+
+    momente = momente_in_plan(cadre, {1: miscari})
+
+    assert momente[0] == pytest.approx(2.0) and momente[2] == pytest.approx(4.5)  # ambele pe mișcare, în ordine
+    assert momente[1] == 0.0  # planul 2 nu are video analizat
+
+
+def test_momentele_care_nu_incap_se_intind_pe_video() -> None:
+    cadre = [Cadru(de_la=0, pana_la=4, plan=1), Cadru(de_la=4, pana_la=8, plan=1)]
+
+    assert momente_in_plan(cadre, {1: [0.1] * 50}) == [0.0, 1.0]  # 8 s în 5 s de video
 
 
 def test_taieturile_iau_imaginea_planului() -> None:

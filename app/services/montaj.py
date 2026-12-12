@@ -1,9 +1,10 @@
-"""Montajul FFmpeg: imagini cu mișcare de cameră, tranziții pe beat, grading, text, „AI”, audio.
+"""Montajul FFmpeg: surse (imagini cu mișcare de cameră sau video-uri), tăieturi pe beat, grading, text, „AI”, audio.
 
-Timpii tranzițiilor: fiecare tranziție e centrată pe granița dintre cadre (deci pe beat).
+Cu tranziții (xfade), fiecare tranziție e centrată pe granița dintre cadre (deci pe beat).
 Cu tranziția T, cadrul k are lungimea:
   primul  = b1 + T/2,   din mijloc = (b[k+1] - b[k]) + T,   ultimul = (D - b[n-1]) + T/2,
-iar xfade-ul k pornește la b[k] - T/2. Totalul iese exact D.
+iar xfade-ul k pornește la b[k] - T/2. Fără tranziții (presetul cinematic), tăieturile sunt seci.
+Dacă ultimul cadru se termină înainte de D, imaginea se stinge spre negru și restul rămâne negru (cu titlul).
 """
 
 import logging
@@ -86,7 +87,7 @@ def construieste_filtru(
     """`filter_complex`-ul complet. Ordinea intrărilor: cadre, texte, eticheta AI, audio."""
     parti = _segmente(cadre, preset)
     parti.append(_legatura(cadre, preset))
-    parti.append(_grading(preset, durata))
+    parti.append(_grading(preset, durata, min(cadre[-1].pana_la, durata)))
     eticheta = "[graded]"
     for j, text in enumerate(texte):
         filtre, eticheta = _text(j, len(cadre) + j, text, preset, eticheta)
@@ -138,14 +139,14 @@ def _legatura(cadre: list[CadruMontaj], preset: Preset) -> str:
     return ";".join(parti)
 
 
-def _grading(preset: Preset, durata: float) -> str:
+def _grading(preset: Preset, durata: float, sfarsit_imagine: float) -> str:
     """Grading-ul presetului, apoi halation (luminile puternice, estompate și calde, adăugate în „screen”),
-    grain fin și fade-urile de început și final."""
-    fade_final = max(durata - preset.fade_video, 0)
-    finisaj = (
-        f"fade=t=in:st=0:d={preset.fade_video},fade=t=out:st={fade_final:.3f}:d={preset.fade_video},"
-        f"trim=duration={durata:.3f}"
-    )
+    grain fin și fade-ul final spre negru (singura tranziție lină). Dacă imaginea se termină înainte de
+    `durata`, restul e negru."""
+    negru = durata - sfarsit_imagine
+    prelungire = f"tpad=stop_mode=add:stop_duration={negru:.3f}:color=black," if negru > 1 / FPS else ""
+    fade = min(preset.fade_final, sfarsit_imagine)
+    finisaj = f"fade=t=out:st={sfarsit_imagine - fade:.3f}:d={fade:.3f},{prelungire}trim=duration={durata:.3f}"
     grain = f"noise=c0s={preset.grain}:c0f=t+u," if preset.grain else ""
     if not preset.halation:
         return f"[legat]{preset.grading},{grain}{finisaj}[graded]"
@@ -167,13 +168,13 @@ def _text(j: int, intrare: int, text: TextEcran, preset: Preset, eticheta: str) 
 
     if stil.animatie == "pop":
         # „ease-out back”: de la 50% la ~105%, apoi 100%, în DURATA_POP secunde
-        p = f"clip((t-{a:.3f})/{DURATA_POP}\,0\,1)"
-        s = f"(0.5+0.5*(1+2.70158*pow({p}-1\,3)+1.70158*pow({p}-1\,2)))"
+        p = f"clip((t-{a:.3f})/{DURATA_POP}\\,0\\,1)"
+        s = f"(0.5+0.5*(1+2.70158*pow({p}-1\\,3)+1.70158*pow({p}-1\\,2)))"
         pregatire = f"[{intrare}:v]format=rgba,{alfa},scale=w='trunc(iw*{s}/2)*2':h='trunc(ih*{s}/2)*2':eval=frame[t{j}]"
         y = f"{y_centru}-h/2"
     else:
         pregatire = f"[{intrare}:v]format=rgba,{alfa}[t{j}]"
-        y = f"{y_centru}-h/2+{stil.ridicare_px}*max(0\,1-(t-{a:.3f})/{fade:.3f})"
+        y = f"{y_centru}-h/2+{stil.ridicare_px}*max(0\\,1-(t-{a:.3f})/{fade:.3f})"
 
     suprapunere = f"{eticheta}[t{j}]overlay=x=(W-w)/2:y={y}:enable='between(t,{a:.3f},{b:.3f})'[o{j}]"
     return [pregatire, suprapunere], f"[o{j}]"

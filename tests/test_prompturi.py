@@ -43,7 +43,11 @@ def test_mesaj_pentru_fiecare_format(format: str) -> None:
 
     assert RETETE[format] in text
     assert all(RETETE[alt] not in text for alt in RETETE if alt != format)
-    assert "Piesa: „Sună-mă”. Durata clipului: 20 secunde. Maximum 6 planuri." in text
+    assert "Piesa: „Sună-mă”. Durata clipului: 20 secunde." in text
+    if format in ("mini_film", "teaser_film"):  # fără repetiții: planurile acoperă singure clipul
+        assert "Între 5 și 6 planuri, fiecare într-o singură tăietură de cel mult 5 secunde." in text
+    else:
+        assert "Maximum 6 planuri; nicio tăietură mai lungă de 5 secunde." in text
     assert "1. 60.0–80.0 s (30%–40% din piesă), energie 0.95, momentul-cheie de energie la 7.5 s" in text
     assert "    7.4– 10.3 s  Am să țin minte" in text and "(instrumental, fără versuri)" in text
     assert "<versuri>\nRefren de test\n</versuri>" in text

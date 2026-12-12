@@ -1,4 +1,4 @@
-"""Legătura dintre o idee salvată și montaj: cadre + imagini → clip mp4."""
+"""Legătura dintre o idee salvată și montaj: cadre + surse (imagini sau video-uri) → clip mp4."""
 
 import logging
 from pathlib import Path
@@ -7,39 +7,68 @@ from app.models.idei import Cadru, IdeeSalvata
 from app.models.montaj import CadruMontaj
 from app.services import stocare
 from app.services.grafica import genereaza_placeholder
-from app.services.montaj import EroareMontaj, monteaza
+from app.services.miscare_video import PAS, ferestre_cu_miscare, miscare
+from app.services.montaj import EroareMontaj, este_video, monteaza
 from app.services.presete import preset_pentru
 
 log = logging.getLogger(__name__)
 
 
-DURATA_PLAN = 5.0  # secunde: lungimea unui video generat pe plan
+def lungimi_pe_plan(cadre: list[Cadru]) -> dict[int, list[float]]:
+    """Lungimile tăieturilor fiecărui plan, în ordinea din clip."""
+    pe_plan: dict[int, list[float]] = {}
+    for cadru in cadre:
+        pe_plan.setdefault(cadru.plan, []).append(cadru.pana_la - cadru.de_la)
+    return pe_plan
 
 
-def momente_in_plan(cadre: list[Cadru], durata_plan: float = DURATA_PLAN) -> list[float]:
+def momente_in_plan(cadre: list[Cadru], miscari: dict[int, list[float]] | None = None) -> list[float]:
     """De unde începe fiecare tăietură în video-ul planului ei.
 
-    Tăieturile aceluiași plan iau momente diferite, întinse pe cele `durata_plan` secunde
-    (prima de la început, ultima spre final), ca ritmul rapid să nu repete același moment."""
-    pe_plan: dict[int, list[int]] = {}
-    for i, cadru in enumerate(cadre):
-        pe_plan.setdefault(cadru.plan, []).append(i)
+    Tăieturile aceluiași plan iau ferestre care nu se suprapun, în ordinea din clip (același moment
+    nu apare de două ori). Cu `miscari` (mișcarea fiecărui video), ferestrele sunt cele cu cea mai multă
+    mișcare; fără, sunt consecutive de la începutul video-ului. Dacă tăieturile nu încap în video,
+    ferestrele se întind pe tot video-ul (se suprapun cât mai puțin)."""
     momente = [0.0] * len(cadre)
-    for indici in pe_plan.values():
-        for k, i in enumerate(indici):
-            loc_liber = max(durata_plan - (cadre[i].pana_la - cadre[i].de_la), 0.0)
-            momente[i] = round(loc_liber * k / (len(indici) - 1), 3) if len(indici) > 1 else 0.0
+    indici: dict[int, list[int]] = {}
+    for i, cadru in enumerate(cadre):
+        indici.setdefault(cadru.plan, []).append(i)
+    for plan, lungimi in lungimi_pe_plan(cadre).items():
+        video = (miscari or {}).get(plan)
+        alese = ferestre_cu_miscare(video, lungimi) if video else None
+        if alese is None:
+            alese = _intinse(lungimi, len(video) * PAS if video else None)
+        for i, moment in zip(indici[plan], alese, strict=True):
+            momente[i] = moment
     return momente
 
 
-def cadre_din_idee(salvata: IdeeSalvata, imagini_planuri: list[Path]) -> list[CadruMontaj]:
-    """Tăieturile montajului: fiecare ia sursa planului ei și momentul ei din plan."""
+def _intinse(lungimi: list[float], durata_video: float | None) -> list[float]:
+    """Ferestre consecutive de la 0; dacă nu încap în `durata_video`, întinse pe tot video-ul."""
+    starturi, t = [], 0.0
+    for lungime in lungimi:
+        starturi.append(round(t, 3))
+        t += lungime
+    if durata_video is None or t <= durata_video or len(lungimi) == 1:
+        return starturi
+    log.warning("Tăieturile unui plan (%.1f s) nu încap în video (%.1f s); se vor suprapune.", t, durata_video)
+    return [round(max(durata_video - lungime, 0.0) * k / (len(lungimi) - 1), 3) for k, lungime in enumerate(lungimi)]
+
+
+def miscari_surse(surse: list[Path]) -> dict[int, list[float]]:
+    """Mișcarea fiecărui video-sursă (planul n = surse[n-1]); imaginile nu au."""
+    return {n: miscare(cale) for n, cale in enumerate(surse, start=1) if este_video(cale)}
+
+
+def cadre_din_idee(salvata: IdeeSalvata, surse: list[Path]) -> list[CadruMontaj]:
+    """Tăieturile montajului: fiecare ia sursa planului ei și, la video, momentul ei din plan."""
     idee = salvata.idee
-    if len(imagini_planuri) != len(idee.planuri):
-        raise EroareMontaj(f"{len(imagini_planuri)} imagini pentru {len(idee.planuri)} planuri.")
+    if len(surse) != len(idee.planuri):
+        raise EroareMontaj(f"{len(surse)} surse pentru {len(idee.planuri)} planuri.")
+    momente = momente_in_plan(idee.cadre, miscari_surse(surse))
     return [
-        CadruMontaj(imagine=imagini_planuri[c.plan - 1], de_la=c.de_la, pana_la=c.pana_la, inceput_sursa=moment)
-        for c, moment in zip(idee.cadre, momente_in_plan(idee.cadre), strict=True)
+        CadruMontaj(imagine=surse[c.plan - 1], de_la=c.de_la, pana_la=c.pana_la, inceput_sursa=moment)
+        for c, moment in zip(idee.cadre, momente, strict=True)
     ]
 
 
@@ -53,9 +82,9 @@ def placeholdere_pentru(salvata: IdeeSalvata, folder: Path) -> list[Path]:
     ]
 
 
-def monteaza_idee(salvata: IdeeSalvata, imagini: list[Path], iesire: Path) -> Path:
+def monteaza_idee(salvata: IdeeSalvata, surse: list[Path], iesire: Path) -> Path:
     return monteaza(
-        cadre=cadre_din_idee(salvata, imagini),
+        cadre=cadre_din_idee(salvata, surse),
         texte=salvata.idee.text_ecran,
         audio=stocare.cale_audio(salvata.piesa_id),
         start_audio=salvata.fragment.start,

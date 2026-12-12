@@ -49,13 +49,29 @@ def test_filtrul_are_toate_piesele() -> None:
     filtru = construieste_filtru(cadre_test([0, 2.5, 5, 8]), texte, PRESET, 8.0)
 
     assert filtru.count("zoompan=") == 3
-    assert filtru.count("xfade=transition=fade") == 2
-    assert "offset=2.250" in filtru and "offset=4.750" in filtru
+    assert "xfade" not in filtru and "[v0][v1][v2]concat=n=3:v=1:a=0[legat]" in filtru  # tăieturi seci
+    imagine = filtru.split("[graded]")[0]
+    assert "fade=t=in" not in imagine and "fade=t=out:st=7.000:d=1.000" in imagine  # doar fade-ul final
+    assert "tpad=stop_mode=add" not in filtru  # imaginea ține până la final
     assert PRESET.grading in filtru
     assert "enable='between(t,0.500,3.000)'" in filtru
     assert f"overlay=x={POZITIE_ETICHETA[0]}:y={POZITIE_ETICHETA[1]}" in filtru
     assert "[6:a]atrim=duration=8.000" in filtru  # 3 cadre + 2 texte + AI → audio e intrarea 6
     assert filtru.endswith("[audio]")
+
+
+def test_finalul_negru_cand_imaginea_se_termina_mai_devreme() -> None:
+    filtru = construieste_filtru(cadre_test([0, 2.5, 5, 7]), [], PRESET, 8.0)
+
+    assert "fade=t=out:st=6.000:d=1.000,tpad=stop_mode=add:stop_duration=1.000:color=black,trim=duration=8.000" in filtru
+
+
+def test_tranzitiile_xfade_raman_disponibile() -> None:
+    cu_fade = PRESET.model_copy(update={"tranzitie": "fade", "durata_tranzitie": 0.5})
+    filtru = construieste_filtru(cadre_test([0, 2.5, 5, 8]), [], cu_fade, 8.0)
+
+    assert filtru.count("xfade=transition=fade") == 2
+    assert "offset=2.250" in filtru and "offset=4.750" in filtru
 
 
 def test_grafica(tmp_path: Path) -> None:

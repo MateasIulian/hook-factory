@@ -1,0 +1,131 @@
+"""Controlul de calitate automat după generarea video.
+
+Din fiecare plan se extrag 3 cadre (din partea folosită în montaj) și, ca referință, imaginea de start
+din storyboard. Claude le deschide și caută defectele tipice ale video-ului generat (mâini, degete, fețe,
+obiecte care apar, dispar sau se dublează) și continuitatea accesoriilor între planuri. Pentru planurile
+cu defecte vizibile scrie un prompt video corectat. Regenerarea se face o singură dată pe plan și doar
+după aprobare, cu costul arătat înainte (`film.regenereaza_dupa_control`).
+"""
+
+import logging
+import subprocess
+from pathlib import Path
+
+from app.config import setari
+from app.models.control import RaportControl
+from app.models.idei import IdeeSalvata
+from app.services.claude import EroareClaude, Optiuni, cere_structurat
+from app.services.clip import miscari_surse, momente_in_plan
+
+log = logging.getLogger(__name__)
+
+MARGINE = 0.15  # secunde: cadrele se iau puțin înăuntrul ferestrei folosite
+DIR_CONTROL = "control"
+
+SISTEM_CONTROL = """Ești supervizor de calitate pentru planurile video generate de AI ale unui videoclip cu aspect de film realist.
+Pentru fiecare plan primești imaginea de start (din storyboard) și 3 cadre din video, din partea folosită în montaj.
+Deschide FIECARE imagine cu Read și uită-te atent la ea, la rezoluție completă.
+
+Cauți:
+- mâini și degete: număr greșit, degete contopite, prea lungi sau răsucite, mâini care se topesc în obiecte;
+- fețe deformate, asimetrice, topite sau care își schimbă identitatea între cadre;
+- corpuri și membre imposibile;
+- obiecte care apar sau dispar între cadrele aceluiași plan;
+- dubluri: două perechi de ochelari, două pălării, același obiect la doi oameni deodată;
+- continuitatea accesoriilor și a hainelor față de descrierea planului și față de celelalte planuri (cine poartă
+  ochelarii, pălăria, bandana; după ce un obiect trece de la un personaj la altul, nu mai apare la primul).
+
+Nu sunt defecte: grain-ul, blur-ul de mișcare, profunzimea de câmp mică, lumina stilizată, figuranții neclari din fundal.
+
+Pui `regenerare: true` doar pentru defecte pe care un om le vede la o vizionare normală pe telefon.
+Pentru fiecare plan marcat scrii `prompt_corectat`: promptul video nou, în engleză, pornind de la cel folosit,
+care evită cauza: mâinile mai departe de cameră, fără manipularea obiectelor mici, starea accesoriilor spusă explicit
+(ex. "he is NOT wearing sunglasses; the sunglasses are on her face"), acțiunea din corp, cap și față.
+Dacă defectul e deja în imaginea de start, pui `in_imaginea_de_start: true` (un video nou care pornește de la ea
+nu l-ar repara). În `defecte` treci tot ce ai văzut, și ce e minor (cu `vizibil: false`).
+Întoarce câte un verdict pentru fiecare plan, în ordine."""
+
+
+def ferestre_folosite(salvata: IdeeSalvata, surse: list[Path]) -> dict[int, tuple[float, float]]:
+    """Planul → partea din video-ul lui care apare în montaj (de la prima fereastră la ultima)."""
+    ferestre: dict[int, tuple[float, float]] = {}
+    momente = momente_in_plan(salvata.idee.cadre, miscari_surse(surse))
+    for cadru, start in zip(salvata.idee.cadre, momente, strict=True):
+        final = start + cadru.pana_la - cadru.de_la
+        vechi = ferestre.get(cadru.plan, (start, final))
+        ferestre[cadru.plan] = (min(vechi[0], start), max(vechi[1], final))
+    return ferestre
+
+
+def momente_control(start: float, final: float) -> list[float]:
+    """Trei momente din fereastră: început, mijloc, final."""
+    return [round(start + MARGINE, 2), round((start + final) / 2, 2), round(max(final - MARGINE, start), 2)]
+
+
+def extrage_cadru(video: Path, moment: float, destinatie: Path) -> Path:
+    proces = subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-ss", f"{moment:.3f}", "-i", str(video), "-frames:v", "1", "-q:v", "2",
+         str(destinatie)],
+        capture_output=True, text=True,
+    )
+    if proces.returncode != 0 or not destinatie.is_file():
+        raise EroareClaude(f"Nu pot extrage cadrul {moment:.2f} s din {video.name}: {proces.stderr[-200:]}")
+    return destinatie
+
+
+def pregateste_cadre(
+    salvata: IdeeSalvata, surse: list[Path], imagini_start: dict[int, Path], folder: Path
+) -> dict[int, list[tuple[str, Path]]]:
+    """Planul → [(eticheta, imaginea)]: imaginea de start, apoi cele 3 cadre din video, toate în `folder`."""
+    folder.mkdir(parents=True, exist_ok=True)
+    cadre: dict[int, list[tuple[str, Path]]] = {}
+    for plan, (start, final) in sorted(ferestre_folosite(salvata, surse).items()):
+        lista: list[tuple[str, Path]] = []
+        if (imagine := imagini_start.get(plan)) and imagine.is_file():
+            copie = folder / f"plan_{plan:02d}_start{imagine.suffix}"
+            copie.write_bytes(imagine.read_bytes())
+            lista.append(("start (storyboard)", copie))
+        for k, moment in enumerate(momente_control(start, final), start=1):
+            cale = extrage_cadru(surse[plan - 1], moment, folder / f"plan_{plan:02d}_{k}.jpg")
+            lista.append((f"{k} (video, {moment:.1f} s)", cale))
+        cadre[plan] = lista
+    return cadre
+
+
+def cerere_control(salvata: IdeeSalvata, prompturi: list[str], cadre: dict[int, list[tuple[str, Path]]]) -> str:
+    idee = salvata.idee
+    linii = [f"Clipul „{idee.titlu}”: {idee.rezumat}", f"Personaj (identitate și haine de bază): {idee.personaj}", ""]
+    for plan, imagini in cadre.items():
+        p = idee.planuri[plan - 1]
+        taieturi = [f"{c.de_la:.1f}–{c.pana_la:.1f} s" for c in idee.cadre if c.plan == plan]
+        linii += [
+            f"PLANUL {plan} (în clip la {', '.join(taieturi)})",
+            f"  Descriere (imaginea de start): {p.descriere}",
+            f"  Acțiune: {p.miscare}",
+            f"  Promptul video folosit: {prompturi[plan - 1] if plan <= len(prompturi) else p.miscare}",
+            *[f"  Cadrul {eticheta}: {cale}" for eticheta, cale in imagini],
+            "",
+        ]
+    linii.append("Verifică fiecare plan și continuitatea dintre planuri. Întoarce verdictele în `planuri`.")
+    return "\n".join(linii)
+
+
+def optiuni_control(folder: Path) -> Optiuni:
+    s = setari()
+    return Optiuni(
+        model=s.model_control, effort=s.effort_control, tools="Read", permise=["Read"],
+        directoare=[str(folder)], timeout_s=s.timeout_control_s,
+    )
+
+
+def controleaza(
+    salvata: IdeeSalvata, surse: list[Path], imagini_start: dict[int, Path], prompturi: list[str], folder: Path
+) -> RaportControl:
+    """Extrage cadrele în `folder`/control, cere verdictul lui Claude și îl salvează lângă ele."""
+    dir_control = folder / DIR_CONTROL
+    cadre = pregateste_cadre(salvata, surse, imagini_start, dir_control)
+    raport = cere_structurat(SISTEM_CONTROL, cerere_control(salvata, prompturi, cadre), RaportControl, optiuni_control(dir_control))
+    (dir_control / "raport.json").write_text(raport.model_dump_json(indent=2), encoding="utf-8")
+    marcate = [v.plan for v in raport.planuri if v.regenerare]
+    log.info("Control de calitate „%s”: de regenerat %s", salvata.idee.titlu, marcate or "nimic")
+    return raport

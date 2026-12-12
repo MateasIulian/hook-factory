@@ -40,6 +40,7 @@ class Optiuni:
     permise: list[str] = field(default_factory=list)  # --allowedTools
     mcp: bool = False  # True: încarcă connectorii claude.ai (Magnific) și așteaptă conectarea
     setari_json: str | None = None  # --settings (hook-uri)
+    directoare: list[str] = field(default_factory=list)  # --add-dir: foldere pe care le poate citi (ex. cadre)
     timeout_s: int = 240
 
 
@@ -77,6 +78,8 @@ def comanda(cli: str, sistem: str, schema: type[BaseModel], optiuni: Optiuni) ->
         cmd += ["--allowedTools", *optiuni.permise]
     if optiuni.setari_json:
         cmd += ["--setting-sources", "", "--settings", optiuni.setari_json]
+    for director in optiuni.directoare:
+        cmd += ["--add-dir", director]
     return cmd
 
 

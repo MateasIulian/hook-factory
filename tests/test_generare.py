@@ -5,7 +5,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import setari
+from app.models.control import RaportControl
 from app.models.idei import Cadru, Fragment, Idee, IdeeSalvata, Plan
+from app.models.piesa import AnalizaAudio
 from app.services import generare, joburi, magnific, stocare
 from app.services.prompturi_imagini import prompt_personaj, prompt_plan
 
@@ -51,7 +53,10 @@ def magnific_fals(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str | None
 
 @pytest.fixture
 def piesa_id() -> str:
-    return stocare.creeaza_piesa(b"mp3", "x")
+    piesa = stocare.creeaza_piesa(b"mp3", "x")
+    beaturi = [round(0.5 * i, 3) for i in range(1, 120)]  # 120 BPM
+    stocare.salveaza_analiza(piesa, AnalizaAudio(durata=60, bpm=120, beaturi=beaturi, pas_energie=0.5, energie=[0.5] * 120))
+    return piesa
 
 
 def test_estimare() -> None:
@@ -174,6 +179,8 @@ def video_fals(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
     monkeypatch.setattr(magnific, "genereaza_video", genereaza_video)
     monkeypatch.setattr(film, "prompturi_video", lambda salvata: [f"prompt {i}" for i in range(len(salvata.idee.planuri))])
     monkeypatch.setattr(film, "monteaza_idee", lambda salvata, surse, iesire: iesire)
+    monkeypatch.setattr(film, "miscari_surse", lambda surse: {})
+    monkeypatch.setattr(film, "controleaza", lambda *argumente: RaportControl(planuri=[]))
     return cereri
 
 
@@ -251,8 +258,8 @@ def test_fara_moment_cheie_totul_pe_veo_dar_planul_prea_lung_pe_seedance(piesa_i
 
     salvata = salvata_cu_planuri(piesa_id, ["ea merge", "el râde", "ea se oprește"], [(0, 6), (6, 10), (10, 20)], moment=None)
     modele = {n: m.slug for n, m in film.modele_planuri(salvata).items()}
-    assert modele == {1: "google-veo3_1", 2: "google-veo3_1", 3: "bytedance-seedance-pro-2.5"}  # 10,25 s > 8 s
-    assert film.durate_video(salvata) == {1: 8, 2: 6, 3: 11}
+    assert modele == {1: "google-veo3_1", 2: "google-veo3_1", 3: "bytedance-seedance-pro-2.5"}  # 10 s > 8 s
+    assert film.durate_video(salvata) == {1: 6, 2: 6, 3: 10}
 
 
 def test_film_foloseste_prompturile_aprobate(client: TestClient, magnific_fals: list, video_fals: list, piesa_id: str) -> None:

@@ -28,6 +28,9 @@ class Setari(BaseSettings):
 
     model_idei: str = "claude-sonnet-5-5"
     effort_idei: str = "medium"
+    model_control: str = "claude-opus-5-5"  # controlul de calitate al planurilor video (vede cadrele)
+    effort_control: str = "high"
+    timeout_control_s: int = 900
 
     # Magnific prin connectorul MCP (claude -p)
     model_agent_magnific: str = "claude-sonnet-5-5"

@@ -10,7 +10,7 @@ from app.config import setari
 from app.models.idei import IdeeSalvata
 from app.models.job import Job
 from app.services import magnific, stocare
-from app.services.film import estimeaza_credite_film, genereaza_film
+from app.services.film import control_film, estimeaza_credite_film, genereaza_film
 from app.services.generare import estimeaza_credite, genereaza_storyboard
 
 log = logging.getLogger(__name__)
@@ -82,6 +82,8 @@ def ruleaza(job_id: str, salvata: IdeeSalvata, storyboard: Job | None = None) ->
         imagini: list[Path] = []
         if storyboard:
             clip = genereaza_film(salvata, storyboard, dir_job(job_id), raporteaza, identificatori, ids_planuri)
+            raporteaza(90, "control de calitate")
+            control_sigur(job_id)
         else:
             clip, imagini = genereaza_storyboard(salvata, dir_job(job_id), raporteaza, identificatori, ids_planuri)
         raporteaza(95, "calculez costul")
@@ -103,6 +105,14 @@ def ruleaza(job_id: str, salvata: IdeeSalvata, storyboard: Job | None = None) ->
             job_id, identificatori=identificatori, planuri_ids=ids_planuri, durata_s=round(time.time() - job.pornit_la, 1)
         )
         log.info("Job %s: %s în %.0f s, %s credite", job_id, job.stare, time.time() - job.pornit_la, job.cost_credite)
+
+
+def control_sigur(job_id: str) -> None:
+    """Controlul de calitate după generarea video; dacă eșuează, filmul rămâne valabil."""
+    try:
+        control_film(job_id)
+    except Exception:
+        log.exception("Controlul de calitate pentru %s a eșuat", job_id)
 
 
 def url_output(job_id: str, fisier: Path) -> str:

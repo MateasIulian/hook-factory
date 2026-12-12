@@ -3,8 +3,11 @@
 Toate formatele au aspect cinematic de film; diferă doar tipul de poveste.
 """
 
+import math
+
 from app.models.idei import Brand, CandidatFragment, Format
 from app.models.piesa import Vers
+from app.services.taieturi import FORMATE_FARA_REPETITII
 
 SISTEM = """Ești regizor de videoclipuri muzicale. Faci clipuri scurte verticale (9:16) pentru TikTok și Instagram Reels,
 cu aspect de film realist, pentru un label care lansează o piesă nouă. Primești versurile reale (cu timpi), titlul,
@@ -24,8 +27,12 @@ PASUL 2, POVESTEA, ca un regizor:
 Clipul se construiește din PLANURI și TĂIETURI:
 - `planuri`: planurile video. Fiecare devine un singur video de ~5 secunde (întâi o imagine de storyboard).
   Sunt scumpe, deci puține: respectă numărul maxim de planuri primit.
-- `cadre`: tăieturile din montaj, pe beat. Fiecare tăietură arată un moment dintr-un plan (`plan` = numărul lui, de la 1).
-  Ritmul rapid vine din montaj: același plan poate apărea în 2–3 tăieturi, din momente diferite ale celor 5 secunde.
+- `cadre`: tăieturile din montaj, seci, pe beat, de cel mult 5 secunde fiecare. Fiecare tăietură arată un moment
+  dintr-un plan (`plan` = numărul lui, de la 1).
+  - La mini_film și teaser_film fiecare plan apare într-o SINGURĂ tăietură (fără repetiții), deci planurile
+    acoperă singure toată durata (respectă numărul minim de planuri primit).
+  - La pov, dans_tranzitie și contrast_amuzant ritmul rapid vine din montaj: același plan poate apărea
+    în 2–3 tăieturi, din momente diferite ale video-ului (niciodată același moment de două ori).
 
 Reguli obligatorii:
 - Legătura versuri–imagine: primești versurile fiecărui fragment cu timpii lor (secunde de la începutul clipului).
@@ -35,18 +42,27 @@ Reguli obligatorii:
   cade exact pe el; fără versuri, cade pe momentul-cheie de energie al fragmentului.
 - Personajele sunt INVENTATE. Nu descrie și nu numi persoane reale, vedete sau artistul piesei.
 - Nu râdem niciodată de artist sau de piesă. Fără conținut ofensator, violent, sexual explicit, droguri sau arme.
-- `personaj` e o descriere fizică detaliată și constantă (vârstă, înfățișare, păr, haine, decor),
-  ca același om să poată fi generat identic în toate cadrele.
+- `personaj` e o descriere fizică detaliată și constantă (vârstă, înfățișare, păr, haine de bază, decor),
+  ca același om să poată fi generat identic în toate cadrele. Accesoriile care trec de la un personaj la altul
+  (ochelari, pălărie, bandana) nu stau în `personaj`, ci în fiecare plan.
 - Regia pe plan, realism de film:
   - `descriere`: imaginea de start a planului, concretă și filmabilă (cine, unde, încadrare, lumină din surse
     reale vizibile: felinare, neon, soare, ferestre); haine și locuri credibile;
   - `miscare`: o singură acțiune simplă și naturală (mers, întors capul, râs, luat de mână), fără coregrafii,
     și o singură mișcare mică de cameră, ținută în mână sau pe gimbal; mișcare în timp real;
-    slow-motion DOAR pe planul momentului-cheie. Fără dronă, macara sau efecte.
+    slow-motion DOAR pe planul momentului-cheie. Fără dronă, macara sau efecte;
+  - fără prim-planuri cu mâini care manipulează obiecte mici (bilete, telefoane, chei, ochelari ținuți în degete):
+    modelele video deformează degetele. Dacă povestea are nevoie de obiect, arată-l în plan mediu sau larg,
+    cu mâinile departe de cameră, sau arată urmarea (biletul rupt pe jos), nu manipularea;
+  - continuitatea: fiecare `descriere` spune explicit starea accesoriilor și a hainelor care contează în poveste:
+    cine poartă ochelarii, pălăria, bandana și unde sunt. Ex.: după ce ea îi ia ochelarii, „el NU mai poartă
+    ochelari; ochelarii sunt la ea, pe ochii ei”. Fiecare obiect există într-un singur exemplar.
 - Fiecare plan e folosit în cel puțin o tăietură.
 - Timpii tăieturilor sunt în secunde, relativi la începutul clipului: încep la 0, se termină la durata clipului,
   sunt consecutive și fără goluri.
-- Textul de pe ecran e scurt (maximum 8–10 cuvinte), în limba versurilor.
+- Textul de pe ecran e scurt (maximum 8–10 cuvinte), în limba versurilor. Fiecare text stă într-o singură tăietură
+  și se potrivește cu ce se vede în ea (nu anunță ce încă nu s-a văzut, nu rămâne peste planul următor).
+  La final, titlul piesei (îl adăugăm noi dacă lipsește).
 
 PASUL 3, AUTOVERIFICARE (`autoevaluare`, câte o notă pe idee):
 Notează fiecare idee de la 1 la 5 la: ton (se potrivește cu piesa?), hook (vizual în primele 3 s?),
@@ -67,11 +83,11 @@ EXEMPLE DE NIVEL (regizate de om; NU le copia, nici povestea, nici planurile; su
 RETETE: dict[Format, str] = {
     "mini_film": """Format: MINI-FILM, poveste cu personaj, legată de sensul versurilor.
 - Trei acte: început (situația) → tensiune (conflictul, dorul) → eliberare pe refren.
-- 4–5 planuri, câte o tăietură pe plan, tăieturi de 4–5 secunde, mișcări de cameră lente.
+- O tăietură pe plan (fără repetiții), tăieturi de 3–5 secunde, mișcări de cameră lente.
 - Hook-ul: maximum 6 cuvinte, curiozitate sau emoție (nu descrierea scenei). În rest, cel mult încă un text discret.""",
     "teaser_film": """Format: TEASER DE FILM, ca un trailer.
 - Replici scurte pe ecran, în stil trailer („Într-o lume în care…”, „Într-o singură noapte…”), 3–5 texte.
-- Tăieturi pe beat, de 2–4 secunde; un plan poate reveni în 1–2 tăieturi. Tensiunea crește spre refren.
+- Tăieturi seci pe beat, de 3–5 secunde, câte una pe plan (fără repetiții). Tensiunea crește spre refren.
 - Ultimul text, în ultimele 2–3 secunde, e EXACT titlul piesei.""",
     "pov": """Format: POV, o situație în care se regăsește oricine (relații, prieteni, familie, job, școală).
 - Text POV mare la început („POV: …”), apoi 1–3 texte scurte care duc povestea.
@@ -118,7 +134,7 @@ def construieste_mesaj(
 ) -> str:
     parti = [
         RETETE[format],
-        f"Piesa: „{titlu or 'fără titlu'}”. Durata clipului: {durata} secunde. Maximum {max_planuri} planuri.",
+        f"Piesa: „{titlu or 'fără titlu'}”. Durata clipului: {durata} secunde. {limite_planuri(format, durata, max_planuri)}",
         *([f"Date audio despre piesă: {date_audio}"] if date_audio else []),
         _descrie_candidati(candidati, versuri_candidati, durata_piesa),
         "Alege candidatul cel mai potrivit pentru un hook (ideal refrenul sau drop-ul, judecând după "
@@ -130,6 +146,18 @@ def construieste_mesaj(
         parti.append(REGULA_BRAND.format(nume=brand.nume, descriere=brand.descriere).strip())
     parti.append(f"Versurile întregii piese (pentru sens):\n<versuri>\n{versuri}\n</versuri>")
     return "\n\n".join(parti)
+
+
+def min_planuri(durata: int) -> int:
+    """La formatele fără repetiții: destule planuri ca tăieturile de cel mult 5 s pe beat să acopere clipul."""
+    return math.ceil(durata / 4.5)
+
+
+def limite_planuri(format: Format, durata: int, max_planuri: int) -> str:
+    if format in FORMATE_FARA_REPETITII:
+        minim = min(min_planuri(durata), max_planuri)
+        return f"Între {minim} și {max_planuri} planuri, fiecare într-o singură tăietură de cel mult 5 secunde."
+    return f"Maximum {max_planuri} planuri; nicio tăietură mai lungă de 5 secunde."
 
 
 def _descrie_candidati(

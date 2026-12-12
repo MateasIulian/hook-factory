@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.models.control import RaportControl
+
 StareJob = Literal["in_lucru", "gata", "eroare"]
 EtapaGenerare = Literal["storyboard", "film"]
 
@@ -43,3 +45,5 @@ class Job(JobPublic):
     storyboard_job: str | None = None  # la film: storyboard-ul aprobat
     pornit_la: float
     durata_s: float | None = None
+    control_calitate: RaportControl | None = None  # la film: verdictul pe plan după generare
+    planuri_regenerate: list[int] = []  # la film: planurile refăcute după control (cel mult o dată fiecare)
