@@ -9,7 +9,7 @@ import httpx2
 import pytest
 from pydantic import BaseModel, SecretStr
 
-from app.config import setari
+from app.config import Setari, setari
 from app.services import claude
 from app.services.claude import EroareClaude, Optiuni, cere_structurat
 
@@ -73,16 +73,52 @@ def test_cu_cheie_merge_prin_api_cu_acelasi_model_schema_si_timeout(api) -> None
     assert corp["output_config"]["format"]["type"] == "json_schema"
     assert set(corp["output_config"]["format"]["schema"]["properties"]) == {"titlu", "scor"}
     assert cerere.extensions["timeout"]["read"] == 37  # același timeout ca la claude -p
-    assert corp["fallbacks"] == "default" and claude.BETA_FALLBACK in cerere.headers["anthropic-beta"]
+    assert "fallbacks" not in corp  # oprit implicit
+    assert claude.BETA_FALLBACK not in cerere.headers.get("anthropic-beta", "")
 
 
-def test_fallback_se_poate_opri(api, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_fallback_e_oprit_implicit_si_se_poate_porni(api, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert Setari.model_fields["anthropic_fallbacks"].default is False  # lipsește din .env = oprit
     cereri, raspunsuri = api
-    monkeypatch.setattr(setari(), "anthropic_fallbacks", False)
+    monkeypatch.setattr(setari(), "anthropic_fallbacks", True)
     raspunsuri.append(httpx2.Response(200, json=mesaj_api('{"titlu": "x", "scor": 1}')))
     cere_structurat("s", "m", Raspuns, Optiuni(model="claude-sonnet-5-5", effort="low"), rulare=fara_subprocess)
-    assert "fallbacks" not in json.loads(cereri[0].content)
-    assert claude.BETA_FALLBACK not in cereri[0].headers.get("anthropic-beta", "")
+    assert json.loads(cereri[0].content)["fallbacks"] == "default"
+    assert claude.BETA_FALLBACK in cereri[0].headers["anthropic-beta"]
+
+
+@pytest.mark.parametrize(
+    ("model", "id_api"),
+    [
+        ("sonnet", "claude-sonnet-5-5"),
+        ("opus", "claude-opus-5-5"),
+        ("haiku", "claude-haiku-5-5"),
+        ("claude-sonnet-5-5", "claude-sonnet-5-5"),
+        ("claude-opus-5-5", "claude-opus-5-5"),
+    ],
+)
+def test_aliasurile_cli_devin_id_uri_complete(model: str, id_api: str) -> None:
+    assert claude.model_api(model) == id_api
+
+
+def test_model_necunoscut_e_refuzat_inainte_de_api() -> None:
+    with pytest.raises(EroareClaude, match="ID de model"):
+        claude.model_api("sonet")
+
+
+def test_modelele_configurate_sunt_id_uri_complete() -> None:
+    from app.services.talente.config import MODEL_CLAUDE
+
+    s = Setari.model_fields
+    for model in (s["model_idei"].default, s["model_control"].default, s["model_agent_magnific"].default, MODEL_CLAUDE):
+        assert model.startswith("claude-") and claude.model_api(model) == model
+
+
+def test_alias_din_env_ajunge_la_api_ca_id_complet(api) -> None:
+    cereri, raspunsuri = api
+    raspunsuri.append(httpx2.Response(200, json=mesaj_api('{"titlu": "x", "scor": 1}')))
+    cere_structurat("s", "m", Raspuns, Optiuni(model="sonnet", effort="low"), rulare=fara_subprocess)
+    assert json.loads(cereri[0].content)["model"] == "claude-sonnet-5-5"
 
 
 def raspuns_claude_p() -> subprocess.CompletedProcess[str]:

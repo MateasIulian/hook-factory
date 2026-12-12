@@ -72,6 +72,7 @@ def acces_de_test(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(setari(), "public_base_url", "")
     monkeypatch.setattr(setari(), "cors_origins", "")
     monkeypatch.setattr(setari(), "anthropic_api_key", SecretStr(""))  # testele nu ajung niciodată la API-ul real
+    monkeypatch.setattr(setari(), "anthropic_fallbacks", False)
 
 
 @pytest.fixture

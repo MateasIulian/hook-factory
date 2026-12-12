@@ -29,6 +29,8 @@ log = logging.getLogger(__name__)
 
 MAX_TOKENS_API = 32000  # gândirea adaptivă + JSON-ul răspunsului; fără streaming, cu timeout explicit
 BETA_FALLBACK = "server-side-fallback-2026-07-01"
+# Aliasurile lui `claude -p` (`--model sonnet`); API-ul cere ID-ul complet al modelului.
+ALIASURI_CLI = {"sonnet": "claude-sonnet-5-5", "opus": "claude-opus-5-5", "haiku": "claude-haiku-5-5"}
 
 Rulare = Callable[..., subprocess.CompletedProcess[str]]
 
@@ -199,10 +201,19 @@ def fara_cheie(text: str) -> str:
     return text.replace(cheie, "***") if cheie else text
 
 
+def model_api(model: str) -> str:
+    """ID-ul complet trimis la API: aliasurile CLI se traduc explicit, ID-urile `claude-…` rămân neschimbate."""
+    if model in ALIASURI_CLI:
+        return ALIASURI_CLI[model]
+    if model.startswith("claude-"):
+        return model
+    raise EroareClaude(f"Modelul „{model}” nu e un ID de model pentru API (ex. claude-sonnet-5-5).")
+
+
 def parametri_api(sistem: str, mesaj: str, schema: type[BaseModel], optiuni: Optiuni) -> dict[str, Any]:
     """Cererea `beta.messages.parse`: același model, effort, schemă și timeout ca apelul prin `claude -p`."""
     parametri: dict[str, Any] = {
-        "model": optiuni.model,
+        "model": model_api(optiuni.model),
         "max_tokens": MAX_TOKENS_API,
         "system": sistem,
         "messages": [{"role": "user", "content": mesaj}],
@@ -210,7 +221,7 @@ def parametri_api(sistem: str, mesaj: str, schema: type[BaseModel], optiuni: Opt
         "output_format": schema,
         "timeout": optiuni.timeout_s,
     }
-    if setari().anthropic_fallbacks:  # la refuz, API-ul reia cererea pe modelul de rezervă potrivit categoriei
+    if setari().anthropic_fallbacks:  # oprit implicit; la refuz, API-ul reia cererea pe un model de rezervă
         parametri |= {"betas": [BETA_FALLBACK], "fallbacks": "default"}
     return parametri
 
