@@ -28,10 +28,10 @@ RATA_MICA = 0.03
 PENALIZARE_RATA_MICA = -3.0
 MODIFICATOR_MAXIM = 5.0
 
-# Pragul de nișă (v5.9): nișa calculată doar pe temele brandului, adică fără categoriile generice de format
-# sau platformă (le are aproape oricine; platformele contează separat, la `platforme`)
+# Pragul de nișă (v5.9): un talent fără nicio temă de domeniu comună cu brandul are scorul final plafonat.
+# Temele nu includ categoriile generice de format sau platformă (le are aproape oricine; platformele contează separat)
 CATEGORII_GENERICE = frozenset({"TikTok", "Content Creators", "Vloggers", "Celebrities", "clipuri_scurte", "vlog", "tv"})
-PRAG_NISA_TEME = 0.25  # sub el, scorul final e plafonat (cu 2–4 teme: nicio temă comună)
+NR_TEME_DOMENIU_REZERVA = 2  # fără `teme_domeniu` în profil (vechi sau de rezervă): primele teme din categorii_relevante
 PLAFON_NISA = 44  # scorul final maxim al unui talent sub prag: cel mult „slabă”
 
 # Calitatea potrivirii (v5.9), pe scorul final rotunjit

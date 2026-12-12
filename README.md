@@ -169,7 +169,7 @@ Server FastAPI, fără bază de date: catalogul și cererile sunt fișiere JSON 
 | Modele | `app/models/talente.py`, `app/models/cereri.py` | Pydantic, câmpurile necunoscute sunt respinse |
 | Catalog | `data/talente.json`, `app/services/talente/catalog.py` | 38 de talente (backup-ul catalogului de 15: `data/talente_15_backup.json`, ignorat de git), validate pe vocabularul fix la prima încărcare |
 | Profilul brandului | `app/services/talente/profil_brand.py`, `site.py` | site citit (opțional) + un apel Claude; cache persistent, ca același brand să primească același profil |
-| Scor | `app/services/talente/scorare.py`, `config.py` | funcții pure, deterministe; ponderile și pragurile sunt în `config.py`; pragul de nișă pe teme (fără categoriile generice) plafonează scorul la 44 |
+| Scor | `app/services/talente/scorare.py`, `config.py` | funcții pure, deterministe; ponderile și pragurile sunt în `config.py`; fără nicio temă de domeniu comună cu brandul (`teme_domeniu` din profil), scorul e plafonat la 44 |
 | Calitatea potrivirii | `app/services/talente/calitate.py` | `buna` / `partiala` / `slaba` pe scorul final (60 / 45), motivul ei și nota cinstită când nicio recomandare nu e bună |
 | Explicații | `app/services/talente/explicatii.py` | un singur apel Claude pentru toate talentele recomandate; cache persistent, ca același top să primească același text |
 | Reach și CPM | `app/services/talente/reach.py` | funcții pure; nu intră în scor |

@@ -213,6 +213,10 @@ class ProfilClaude(SchemaStricta):
     ton: list[str]
     interese_public: list[str]
     categorii_relevante: list[str]
+    # v5.9: 1–2 categorii tematice care descriu domeniul produsului, alese explicit de Claude (obligatorii în schema
+    # trimisă lui); lipsesc din profilurile vechi din cache și din profilul de rezervă: atunci se folosesc primele
+    # două teme din `categorii_relevante`
+    teme_domeniu: list[str] = Field(default_factory=list, max_length=2)
     categorie_produs: str
     teme_evitate: list[str]
     rezumat: str
@@ -231,7 +235,7 @@ class ProfilClaude(SchemaStricta):
             raise ValueError(f"categoria {categorie!r} nu e în vocabular_categorii_brand")
         return categorie
 
-    @field_validator("interese_public", "categorii_relevante")
+    @field_validator("interese_public", "categorii_relevante", "teme_domeniu")
     @classmethod
     def doar_din_catalog(cls, valori: list[str], info: ValidationInfo) -> list[str]:
         vocabular = _vocabular()
@@ -247,9 +251,12 @@ class ProfilClaude(SchemaStricta):
             ("ton", vocabular.tonuri()),
             ("interese_public", vocabular.interese()),
             ("categorii_relevante", vocabular.categorii_nisa()),
+            ("teme_domeniu", vocabular.categorii_nisa()),
         ):
             proprietati[camp]["items"]["enum"] = permise
         proprietati["categorie_produs"]["enum"] = vocabular.categorii_brand()
+        proprietati["teme_domeniu"]["minItems"] = 1  # Claude le alege mereu explicit
+        schema["required"] = [*schema.get("required", []), "teme_domeniu"]
         return schema
 
 

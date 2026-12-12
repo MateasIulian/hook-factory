@@ -12,7 +12,7 @@ from app.services.talente.calitate import (
     nota_catalog,
 )
 from app.services.talente.scorare import evalueaza_talent
-from tests.talente.test_scorare import BAZA, TROTINETE, talent
+from tests.talente.test_scorare import BAZA, CAFENEA, TROTINETE, talent
 
 
 @pytest.mark.parametrize(
@@ -25,13 +25,14 @@ def test_pragurile_de_calitate(scor: int, calitate: str) -> None:
 
 def test_motivul_spune_ca_nisa_e_indepartata() -> None:
     motiv = motiv_calitate(evalueaza_talent(TROTINETE, talent("profa-de-social-media")))
-    assert motiv.startswith("Nișă îndepărtată: niciuna dintre temele brandului (viața de zi cu zi, călătorii) nu apare")
+    assert motiv.startswith("Nișă îndepărtată: nicio temă de domeniu a brandului (viața de zi cu zi, călătorii) nu apare")
     assert f"cel mult {c.PLAFON_NISA}" in motiv
 
 
-def test_motivul_numara_temele_comune_sub_prag() -> None:
-    cinci = replace(TROTINETE, categorii=("travel", "Cooking", "Sport", "Parenting & Family", "Comedians"))
-    assert "doar 1 din 5 teme ale brandului" in motiv_calitate(evalueaza_talent(cinci, talent("corina-hendler")))
+def test_motivul_numeste_temele_secundare_comune() -> None:
+    motiv = motiv_calitate(evalueaza_talent(CAFENEA, talent("iulian-leca")))
+    assert motiv.startswith("Nișă îndepărtată: nicio temă de domeniu a brandului (gătit, recenzii de mâncare) nu apare")
+    assert "(are în comun doar: lifestyle)" in motiv
 
 
 def test_motivul_potrivirii_bune_numeste_temele_comune() -> None:
@@ -55,8 +56,7 @@ def test_nota_catalogului_doar_cand_nicio_recomandare_nu_e_buna(calitati: list[s
 
 
 def test_temele_apar_o_singura_data_cu_denumiri_pentru_oameni() -> None:
-    multe = replace(TROTINETE, categorii=("Travel", "travel", "Cooking", "Sport", "Parenting & Family", "Comedians",
-                                          "Actors", "film", "podcast"))
-    motiv = motiv_calitate(evalueaza_talent(multe, talent("corina-hendler")))
-    assert motiv.startswith("Nișă îndepărtată: doar 1 din 8 teme ale brandului (călătorii, gătit, sport, familie și parenting,")
+    dublate = replace(TROTINETE, categorii=("Travel", "travel", "Cooking"))  # domeniu de rezervă: Travel, travel
+    motiv = motiv_calitate(evalueaza_talent(dublate, talent("profa-de-social-media")))
+    assert motiv.startswith("Nișă îndepărtată: nicio temă de domeniu a brandului (călătorii) nu apare")
     assert motiv.count("călătorii") == 1 and "_" not in motiv

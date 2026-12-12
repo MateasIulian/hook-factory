@@ -183,7 +183,7 @@ def test_profil_brand(client: TestClient, claude_profil: ClaudeFals) -> None:
     assert raspuns.status_code == 200
     profil = raspuns.json()
     assert set(profil) == {"valori", "ton", "interese_public", "categorii_relevante", "categorie_produs",
-                           "teme_evitate", "rezumat", "generat_de", "site_citit"}
+                           "teme_evitate", "rezumat", "generat_de", "site_citit", "teme_domeniu"}  # v5.9
     assert profil["valori"] == PROFIL_VALID["valori"] and profil["generat_de"] == "claude"
 
 
@@ -270,7 +270,22 @@ def test_fara_nisa_comuna_scorul_e_plafonat_si_nota_e_cinstita(
     for rec in corp["recomandari"]:
         if rec["talent_id"] not in cu_cooking:
             assert rec["scor"] <= 44 and rec["calitate_potrivire"] == "slaba"
-            assert rec["motiv_calitate"].startswith("Nișă îndepărtată: niciuna dintre temele brandului (gătit)")
+            assert rec["motiv_calitate"].startswith("Nișă îndepărtată: nicio temă de domeniu a brandului (gătit)")
         assert rec["motiv"] == f"Motiv pentru {rec['talent_id']}."  # alternativele își păstrează motivul
     if all(rec["calitate_potrivire"] != "buna" for rec in corp["recomandari"]):
         assert corp["nota_catalog"] == "Catalogul demo nu are încă un talent foarte potrivit pentru acest brand."
+
+
+def test_pragul_foloseste_temele_de_domeniu_din_profil(
+    client: TestClient, claude_profil: ClaudeFals, claude_explicatii: ClaudeFals
+) -> None:
+    claude_profil.raspunsuri = [{**PROFIL_VALID, "teme_domeniu": ["Cooking"]}]  # categorii: muzică; domeniu: gătit
+    claude_explicatii.raspunsuri = [explicatii_pentru_toti]
+
+    corp = client.post("/potrivire-talente", json=VOLTUP).json()
+
+    assert corp["profil_brand"]["teme_domeniu"] == ["Cooking"]
+    cu_cooking = {t.id for t in catalog().talente if "Cooking" in t.categorii_gtu}
+    for rec in corp["recomandari"]:
+        if rec["talent_id"] not in cu_cooking:  # muzicienii au temele brandului, dar nu domeniul
+            assert rec["scor"] <= 44 and rec["motiv_calitate"].startswith("Nișă îndepărtată: nicio temă de domeniu")

@@ -36,6 +36,7 @@ class Criterii:
     buget: float | None
     varsta: Interval | None
     platforme: tuple[str, ...] | None
+    teme_domeniu: tuple[str, ...] = ()  # v5.9, din profil; gol = profil vechi sau de rezervă
 
     @classmethod
     def din_brand(cls, brand: BrandInput, profil: ProfilBrand) -> "Criterii":
@@ -50,6 +51,7 @@ class Criterii:
             buget=brand.buget_eur,
             varsta=(public.varsta_min, public.varsta_max) if public else None,
             platforme=tuple(brand.platforme_dorite) if brand.platforme_dorite else None,
+            teme_domeniu=tuple(profil.teme_domeniu),
         )
 
 
@@ -69,11 +71,12 @@ class Evaluare:
     scor_brut: float  # înainte de plafonul de nișă
     teme_brand: tuple[str, ...]  # categoriile brandului fără cele generice
     teme_comune: list[str]
-    nisa_teme: float | None  # nișa doar pe teme; None = brandul nu are teme (pragul nu se aplică)
+    teme_domeniu: tuple[str, ...]  # temele care descriu domeniul produsului; gol = pragul nu se aplică
+    domeniu_comune: list[str]
 
     @property
     def sub_prag_nisa(self) -> bool:
-        return sub_prag_nisa(self.nisa_teme)
+        return sub_prag_nisa(self.teme_domeniu, self.domeniu_comune)
 
     @property
     def componente_neutre(self) -> list[str]:
@@ -167,18 +170,20 @@ def teme(categorii: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(x for x in categorii if normalizeaza(x) not in generice)
 
 
-def scor_nisa_teme(teme_brand: tuple[str, ...], talent: Talent) -> float | None:
-    """Ca `scor_nisa`, dar doar pe temele brandului; None dacă brandul nu are nicio temă (pragul nu se aplică)."""
-    return scor_nisa(teme_brand, talent)
+def teme_domeniu(criterii: Criterii) -> tuple[str, ...]:
+    """Temele de domeniu ale brandului: cele alese explicit în profil, fără generice; dacă lipsesc (profil vechi
+    sau de rezervă), primele NR_TEME_DOMENIU_REZERVA teme din categoriile relevante."""
+    return teme(criterii.teme_domeniu) or teme(criterii.categorii)[: c.NR_TEME_DOMENIU_REZERVA]
 
 
-def sub_prag_nisa(nisa_teme: float | None) -> bool:
-    return nisa_teme is not None and nisa_teme < c.PRAG_NISA_TEME
+def sub_prag_nisa(domeniu: tuple[str, ...], domeniu_comune: list[str]) -> bool:
+    """Sub prag: brandul are teme de domeniu, iar talentul nu are niciuna dintre ele."""
+    return bool(domeniu) and not domeniu_comune
 
 
-def scor_final(scor: float, nisa_teme: float | None) -> float:
-    """Pragul de nișă: sub PRAG_NISA_TEME, scorul e plafonat, ca bugetul și valorile generale să nu ajungă singure sus."""
-    return min(scor, c.PLAFON_NISA) if sub_prag_nisa(nisa_teme) else scor
+def scor_final(scor: float, sub_prag: bool) -> float:
+    """Pragul de nișă: fără temă de domeniu comună, scorul e plafonat, ca bugetul și valorile să nu ajungă singure sus."""
+    return min(scor, c.PLAFON_NISA) if sub_prag else scor
 
 
 def scor_buget(buget: float | None, nivel: str) -> float | None:
@@ -311,11 +316,12 @@ def evalueaza_talent(criterii: Criterii, talent: Talent) -> Evaluare:
     }
     modificator = modificator_atentie(talent.tiktok_rata_vizualizare)
     scor = scor_total(componente, modificator)
-    teme_brand = teme(criterii.categorii)
-    nisa_teme = scor_nisa_teme(teme_brand, talent)
+    continut = [*talent.categorii_gtu, *talent.tip_continut]
+    teme_brand, domeniu = teme(criterii.categorii), teme_domeniu(criterii)
+    domeniu_comune = comune(domeniu, continut)
     return Evaluare(
         talent=talent,
-        scor=scor_final(scor, nisa_teme),
+        scor=scor_final(scor, sub_prag_nisa(domeniu, domeniu_comune)),
         componente=componente,
         modificator=modificator,
         valori_comune=comune(criterii.valori, [v.valoare for v in talent.valori]),
@@ -325,8 +331,9 @@ def evalueaza_talent(criterii: Criterii, talent: Talent) -> Evaluare:
         in_buget=in_buget(criterii.buget, talent.nivel),
         scor_brut=scor,
         teme_brand=teme_brand,
-        teme_comune=comune(teme_brand, [*talent.categorii_gtu, *talent.tip_continut]),
-        nisa_teme=nisa_teme,
+        teme_comune=comune(teme_brand, continut),
+        teme_domeniu=domeniu,
+        domeniu_comune=domeniu_comune,
     )
 
 

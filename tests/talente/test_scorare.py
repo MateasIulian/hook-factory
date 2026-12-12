@@ -21,6 +21,7 @@ from app.services.talente.scorare import (
     scor_valori,
     suprapunere_intervale,
     teme,
+    teme_domeniu,
 )
 
 BAZA = Criterii(
@@ -279,7 +280,7 @@ def test_bauturile_energizante_sunt_restrictionate() -> None:
     assert [e.talent.id for e in evaluari] == ["killa-fonic"]  # public 18-24, fără mențiune despre minori
 
 
-# --- Pragul de nișă pe teme (v5.9) ---
+# --- Pragul de nișă pe teme de domeniu (v5.9) ---
 
 TROTINETE = Criterii(
     valori=("educatie", "accesibilitate"),
@@ -292,6 +293,9 @@ TROTINETE = Criterii(
     varsta=(18, 35),
     platforme=("tiktok", "instagram"),
 )
+CAFENEA = replace(
+    TROTINETE, categorii=("Cooking", "food_review", "lifestyle", "lifestyle_zilnic"), teme_domeniu=("Cooking", "food_review")
+)
 
 
 def test_temele_brandului_sunt_categoriile_fara_generice() -> None:
@@ -299,18 +303,34 @@ def test_temele_brandului_sunt_categoriile_fara_generice() -> None:
     assert teme(("tiktok", "Travel", "content creators")) == ("Travel",)  # fără majuscule și diacritice
 
 
-def test_sub_pragul_de_nisa_scorul_final_e_plafonat() -> None:
+def test_temele_de_domeniu_alese_in_profil() -> None:
+    assert teme_domeniu(CAFENEA) == ("Cooking", "food_review")
+    assert teme_domeniu(replace(CAFENEA, teme_domeniu=("TikTok", "food_review"))) == ("food_review",)  # fără generice
+
+
+def test_fara_teme_de_domeniu_se_folosesc_primele_doua_teme() -> None:
+    assert teme_domeniu(TROTINETE) == ("lifestyle_zilnic", "travel")  # profil vechi sau de rezervă
+    assert teme_domeniu(replace(CAFENEA, teme_domeniu=("TikTok",))) == ("Cooking", "food_review")  # doar generice
+
+
+def test_fara_tema_de_domeniu_comuna_scorul_final_e_plafonat() -> None:
     evaluare = evalueaza_talent(TROTINETE, talent("profa-de-social-media"))
 
-    assert evaluare.teme_comune == [] and evaluare.nisa_teme == 0 and evaluare.sub_prag_nisa
+    assert evaluare.domeniu_comune == [] and evaluare.sub_prag_nisa
     assert evaluare.scor_brut > c.PLAFON_NISA and evaluare.scor == c.PLAFON_NISA
     assert evaluare.componente["nisa"] == pytest.approx(2 / 6)  # componenta `nisa` nu se schimbă
 
 
-def test_peste_prag_scorul_ramane_neschimbat() -> None:
-    evaluare = evalueaza_talent(TROTINETE, talent("corina-hendler"))
-    assert evaluare.teme_comune == ["lifestyle_zilnic", "travel"] and not evaluare.sub_prag_nisa
+def test_cu_o_tema_de_domeniu_comuna_scorul_ramane() -> None:
+    evaluare = evalueaza_talent(CAFENEA, talent("domnisoara-ovaz"))
+    assert evaluare.domeniu_comune and not evaluare.sub_prag_nisa
     assert evaluare.scor == evaluare.scor_brut
+
+
+def test_o_tema_secundara_comuna_nu_scapa_de_plafon() -> None:
+    evaluare = evalueaza_talent(CAFENEA, talent("iulian-leca"))  # are doar „Lifestyle”, nu gătit sau food review
+    assert evaluare.teme_comune and evaluare.domeniu_comune == [] and evaluare.sub_prag_nisa
+    assert evaluare.scor <= c.PLAFON_NISA
 
 
 def test_talentul_fara_nisa_nu_trece_doar_pe_buget_si_valori() -> None:
@@ -320,17 +340,10 @@ def test_talentul_fara_nisa_nu_trece_doar_pe_buget_si_valori() -> None:
     assert [e.talent.id for e in evaluari] == ["corina-hendler", "profa-de-social-media"]
 
 
-def test_o_tema_din_cinci_e_sub_prag() -> None:
-    cinci = replace(TROTINETE, categorii=("travel", "Cooking", "Sport", "Parenting & Family", "Comedians"))
-    evaluare = evalueaza_talent(cinci, talent("corina-hendler"))
-    assert evaluare.nisa_teme == pytest.approx(0.2) and evaluare.sub_prag_nisa
-    assert evaluare.scor <= c.PLAFON_NISA
-
-
 def test_fara_teme_pragul_nu_se_aplica() -> None:
     doar_generice = replace(TROTINETE, categorii=("TikTok", "clipuri_scurte"))
     evaluare = evalueaza_talent(doar_generice, talent("profa-de-social-media"))
-    assert evaluare.teme_brand == () and evaluare.nisa_teme is None and not evaluare.sub_prag_nisa
+    assert evaluare.teme_domeniu == () and not evaluare.sub_prag_nisa
     assert evaluare.scor == evaluare.scor_brut
 
 

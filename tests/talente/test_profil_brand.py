@@ -209,3 +209,38 @@ def test_promptul_cere_categorii_tematice_si_evita_genericele() -> None:
     assert "Evită categoriile generice" in CERINTE_PROFIL
     for generica in ("TikTok", "Content Creators", "Vloggers", "Celebrities"):
         assert generica in CERINTE_PROFIL
+
+
+# --- Temele de domeniu (v5.9) ---
+
+
+def test_schema_cere_teme_de_domeniu_din_lista_permisa() -> None:
+    schema = ProfilClaude.model_json_schema()
+    camp = schema["properties"]["teme_domeniu"]
+    assert "teme_domeniu" in schema["required"]
+    assert camp["minItems"] == 1 and camp["maxItems"] == 2
+    assert {"Cooking", "food_review", "Sport"} <= set(camp["items"]["enum"])
+
+
+def test_temele_de_domeniu_necunoscute_se_filtreaza() -> None:
+    profil = ProfilClaude.model_validate(PROFIL_VALID | {"teme_domeniu": ["Cooking", "tema_inventata"]})
+    assert profil.teme_domeniu == ["Cooking"]
+
+
+def test_profilul_vechi_fara_teme_de_domeniu_se_incarca() -> None:
+    from app.models.talente import ProfilBrand
+
+    vechi = ProfilBrand.model_validate(PROFIL_VALID | {"generat_de": "claude", "site_citit": False})
+    assert vechi.teme_domeniu == []
+
+
+def test_profilul_de_rezerva_nu_are_teme_de_domeniu(claude_profil: ClaudeFals) -> None:
+    claude_profil.raspunsuri = [EroareClaude("x"), EroareClaude("y")]
+    assert profil_brand.profileaza(VOLTUP).teme_domeniu == []  # scorarea folosește primele două teme
+
+
+def test_promptul_cere_temele_de_domeniu() -> None:
+    from app.services.talente.prompturi import CERINTE_PROFIL
+
+    assert "`teme_domeniu`: 1–2 categorii tematice care descriu DOMENIUL produsului" in CERINTE_PROFIL
+    assert "„Cooking” și „food_review” pentru o cafenea" in CERINTE_PROFIL

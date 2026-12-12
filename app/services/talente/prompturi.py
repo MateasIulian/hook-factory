@@ -45,6 +45,10 @@ CERINTE_PROFIL = """Profilul cerut:
   „Sport” pentru fitness și băuturi energizante, „Beauty & Fashion” pentru cosmetice, „Travel” pentru turism și
   mobilitate; apoi tipurile de conținut potrivite. Evită categoriile generice de platformă sau de rol (TikTok,
   Content Creators, Vloggers, Celebrities): le are aproape orice talent, iar platformele contează separat.
+- `teme_domeniu`: 1–2 categorii tematice care descriu DOMENIUL produsului, DOAR din lista de categorii permise
+  (ex. „Cooking” și „food_review” pentru o cafenea, „Sport” și „antrenamente” pentru o băutură energizantă,
+  „Beauty & Fashion” și „beauty” pentru cosmetice, „Travel” și „sport_outdoor” pentru mobilitate). Nu teme largi
+  sau secundare (ex. lifestyle) și niciodată categorii generice (TikTok, Content Creators, Vloggers, Celebrities).
 - `categorie_produs`: O SINGURĂ categorie de produs din vocabularul de categorii de brand („altele” dacă nu se potrivește niciuna).
 - `teme_evitate`: 0–5 teme sau tipuri de conținut pe care brandul trebuie să le evite, scurte (1–3 cuvinte), în română;
   de preferință cu termenii din lista de categorii permise. Listă goală dacă nu e cazul.
@@ -88,7 +92,7 @@ def mesaj_profil(brand: BrandInput, text_site: str | None) -> str:
         lista("Ton", vocabular.tonuri()),
         lista("Categorii de brand (pentru `categorie_produs`)", vocabular.categorii_brand()),
         lista("Interese permise (pentru `interese_public`)", vocabular.interese()),
-        lista("Categorii permise (pentru `categorii_relevante`)", vocabular.categorii_nisa()),
+        lista("Categorii permise (pentru `categorii_relevante` și `teme_domeniu`)", vocabular.categorii_nisa()),
         CERINTE_PROFIL,
         f"Brandul:\n{date_brand(brand)}",
     ]

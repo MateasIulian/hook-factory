@@ -206,5 +206,5 @@ def test_alta_calitate_alta_cheie_de_cache() -> None:
 def test_motivul_de_rezerva_incepe_cu_limita_la_potrivirea_slaba() -> None:
     explicatii, generat = explica(BRAND, PROFIL, evaluari("corina-hendler", "killa-fonic"), Termen(0))
     assert generat == "fallback"
-    assert explicatii["corina-hendler"].motiv.startswith("Nișă îndepărtată: niciuna dintre temele brandului (videoclipuri muzicale)")
+    assert explicatii["corina-hendler"].motiv.startswith("Nișă îndepărtată: nicio temă de domeniu a brandului (videoclipuri muzicale)")
     assert explicatii["killa-fonic"].motiv.startswith("Valori comune: autenticitate, creativitate.")  # „buna” rămâne la fel

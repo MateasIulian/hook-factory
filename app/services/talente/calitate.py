@@ -29,13 +29,12 @@ def calitate_potrivire(scor: int) -> CalitatePotrivire:
 
 
 def motiv_nisa_indepartata(evaluare: Evaluare) -> str:
-    """Temele apar cu denumirile pentru oameni, fără dubluri; numărătoarea e pe aceleași denumiri."""
-    teme, comune = etichete(evaluare.teme_brand), etichete(evaluare.teme_comune)
-    if comune:
-        cate = f"doar {len(comune)} din {len(teme)} teme ale brandului ({', '.join(teme)}) apar"
-    else:
-        cate = f"niciuna dintre temele brandului ({', '.join(teme)}) nu apare"
-    return f"Nișă îndepărtată: {cate} în conținutul talentului; scorul final e limitat la cel mult {c.PLAFON_NISA}."
+    """Temele apar cu denumirile pentru oameni, fără dubluri; temele secundare comune se spun separat."""
+    domeniu, secundare = etichete(evaluare.teme_domeniu), etichete(evaluare.teme_comune)
+    text = f"Nișă îndepărtată: nicio temă de domeniu a brandului ({', '.join(domeniu)}) nu apare în conținutul talentului"
+    if secundare:
+        text += f" (are în comun doar: {', '.join(secundare)})"
+    return f"{text}; scorul final e limitat la cel mult {c.PLAFON_NISA}."
 
 
 def motiv_calitate(evaluare: Evaluare) -> str:
