@@ -4,6 +4,8 @@
   ca să poată fi corectate, și timpii lor în `<nume>.timp.json`.
 - Piesa se înregistrează o singură dată (piese/index.json: nume → piesa_id).
 - La o rulare nouă, versurile din `<nume>.txt` (eventual corectate) înlocuiesc versurile piesei înregistrate.
+- Opțional, `<nume>.fragment.txt` conține secunda de start a fragmentului ales de om; `/idei` îl folosește
+  atunci în locul alegerii automate. Fără fișier, alegerea rămâne automată.
 
     python -m app.unelte.importa_piese [--sari bambolina] [--doar-transcriere] [--retranscrie]
 """
@@ -57,7 +59,13 @@ def inregistreaza(mp3: Path, versuri: str, timpi: list[Vers], index: dict[str, s
     stocare.salveaza_versuri(piesa_id, versuri)
     if timpi:
         stocare.salveaza_versuri_timp(piesa_id, timpi)
+    stocare.salveaza_start_ales(piesa_id, start_ales(mp3))
     return piesa_id
+
+
+def start_ales(mp3: Path) -> float | None:
+    fisier = mp3.with_suffix(".fragment.txt")
+    return float(fisier.read_text("utf-8").strip().replace(",", ".")) if fisier.is_file() else None
 
 
 def importa(sari: list[str], doar_transcriere: bool = False, retranscrie: bool = False) -> dict[str, str]:

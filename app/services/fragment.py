@@ -10,6 +10,7 @@ from app.models.piesa import AnalizaAudio, Vers
 log = logging.getLogger(__name__)
 
 FEREASTRA_SALT = 1.0  # secunde de comparat înainte și după fiecare punct
+TOLERANTA_BEAT = 1.0  # cât de devreme poate porni fragmentul ales de om, ca să înceapă pe beat
 
 
 class FragmentImposibil(Exception):
@@ -33,6 +34,21 @@ def candidati_fragment(analiza: AnalizaAudio, durata: float, numar: int = 3) -> 
 
     log.info("Candidați pentru %s s: %s", durata, [(c.start, c.energie_medie) for c in candidati])
     return candidati
+
+
+def candidat_ales(analiza: AnalizaAudio, start: float, durata: float) -> CandidatFragment:
+    """Fragmentul ales de om, cu începutul pe beat-ul de dinainte (să nu taie primul cuvânt)."""
+    if analiza.durata < durata:
+        raise FragmentImposibil(f"Piesa are {analiza.durata:.0f} s, mai puțin decât {durata} s.")
+    start = min(start, analiza.durata - durata)
+    inainte = [b for b in analiza.beaturi if start - TOLERANTA_BEAT <= b <= start]
+    start = max(inainte) if inainte else start
+    pas = analiza.pas_energie
+    fereastra = analiza.energie[round(start / pas) : round((start + durata) / pas)]
+    energie = sum(fereastra) / len(fereastra) if fereastra else 0.0
+    candidat = _candidat(start, durata, energie, moment_cheie(analiza, start, durata))
+    log.info("Fragment ales de om: %.1f–%.1f s", candidat.start, candidat.final)
+    return candidat
 
 
 def _energii_medii(energie: list[float], fereastra: int) -> np.ndarray:

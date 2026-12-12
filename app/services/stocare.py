@@ -17,6 +17,7 @@ FISIER_VERSURI = "versuri.txt"
 FISIER_ANALIZA = "analiza.json"
 FISIER_TITLU = "titlu.txt"
 FISIER_VERSURI_TIMP = "versuri_timp.json"
+FISIER_START_ALES = "start_fragment.txt"
 DIR_IDEI = "idei"
 
 
@@ -84,6 +85,20 @@ def citeste_versuri_timp(piesa_id: str) -> list[Vers]:
     if len(corectate) == len(versuri):
         return [v.model_copy(update={"text": text}) for v, text in zip(versuri, corectate, strict=True)]
     return versuri
+
+
+def salveaza_start_ales(piesa_id: str, start: float | None) -> None:
+    """Startul fragmentului ales de om (secunde în piesă); None îl șterge (revine alegerea automată)."""
+    cale = dir_piesa(piesa_id) / FISIER_START_ALES
+    if start is None:
+        cale.unlink(missing_ok=True)
+    else:
+        cale.write_text(f"{start}", encoding="utf-8")
+
+
+def citeste_start_ales(piesa_id: str) -> float | None:
+    cale = dir_piesa(piesa_id) / FISIER_START_ALES
+    return float(cale.read_text("utf-8")) if cale.is_file() else None
 
 
 def citeste_titlu(piesa_id: str) -> str:

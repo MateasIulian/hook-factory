@@ -17,7 +17,7 @@ from app.models.idei import (
 from app.services import stocare
 from app.services.aliniere import aliniaza_idee, beaturi_relative
 from app.services.claude import EroareClaude, cere_structurat
-from app.services.fragment import candidati_fragment
+from app.services.fragment import candidat_ales, candidati_fragment
 from app.services.prompturi import SISTEM, construieste_mesaj
 
 log = logging.getLogger(__name__)
@@ -30,7 +30,12 @@ def propune_idei(cerere: IdeiCerere) -> IdeiRaspuns:
     analiza = stocare.citeste_analiza(cerere.piesa_id)
     versuri = stocare.citeste_versuri(cerere.piesa_id)
     titlu = stocare.citeste_titlu(cerere.piesa_id)
-    candidati = candidati_fragment(analiza, cerere.durata)
+    start_ales = stocare.citeste_start_ales(cerere.piesa_id)
+    candidati = (
+        [candidat_ales(analiza, start_ales, cerere.durata)]
+        if start_ales is not None
+        else candidati_fragment(analiza, cerere.durata)
+    )
 
     limita = max_planuri(cerere.durata)
     mesaj = construieste_mesaj(

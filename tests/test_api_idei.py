@@ -155,3 +155,17 @@ def test_cadrele_pastreaza_miscarea(client: TestClient, piesa_id: str, mesaje: l
     idee = corp["idei"][0]
     assert [p["miscare"] for p in idee["planuri"]] == ["zoom lent", "ea se întoarce"]
     assert [c["plan"] for c in idee["cadre"]] == [1, 2]
+
+
+def test_fragment_ales_de_om(client: TestClient, piesa_id: str, mesaje: list[str]) -> None:
+    stocare.salveaza_start_ales(piesa_id, 30.0)  # beat-urile sunt la x.1: începe pe 29.6 sau 30.1, nu după
+
+    corp = client.post("/idei", json={"piesa_id": piesa_id, "durata": 20, "format": "mini_film"}).json()
+
+    assert 29.0 <= corp["fragment"]["start"] <= 30.0
+    assert corp["fragment"]["final"] - corp["fragment"]["start"] == pytest.approx(20)
+    assert mesaje[0].count("s de la începutul clipului") == 1  # un singur candidat
+
+    stocare.salveaza_start_ales(piesa_id, None)
+    corp = client.post("/idei", json={"piesa_id": piesa_id, "durata": 20, "format": "mini_film"}).json()
+    assert corp["fragment"]["start"] == pytest.approx(60.1, abs=0.3)  # înapoi la alegerea automată
