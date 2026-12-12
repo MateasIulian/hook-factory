@@ -18,7 +18,7 @@ from app.models.idei import (
     Regie,
 )
 from app.models.piesa import Vers
-from app.services import stocare
+from app.services import brand_safety, stocare
 from app.services.aliniere import aliniaza_idee, beaturi_relative
 from app.services.audio import EroareAudio, tonalitate
 from app.services.claude import EroareClaude, cere_structurat
@@ -96,6 +96,7 @@ def propune_idei_intern(
     ales = alege_candidat(raspuns.candidat_ales, len(candidati))
     fragment = fragment_ales(candidati[ales], raspuns.motiv_fragment, versuri_candidati[ales], raspuns.vers_cheie)
     beaturi = beaturi_relative(analiza.beaturi, fragment.start, fragment.final)
+    avertizeaza_brand_safety(cerere.piesa_id, fragment)
 
     idei = []
     for idee in raspuns.idei[:numar]:
@@ -164,6 +165,14 @@ def regie_implicita(format: Format) -> Regie:
     """La ugc: personajul după ghidul Magnific (fotografia cu blitz de telefon, apoi foaia lui) și o singură tăietură
     cât tot clipul (filmare continuă); la celelalte formate, regia obișnuită."""
     return Regie(personaj_ghid=True, max_taietura=float(DURATA_UGC)) if format == "ugc" else Regie()
+
+
+def avertizeaza_brand_safety(piesa_id: str, fragment: Fragment) -> None:
+    """Doar avertisment în log, dacă fragmentul ales conține versuri marcate în raportul de brand safety."""
+    if raport := brand_safety.citeste(piesa_id):
+        for e in brand_safety.in_interval(raport, fragment.start, fragment.final):
+            log.warning("Brand safety în fragment (%.1f s): %s, „%s”, %s: %s",
+                        e.de_la - fragment.start, e.categorie, e.text, e.nivel, e.motiv)
 
 
 def descrie_audio(piesa_id: str, analiza) -> str:

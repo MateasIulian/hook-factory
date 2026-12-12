@@ -11,7 +11,7 @@ import json
 import re
 
 from app.models.piesa import Cuvant, Vers
-from app.services import stocare
+from app.services import brand_safety, stocare
 from app.services.fragment import candidati_fragment
 
 PRAG_CUVANT = 0.5  # sub atât, cuvântul e nesigur
@@ -78,6 +78,22 @@ def sectiuni_refren(grupuri: list[list[Vers]]) -> list[tuple[float, float]]:
     return [(a, b) for a, b in sectiuni]
 
 
+ETICHETE_NIVEL = {"ok": "ok", "atentie": "ATENȚIE", "nepotrivit": "NEPOTRIVIT pentru branduri"}
+
+
+def linii_brand_safety(piesa_id: str, sectiuni: list[tuple[float, float]]) -> list[str]:
+    """Raportul de brand safety, afișat lângă hook: nivelul general și fiecare caz, marcat dacă e în refren."""
+    raport = brand_safety.citeste(piesa_id) or brand_safety.analizeaza(piesa_id)
+    linii = [f"BRAND SAFETY (doar avertisment): {ETICHETE_NIVEL[raport.nivel_general]}. {raport.rezumat}"]
+    for e in raport.elemente:
+        if e.nivel == "ok":
+            continue
+        in_refren = any(e.pana_la > a and e.de_la < b for a, b in sectiuni)
+        linii.append(f"  {minsec(e.de_la)}–{minsec(e.pana_la)}  {ETICHETE_NIVEL[e.nivel]:<10} {e.categorie:<13} "
+                     f"„{e.text}”{'  [ÎN REFREN]' if in_refren else ''}  {e.motiv}")
+    return linii
+
+
 def minsec(t: float) -> str:
     return f"{int(t // 60)}:{t % 60:04.1f}"
 
@@ -99,7 +115,9 @@ def raport(piesa_id: str) -> str:
     linii.append("VERSURI REPETATE (refren și hook):")
     for g in grupuri[:6]:
         linii.append(f"  {len(g)}×  „{g[0].text}”  la " + ", ".join(minsec(v.de_la) for v in g))
-    linii.append("SECȚIUNI DE REFREN: " + (", ".join(f"{minsec(a)}–{minsec(b)}" for a, b in sectiuni_refren(grupuri)) or "—"))
+    sectiuni = sectiuni_refren(grupuri)
+    linii.append("SECȚIUNI DE REFREN: " + (", ".join(f"{minsec(a)}–{minsec(b)}" for a, b in sectiuni) or "—"))
+    linii += linii_brand_safety(piesa_id, sectiuni)
     linii.append("FRAGMENTE DE 10 S CU ENERGIA CEA MAI MARE: " + ", ".join(
         f"{minsec(c.start)} (energie {c.energie_medie:.2f}, salt la +{c.moment_cheie:.1f} s)" for c in candidati_fragment(analiza, 10)))
     return "\n".join(linii)

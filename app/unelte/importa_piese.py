@@ -19,7 +19,7 @@ from pathlib import Path
 
 from app.config import setari
 from app.models.piesa import Cuvant, Vers
-from app.services import stocare
+from app.services import brand_safety, stocare
 from app.services.piese import adauga_piesa
 from app.services.transcriere import text_versuri, transcrie_cu_cuvinte
 
@@ -70,6 +70,11 @@ def inregistreaza(mp3: Path, versuri: str, timpi: list[Vers], index: dict[str, s
     if (cuvinte := mp3.with_suffix(".cuvinte.json")).is_file():
         stocare.salveaza_cuvinte_timp(piesa_id, [Cuvant.model_validate(c) for c in json.loads(cuvinte.read_text("utf-8"))])
     stocare.salveaza_start_ales(piesa_id, start_ales(mp3))
+    try:  # raportul de brand safety al versurilor: doar avertizează, nu oprește importul
+        raport = brand_safety.analizeaza(piesa_id)
+        log.info("%s: brand safety %s (%s)", mp3.stem, raport.nivel_general, raport.rezumat)
+    except Exception:
+        log.exception("%s: raportul de brand safety a eșuat", mp3.stem)
     stocare.salveaza_titlu(piesa_id, titlu(mp3))
     return piesa_id
 

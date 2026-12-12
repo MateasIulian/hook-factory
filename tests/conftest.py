@@ -42,6 +42,18 @@ def metronom_mp3(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @pytest.fixture(autouse=True)
+def fara_claude_la_brand_safety(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Testele nu apelează Claude pentru brand safety: rămâne verdictul lexiconului."""
+    from app.services import brand_safety
+    from app.services.claude import EroareClaude
+
+    def fals(versuri, candidati):
+        raise EroareClaude("simulat în teste")
+
+    monkeypatch.setattr(brand_safety, "verifica_in_context", fals)
+
+
+@pytest.fixture(autouse=True)
 def dir_piese_temporar(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     folder = tmp_path / "piese"
     folder.mkdir()
