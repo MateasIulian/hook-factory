@@ -76,6 +76,20 @@ py -3.12 -m venv .venv
 Verificare: `http://localhost:8000/talente` întoarce catalogul; documentația interactivă e la `http://localhost:8000/docs`.
 În aplicația Laravel: `HOOK_API_URL=http://localhost:8000`.
 
+## Publicarea pe server
+Serverul de potrivire a talentelor (`/opt/hook-factory-matching/`) primește proiectul de pe Mac, cu un singur script:
+```bash
+scripts/publica_server.sh --test   # doar arată ce s-ar urca (rsync --dry-run); pe server nu se schimbă nimic
+scripts/publica_server.sh          # urcă proiectul, instalează dependențele (pip) și repornește serviciul
+```
+- Urcă prin rsync peste SSH, fără proprietari și permisiuni, apoi rulează pe server `.venv/bin/pip install -r requirements.txt`
+  și `/commands/restart-hook-matching`. Se oprește la prima eroare.
+- Nu urcă niciodată: `.env`, `.venv/`, `.git/`, `__pycache__/`, `output/`, `piese/`, pozele personajului
+  (`poze_personaj/`, `Poze Personaj/`), `Brand Maching/`, notele locale și datele de lucru din `data/`
+  (`cereri.json`, cache-urile, fișierele `.lock`).
+- Pe server, `.env` are `ANTHROPIC_API_KEY`: apelurile către Claude merg prin SDK, fără Claude Code. Scriptul nu atinge `.env`.
+- Fișierele șterse pe Mac rămân pe server (scriptul nu folosește `--delete`).
+
 ## Mac-ul ca server de generare
 Site-ul colegului (Laravel, pe alt laptop) apelează serverul de pe Mac pentru partea video
 (`/piesa`, `/idei`, `/genereaza`, `/clipuri`). Generarea rulează pe Mac, cu Claude Code și cu connectorul Magnific
