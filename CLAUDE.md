@@ -106,6 +106,15 @@ Colegul construiește deja interfața pe el.
 - Ghidurile Magnific citite sunt în `output/ghiduri/ghiduri_magnific.json`.
 - Filmul doar după aprobarea storyboard-ului, cu costul arătat înainte.
 
+## Formatul ugc (12.12, ~18:15; adăugire în CONTRACT.md, v5.6)
+- Un clip de telefon de **20 s, 3 cadre**, care pare filmat de un tânăr real: hook „POV: …” de la 0 s, o acțiune pe cadru,
+  fără lip-sync, poanta pe versul hook-ului. Rețeta de regizor e separată (`SISTEM_UGC` în `prompturi.py`).
+- Realism de telefon (`STIL_TELEFON`, `SISTEM_IMAGINI_UGC`, `SISTEM_VIDEO_UGC`): iPhone din mână, lumină doar din loc,
+  zgomot, HDR de telefon; om obișnuit de 18–25 de ani, piele reală, poate privi în cameră; locuri obișnuite, cu dezordine.
+  Fără slow motion, fără mișcări cinematice, fără bokeh, fără oameni care pozează.
+- Montaj: presetul `ugc` (fără grading, grain, halation, vignetă și fade), text TikTok alb cu contur negru, sus, max. 2 rânduri.
+- Personajul după ghidul Magnific (fotografia cu blitz de telefon + foaia lui), video Veo 3.1 la 720p (sau model ales în regie).
+
 ## Termene
 - Prima variantă (draft): azi, 12.12, între 20:00 și 22:00.
 - Predarea: duminică, 13.12, la 10:00.

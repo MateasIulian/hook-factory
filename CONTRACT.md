@@ -32,6 +32,8 @@ Până e gata serverul, interfața folosește exemplele de mai jos ca date false
 | 12.12 (v5.4) | rutele 1–4 | Marcate „parcate, nefolosite în demo”. Nimic schimbat. | Nimic. |
 | 12.12 (v5.5) | `POST /potrivire-talente` | **Fără câmpuri noi.** Motivele și conceptele intră și ele într-un cache persistent (după profilul brandului, datele brandului și talentele din top, în ordine). Același brand primește același text, în sub o secundă. `reimprospateaza: true` ocolește și acest cache. | Nimic. |
 
+| 12.12 (v5.6) | `POST /idei`, cerere: `format` | **Valoare nouă: `ugc`.** Un clip de telefon care pare filmat de un tânăr real (nu reclamă, nu film): text hook „POV: …” de la 0 s, 3 cadre cu reacții sau gesturi simple (o acțiune pe cadru, fără lip-sync), poanta pe versul hook-ului; imagine ca de telefon (fără film look), text TikTok alb cu contur negru în zona sigură de sus, maximum 2 rânduri. La `ugc`, clipul are mereu **20 s și 3 planuri** (răspunsul are `durata: 20`, oricare ar fi `durata` trimisă). Câmpurile răspunsului și rutele `/genereaza`, `/clipuri` nu se schimbă; celelalte formate rămân la fel. | Nimic obligatoriu; poate oferi `ugc` în lista de formate. |
+
 **v5.1–v5.5 sunt doar adăugiri:** rutele 1–4 și câmpurile lor nu s-au schimbat; nici câmpurile adăugate în v5.1–v5.3.
 
 Exemplu pentru cele două câmpuri noi de la `/idei`:
