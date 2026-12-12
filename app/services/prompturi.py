@@ -106,6 +106,7 @@ PASUL 2, CONCEPTUL:
   culori saturate, slow motion, mișcări de cameră line și cinematice, oameni care pozează.
 - Fără prim-planuri cu mâini care manevrează obiecte mici. Fără alcool, droguri, arme sau conținut ofensator ori sexual
   explicit. Nu râdem de artist sau de piesă.
+- Mâncarea și obiectele specific românești se descriu VIZUAL, nu doar cu numele (modelele video nu le cunosc): de exemplu, sarmalele sunt rulouri mici în foi de varză murată, galben-verzui, în sos de roșii; mititeii sunt cârnăciori fără membrană, rumeniți pe grătar; cozonacul e o pâine dulce împletită, cu vârtejuri de nucă; covrigii sunt inele de aluat cu sare și susan.
 
 Câmpurile:
 - `planuri`: exact 1. `descriere`: imaginea de început (cine, unde, cum e ținut telefonul, lumina reală, dezordinea din

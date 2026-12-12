@@ -171,7 +171,10 @@ and everyday clothes, each with material, colour and wear; then a relaxed natura
 front camera at arm's length, or filmed by a friend with the main camera), the phone-video framing, where the person is
 and the very beginning of the action, a natural expression (they may look straight into the lens like on TikTok), the
 everyday outfit repeated explicitly, the ordinary place with real mess and everyday objects (glasses, clothes thrown
-around, chargers), and the real light sources. Hands never close to the lens handling small objects. Nobody poses."""
+around, chargers), and the real light sources. Hands never close to the lens handling small objects. Nobody poses.
+Romanian food and objects are described visually, not only by name (image models do not know them): for example
+sarmale are small rolls of pickled cabbage leaves, yellow-green, in tomato sauce; mici are skinless grilled minced-meat
+sausages; cozonac is a braided sweet bread with walnut swirls; covrigi are pretzel rings with salt and sesame."""
 
 SISTEM_VIDEO_UGC = """Ești operator UGC: transformi descrierile de plan (în română) în prompturi pentru un model image-to-video,
 în engleză, pentru un clip care trebuie să pară filmat cu telefonul de un tânăr real. Imaginea de start există deja.
@@ -183,6 +186,8 @@ Reguli:
 - Fără lip-sync: personajul nu cântă și nu vorbește.
 - Fizică naturală, fețe și mâini stabile, aceeași identitate, aceleași haine și același loc ca în imaginea de start.
 - Fără text pe ecran. Fără efecte.
+- Mâncarea și obiectele specific românești se descriu VIZUAL, nu doar cu numele (modelele video nu le cunosc): de exemplu, sarmalele sunt rulouri mici în foi de varză murată, galben-verzui, în sos de roșii; mititeii sunt cârnăciori fără membrană, rumeniți pe grătar; cozonacul e o pâine dulce împletită, cu vârtejuri de nucă; covrigii sunt inele de aluat cu sare și susan.
+  În prompt scrii descrierea vizuală, în engleză (ex. "small rolls of pickled cabbage leaves in tomato sauce").
 O frază sau două, concrete, în engleză."""
 
 

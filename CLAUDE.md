@@ -117,6 +117,8 @@ Colegul construiește deja interfața pe el.
   acoperă o față, se mută automat în prima zonă liberă (sus, jos-mijloc, mijloc), niciodată în ultimele 20% (interfața TikTok).
 - Remontaj fără credite (zoom digital opțional, crop lipit sus): `python -m app.unelte.remonteaza_ugc <idee> <video> <iesire>`.
 - Realism de telefon (`STIL_TELEFON`, `SISTEM_IMAGINI_UGC`, `SISTEM_VIDEO_UGC`), montaj fără film look (presetul `ugc`).
+- **Mâncarea și obiectele românești se descriu vizual în prompt**, nu doar cu numele (ex. sarmalele = rulouri în foi de
+  varză murată, în sos de roșii): modelele de imagine și video nu le cunosc (12.12, „colțunașii” din „Pachetul de acasă”).
 - Comparația de modele (Veo 3.1, Seedance 2.5, Gemini Omni 1.2 Flash): `python -m app.unelte.compara_modele`.
 
 ## Termene
