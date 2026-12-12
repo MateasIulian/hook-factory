@@ -151,16 +151,46 @@ def genereaza_character_sheet(imagini: list[str], destinatie: Path) -> tuple[str
     return _genereaza_si_descarca(CHARACTER_SHEET, {"images": imagini, "format": "video"}, destinatie)
 
 
-def _genereaza_si_descarca(tool: str, parametri: dict, destinatie: Path) -> tuple[str, Path]:
+def _genereaza_si_descarca(
+    tool: str, parametri: dict, destinatie: Path, verifica=None, timeout_s: int | None = None
+) -> tuple[str, Path]:
+    """Un apel de generare (imagine, foaie de personaj, finalizare de draft), apoi fișierul original descărcat."""
     permise = [tool.removeprefix(PREFIX), "creations_wait", "creations_register_download", "creations_get"]
     rezultat = genereaza_cu_reincercare(
         instructiuni_generare(parametri, tool),
-        optiuni(permise, cu_hook=True, timeout_s=setari().timeout_imagine_s, tool_generare=tool),
+        optiuni(permise, cu_hook=True, timeout_s=timeout_s or setari().timeout_imagine_s, tool_generare=tool),
         destinatie.stem,
     )
-    cale = descarca_verificat(rezultat, destinatie, verifica_imagine)
-    log.info("Imagine %s → %s", rezultat.identifier, cale.name)
+    cale = descarca_verificat(rezultat, destinatie, verifica or verifica_imagine)
+    log.info("%s %s → %s", tool.removeprefix(PREFIX), rezultat.identifier, cale.name)
     return rezultat.identifier, cale
+
+
+FINALIZARE_DRAFT = f"{PREFIX}video_finalize_draft"
+
+
+def finalizeaza_draft(draft: str, destinatie: Path, rezolutie: str = "1080p") -> tuple[str, Path]:
+    """Randează în HD (același cadru) un video generat cu `resolution: "Draft"` și descarcă originalul."""
+    return _genereaza_si_descarca(
+        FINALIZARE_DRAFT, {"identifier": draft, "resolution": rezolutie}, destinatie, verifica_video,
+        setari().timeout_video_s,
+    )
+
+
+def info_video(cale: Path) -> dict[str, float]:
+    """Lățimea, înălțimea, bitrate-ul (Mbps) și durata unui video (ffprobe)."""
+    proces = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,bit_rate:format=duration,bit_rate",
+         "-of", "json", str(cale)],
+        capture_output=True, text=True, check=False,
+    )
+    date = json.loads(proces.stdout or "{}")
+    stream, format_ = (date.get("streams") or [{}])[0], date.get("format", {})
+    bitrate = float(stream.get("bit_rate") or format_.get("bit_rate") or 0)
+    return {
+        "latime": float(stream.get("width", 0)), "inaltime": float(stream.get("height", 0)),
+        "mbps": round(bitrate / 1e6, 2), "durata": float(format_.get("duration", 0)),
+    }
 
 
 def genereaza_cu_reincercare(instructiuni: str, optiuni_claude: Optiuni, nume: str) -> "ImagineMagnific":
@@ -273,8 +303,12 @@ def prompturi_creatii(identificatori: list[str]) -> list[CreatieInfo]:
     return rezultat.creatii
 
 
-def parametri_video(slug: str, prompt: str, start: str, durata: int, rezolutie: str, cu_referinta: bool) -> dict:
-    """Parametrii video_generate: imaginea planului (creație) ca prim cadru, 9:16, fără sunet."""
+def parametri_video(
+    slug: str, prompt: str, start: str, durata: int, rezolutie: str, cu_referinta: bool, referinte: list[str] = ()
+) -> dict:
+    """Parametrii video_generate: imaginea planului (creație) ca prim cadru, 9:16, fără sunet.
+
+    `referinte`: creații în plus (ghidul Character Pipeline: fotografia personajului și foaia lui)."""
     parametri: dict = {
         "slug": slug,
         "prompt": prompt,
@@ -284,8 +318,8 @@ def parametri_video(slug: str, prompt: str, start: str, durata: int, rezolutie: 
         "withSoundEffects": False,
         "keyframes": {"start": {"type": "image", "url": start}},
     }
-    if cu_referinta:  # unele modele (Seedance 2.0) cer și o referință vizuală
-        parametri["references"] = [{"type": "image", "url": start}]
+    if cu_referinta or referinte:  # unele modele (Seedance 2.0) cer și o referință vizuală
+        parametri["references"] = [{"type": "image", "url": url} for url in [start, *referinte]]
     return parametri
 
 

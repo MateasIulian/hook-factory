@@ -55,6 +55,10 @@ MODELE_VIDEO: dict[str, ModelVideo] = {
     "veo-3.1": ModelVideo("google-veo3_1", "720p", (4, 6, 8), 200),
     "seedance-2.0": ModelVideo("bytedance-seedance-pro-2.0", "720p", tuple(range(4, 16)), 280),
     "seedance-2.5": ModelVideo("bytedance-seedance-pro-2.5", "720p", tuple(range(4, 31)), 440),
+    # 1080p (simulate_cost 12.12): Veo costă la fel ca la 720p; Seedance 2.5 = 3.950 / 5 s, 2.0 = 3.500 / 5 s
+    "veo-3.1-1080p": ModelVideo("google-veo3_1", "1080p", (4, 6, 8), 200),
+    "seedance-2.5-1080p": ModelVideo("bytedance-seedance-pro-2.5", "1080p", tuple(range(4, 31)), 790),
+    "seedance-2.0-1080p": ModelVideo("bytedance-seedance-pro-2.0", "1080p", tuple(range(4, 16)), 700, cu_referinta=True),
 }
 
 # Cuvintele din `miscare` care arată o mișcare de cameră spectaculoasă (merită modelul mai scump).
@@ -107,8 +111,21 @@ def estimeaza_credite_film(salvata: IdeeSalvata) -> int:
 
 
 def parametri_plan(salvata: IdeeSalvata, n: int, prompt: str, start: str) -> dict:
+    """Parametrii video ai planului `n`. La Seedance, cu personajul după ghid, intră ca referințe și
+    fotografia personajului și foaia lui (ghidul Magnific „Making it move”)."""
     model = modele_planuri(salvata)[n]
-    return magnific.parametri_video(model.slug, prompt, start, durate_video(salvata)[n], model.rezolutie, model.cu_referinta)
+    referinte = referinte_personaj(salvata) if model.slug.startswith("bytedance-seedance") else []
+    return magnific.parametri_video(
+        model.slug, prompt, start, durate_video(salvata)[n], model.rezolutie, model.cu_referinta, referinte
+    )
+
+
+def referinte_personaj(salvata: IdeeSalvata) -> list[str]:
+    """[fotografia, foaia] personajului făcut după ghid, ca URL-uri de creație; [] altfel."""
+    if not salvata.regie.personaj_ghid:
+        return []
+    gasite = [stocare.citeste_personaj(salvata.piesa_id, salvata.idee.idee_id, tip) for tip in ("personaj", "sheet")]
+    return [f"creation:{g[0]}" for g in gasite if g]
 
 
 def simuleaza_film(salvata: IdeeSalvata, storyboard: Job, prompturi: list[str]) -> dict[int, tuple[str, int, int]]:

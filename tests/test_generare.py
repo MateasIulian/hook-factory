@@ -311,3 +311,21 @@ def test_film_foloseste_prompturile_aprobate(client: TestClient, magnific_fals: 
     asteapta_job(client, job)
 
     assert {c["prompt"] for c in video_fals} == {"aprobat 1", "aprobat 2"}
+
+
+def test_seedance_primeste_fotografia_si_foaia_personajului(piesa_id: str, tmp_path: Path) -> None:
+    from app.models.idei import Regie
+    from app.services import film
+
+    regie = Regie(personaj_ghid=True, modele_video={1: "seedance-2.5-1080p", 2: "veo-3.1-1080p"})
+    salvata = idee_salvata(piesa_id, planuri=2).model_copy(update={"regie": regie})
+    for tip, ident in (("personaj", "foto_1"), ("sheet", "foaia_1")):
+        (tmp_path / f"{tip}.jpg").write_bytes(b"img")
+        stocare.salveaza_personaj(piesa_id, salvata.idee.idee_id, ident, tmp_path / f"{tip}.jpg", tip)
+
+    seedance = film.parametri_plan(salvata, 1, "p", "start_1")
+    veo = film.parametri_plan(salvata, 2, "p", "start_2")
+
+    assert seedance["resolution"] == "1080p" and seedance["slug"] == "bytedance-seedance-pro-2.5"
+    assert [r["url"] for r in seedance["references"]] == ["start_1", "creation:foto_1", "creation:foaia_1"]
+    assert veo["slug"] == "google-veo3_1" and veo["resolution"] == "1080p" and "references" not in veo

@@ -60,16 +60,25 @@ def miscari_surse(surse: list[Path]) -> dict[int, list[float]]:
     return {n: miscare(cale) for n, cale in enumerate(surse, start=1) if este_video(cale)}
 
 
+PRAG_NEGRU = 0.25  # secunde: un final negru mai scurt nu merită; ultimul cadru se ține până la capăt
+
+
 def cadre_din_idee(salvata: IdeeSalvata, surse: list[Path]) -> list[CadruMontaj]:
-    """Tăieturile montajului: fiecare ia sursa planului ei și, la video, momentul ei din plan."""
+    """Tăieturile montajului: fiecare ia sursa planului ei și, la video, momentul ei din plan.
+
+    Dacă imaginea s-ar termina cu cel mult PRAG_NEGRU înainte de final, ultima tăietură se prelungește
+    (ultimul cadru rămâne pe ecran), ca titlul să stea peste imagine, nu pe negru."""
     idee = salvata.idee
     if len(surse) != len(idee.planuri):
         raise EroareMontaj(f"{len(surse)} surse pentru {len(idee.planuri)} planuri.")
     momente = momente_in_plan(idee.cadre, miscari_surse(surse))
-    return [
+    cadre = [
         CadruMontaj(imagine=surse[c.plan - 1], de_la=c.de_la, pana_la=c.pana_la, inceput_sursa=moment)
         for c, moment in zip(idee.cadre, momente, strict=True)
     ]
+    if cadre and 0 < salvata.durata - cadre[-1].pana_la <= PRAG_NEGRU:
+        cadre[-1] = cadre[-1].model_copy(update={"pana_la": float(salvata.durata)})
+    return cadre
 
 
 def placeholdere_pentru(salvata: IdeeSalvata, folder: Path) -> list[Path]:

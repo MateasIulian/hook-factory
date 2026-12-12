@@ -121,6 +121,7 @@ class Regie(BaseModel):
 
     variante_imagine: int = 1  # câte imagini pe plan la storyboard; controlul de calitate o alege pe cea mai bună
     modele_video: dict[int, str] = {}  # planul → modelul video (cheie din film.MODELE_VIDEO), peste alegerea automată
+    max_taietura: float = 5.0  # secunde; clipul erou acceptă 12 beat-uri (~5,1 s), ca să nu rămână negru la final
     personaj_ghid: bool = False  # personajul după ghidul Magnific „Character Pipeline”: fotografie cu blitz + character sheet
 
 

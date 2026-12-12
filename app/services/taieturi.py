@@ -57,15 +57,17 @@ def aplica_reguli(
     moment_cheie: float | None,
     titlu: str,
     maxime_plan: dict[int, float] | None = None,
+    max_taietura: float = MAX_TAIETURA,
 ) -> IdeeClaude:
     """Regulile 1, 3, 4 și 5 pe o idee deja aliniată la beat. Idempotentă.
 
-    `maxime_plan`: cât video există pe plan (la remontajul unui film deja generat)."""
+    `maxime_plan`: cât video există pe plan (la remontajul unui film deja generat).
+    `max_taietura`: lungimea maximă a unei tăieturi (5 s; clipul erou acceptă 12 beat-uri, ~5,1 s)."""
     if fara_repetitii(format):
-        cadre = taieturi_unice(idee.cadre, beaturi, durata, moment_cheie, maxime_plan or {})
+        cadre = taieturi_unice(idee.cadre, beaturi, durata, moment_cheie, maxime_plan or {}, max_taietura)
         texte = texte_pe_taieturi(idee.text_ecran, idee.cadre, cadre, titlu)
     else:
-        cadre = imparte_lungi(idee.cadre, beaturi)
+        cadre = imparte_lungi(idee.cadre, beaturi, max_taietura)
         texte = list(idee.text_ecran)
     if titlu:
         texte = cu_titlu(texte, titlu, durata, cadre[-1].pana_la, beaturi)
@@ -78,6 +80,7 @@ def taieturi_unice(
     durata: float,
     moment_cheie: float | None,
     maxime_plan: dict[int, float],
+    max_taietura: float = MAX_TAIETURA,
 ) -> list[Cadru]:
     """O singură tăietură pe plan, în ordinea primei apariții, cu granițele pe beat (regulile 1 și 3)."""
     ordonate = sorted(cadre, key=lambda c: c.de_la)
@@ -87,14 +90,14 @@ def taieturi_unice(
     ordine = list(primele)
     cheie = plan_la_moment(ordonate, moment_cheie)
     start_cheie = (ordine.index(cheie), moment_cheie) if cheie in ordine and moment_cheie is not None else None
-    maxime = [min(MAX_TAIETURA + TOLERANTA_TAIETURA, maxime_plan.get(p, math.inf)) for p in ordine]
+    maxime = [min(max_taietura + TOLERANTA_TAIETURA, maxime_plan.get(p, math.inf)) for p in ordine]
     if _deja_valide(ordonate, beaturi, durata, maxime):
         return ordonate
 
-    limite = limite_pe_beat(len(ordine), beaturi, durata, maxime, [primele[p] for p in ordine], start_cheie)
+    limite = limite_pe_beat(len(ordine), beaturi, durata, maxime, [primele[p] for p in ordine], start_cheie, max_taietura)
     if limite is None:
         log.warning("Nu găsesc granițe pe beat pentru %d planuri în %.1f s; le împart egal.", len(ordine), durata)
-        pas = min(MAX_TAIETURA, durata / len(ordine))
+        pas = min(max_taietura, durata / len(ordine))
         limite = [round(i * pas, 3) for i in range(len(ordine) + 1)]
     return [
         Cadru(de_la=a, pana_la=b, plan=p)
@@ -121,13 +124,14 @@ def limite_pe_beat(
     maxime: list[float],
     originale: list[float],
     start_cheie: tuple[int, float] | None,
+    max_taietura: float = MAX_TAIETURA,
 ) -> list[float] | None:
     """Granițele a `numar` tăieturi consecutive de la 0 (numar + 1 valori), alese prin programare dinamică:
     granițele interioare pe beat, fiecare tăietură între MIN_TAIETURA și maximul ei, aproape de granițele
     originale, de lungimi apropiate, iar tăietura-cheie începe cât mai aproape de momentul-cheie.
     Ultima se termină la `durata` sau, dacă nu încape, mai devreme (final negru, penalizat).
     None dacă nu există nicio soluție."""
-    ideal = min(MAX_TAIETURA, durata / numar)
+    ideal = min(max_taietura, durata / numar)
     puncte = [0.0, *sorted({round(b, 3) for b in beaturi if MIN_TAIETURA <= b <= durata - MIN_TAIETURA})]
 
     def cost_start(i: int, t: float) -> float:
@@ -155,7 +159,7 @@ def limite_pe_beat(
 
     cel_mai_bun: tuple[float, int, float] | None = None
     for k, t in enumerate(puncte):
-        sfarsit = min(float(durata), t + min(maxime[-1], MAX_TAIETURA))  # finalul nu e pe beat: fără toleranță
+        sfarsit = min(float(durata), t + min(maxime[-1], max_taietura))  # finalul nu e pe beat: fără toleranță
         if cost[numar - 1][k] == math.inf or sfarsit - t < MIN_TAIETURA:
             continue
         total = cost[numar - 1][k] + cost_lungime(sfarsit - t) + GREUTATE_NEGRU * (durata - sfarsit)
@@ -173,23 +177,23 @@ def limite_pe_beat(
     return limite[::-1]
 
 
-def imparte_lungi(cadre: list[Cadru], beaturi: list[float]) -> list[Cadru]:
-    """Tăieturile mai lungi de MAX_TAIETURA se împart pe beat (același plan, alte momente din el)."""
+def imparte_lungi(cadre: list[Cadru], beaturi: list[float], max_taietura: float = MAX_TAIETURA) -> list[Cadru]:
+    """Tăieturile mai lungi de `max_taietura` se împart pe beat (același plan, alte momente din el)."""
     rezultat: list[Cadru] = []
     for cadru in sorted(cadre, key=lambda c: c.de_la):
-        rezultat += _imparte(cadru, beaturi)
+        rezultat += _imparte(cadru, beaturi, max_taietura)
     return rezultat
 
 
-def _imparte(cadru: Cadru, beaturi: list[float]) -> list[Cadru]:
-    if cadru.pana_la - cadru.de_la <= MAX_TAIETURA + TOLERANTA_TAIETURA:
+def _imparte(cadru: Cadru, beaturi: list[float], max_taietura: float) -> list[Cadru]:
+    if cadru.pana_la - cadru.de_la <= max_taietura + TOLERANTA_TAIETURA:
         return [cadru]
     mijloc = (cadru.de_la + cadru.pana_la) / 2
     posibile = [b for b in beaturi if cadru.de_la + MIN_TAIETURA <= b <= cadru.pana_la - MIN_TAIETURA]
     taietura = round(min(posibile, key=lambda b: abs(b - mijloc)) if posibile else mijloc, 3)
     return [
-        *_imparte(cadru.model_copy(update={"pana_la": taietura}), beaturi),
-        *_imparte(cadru.model_copy(update={"de_la": taietura}), beaturi),
+        *_imparte(cadru.model_copy(update={"pana_la": taietura}), beaturi, max_taietura),
+        *_imparte(cadru.model_copy(update={"de_la": taietura}), beaturi, max_taietura),
     ]
 
 

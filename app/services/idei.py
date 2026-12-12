@@ -126,7 +126,10 @@ def reaplica_reguli(salvata: IdeeSalvata, maxime_plan: dict[int, float] | None =
     fragment = salvata.fragment
     beaturi = beaturi_relative(analiza.beaturi, fragment.start, fragment.final)
     titlu = stocare.citeste_titlu(salvata.piesa_id)
-    idee = aplica_reguli(salvata.idee, salvata.format, beaturi, salvata.durata, fragment.moment_cheie, titlu, maxime_plan)
+    idee = aplica_reguli(
+        salvata.idee, salvata.format, beaturi, salvata.durata, fragment.moment_cheie, titlu, maxime_plan,
+        salvata.regie.max_taietura,
+    )
     idee = idee.model_copy(update={"cadre": cu_versuri(idee.cadre, fragment.versuri)})
     return salvata.model_copy(update={"idee": idee})
 

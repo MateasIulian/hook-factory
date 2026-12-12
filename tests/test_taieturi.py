@@ -96,3 +96,14 @@ def test_titlul_opreste_textele_de_dinainte_si_inlocuieste_titlul_vechi() -> Non
 def test_planul_de_la_moment(moment: float | None, plan: int | None) -> None:
     cadre = [Cadru(de_la=0, pana_la=9, plan=1), Cadru(de_la=9, pana_la=18, plan=2), Cadru(de_la=18, pana_la=30, plan=3)]
     assert plan_la_moment(cadre, moment) == plan
+
+
+def test_clipul_erou_accepta_taieturi_de_12_beaturi() -> None:
+    beaturi = [round(0.43 * i, 3) for i in range(1, 70)]  # ~140 BPM: 11 beat-uri = 4,73 s, 12 = 5,16 s
+    brut = idee([(0, 5, 1), (5, 10, 2), (10, 15, 3), (15, 20, 4), (20, 25, 5), (25, 30, 6)])
+
+    la_5 = aplica_reguli(brut, "mini_film", beaturi, 30, None, "")
+    la_12_beaturi = aplica_reguli(brut, "mini_film", beaturi, 30, None, "", max_taietura=5.2)
+
+    assert la_5.cadre[-1].pana_la < 29.0  # cu 5 s: final negru
+    assert la_12_beaturi.cadre[-1].pana_la == 30  # cu 12 beat-uri: imaginea ține până la final
