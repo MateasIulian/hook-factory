@@ -6,9 +6,7 @@ Fiecare componentă întoarce un `float` între 0 și 1 sau `None` când lipsesc
 
 from dataclasses import dataclass
 
-from potrivire_talente import config as c
-from potrivire_talente.catalog import sursa_platformei_principale
-from potrivire_talente.modele import (
+from app.models.talente import (
     BrandInput,
     Exclus,
     PlajaPret,
@@ -17,7 +15,9 @@ from potrivire_talente.modele import (
     ScorDetaliat,
     Talent,
 )
-from potrivire_talente.text import contine, normalizeaza
+from app.services.talente import config as c
+from app.services.talente.catalog import sursa_platformei_principale
+from app.services.talente.text import contine, normalizeaza
 
 Interval = tuple[int, int]
 MESAJ_CONFLICT = "Posibil conflict de categorie, de verificat cu agenția."

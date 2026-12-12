@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from app.services.claude import EroareClaude
-from potrivire_talente import profil_brand
+from app.services.talente import profil_brand
 
 PROFIL_VALID: dict[str, Any] = {
     "valori": ["autenticitate", "creativitate", "distractie"],
@@ -67,7 +67,7 @@ def claude_profil(monkeypatch: pytest.MonkeyPatch) -> ClaudeFals:
 
 @pytest.fixture
 def claude_explicatii(monkeypatch: pytest.MonkeyPatch) -> ClaudeFals:
-    from potrivire_talente import explicatii
+    from app.services.talente import explicatii
 
     fals = ClaudeFals()
     monkeypatch.setattr(explicatii, "cere_structurat", fals)

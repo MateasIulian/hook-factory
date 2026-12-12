@@ -7,13 +7,13 @@ import pytest
 from pydantic import ValidationError
 
 from app.config import setari
+from app.models.talente import BrandInput, ProfilClaude
 from app.services import claude
 from app.services.claude import EroareClaude
-from potrivire_talente import profil_brand
-from potrivire_talente.apel_claude import Termen
-from potrivire_talente.modele import BrandInput, ProfilClaude
-from potrivire_talente.prompturi import REGULA_GDPR
-from potrivire_talente.tests.conftest import PROFIL_VALID, ClaudeFals
+from app.services.talente import profil_brand
+from app.services.talente.apel_claude import Termen
+from app.services.talente.prompturi import REGULA_GDPR
+from tests.talente.conftest import PROFIL_VALID, ClaudeFals
 
 VOLTUP = BrandInput(
     nume="VoltUp",

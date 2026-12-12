@@ -6,10 +6,7 @@ Claude primește doar câmpuri din catalog (fără linkuri, note interne sau `ar
 import logging
 from typing import Any
 
-from app.services.claude import EroareClaude, cere_structurat
-from potrivire_talente.apel_claude import Termen, optiuni
-from potrivire_talente.config import CONCEPT_PE_PLATFORMA, PRAG_MOTIV_REZERVA
-from potrivire_talente.modele import (
+from app.models.talente import (
     BrandInput,
     ConceptCampanie,
     ExplicatieTalent,
@@ -19,8 +16,11 @@ from potrivire_talente.modele import (
     ProfilBrand,
     Talent,
 )
-from potrivire_talente.prompturi import SISTEM_EXPLICATII, mesaj_explicatii
-from potrivire_talente.scorare import Evaluare
+from app.services.claude import EroareClaude, cere_structurat
+from app.services.talente.apel_claude import Termen, optiuni
+from app.services.talente.config import CONCEPT_PE_PLATFORMA, PRAG_MOTIV_REZERVA
+from app.services.talente.prompturi import SISTEM_EXPLICATII, mesaj_explicatii
+from app.services.talente.scorare import Evaluare
 
 log = logging.getLogger(__name__)
 

@@ -3,10 +3,10 @@ from typing import Any
 
 import pytest
 
-from potrivire_talente import config as c
-from potrivire_talente.catalog import catalog
-from potrivire_talente.modele import BrandVizibil, Talent
-from potrivire_talente.scorare import (
+from app.models.talente import BrandVizibil, Talent
+from app.services.talente import config as c
+from app.services.talente.catalog import catalog
+from app.services.talente.scorare import (
     Criterii,
     alege_top,
     evalueaza,

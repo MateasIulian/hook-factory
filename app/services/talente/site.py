@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from potrivire_talente.config import (
+from app.services.talente.config import (
     SITE_MAX_CARACTERE,
     SITE_MAX_OCTETI,
     SITE_MIN_PARAGRAF,

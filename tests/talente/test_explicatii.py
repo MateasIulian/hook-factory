@@ -1,13 +1,13 @@
 from typing import Any
 
+from app.models.talente import BrandInput, ProfilBrand
 from app.services.claude import EroareClaude
-from potrivire_talente.apel_claude import Termen
-from potrivire_talente.catalog import catalog
-from potrivire_talente.explicatii import explica
-from potrivire_talente.modele import BrandInput, ProfilBrand
-from potrivire_talente.prompturi import REGULA_GDPR
-from potrivire_talente.scorare import Criterii, Evaluare, evalueaza_talent
-from potrivire_talente.tests.conftest import (
+from app.services.talente.apel_claude import Termen
+from app.services.talente.catalog import catalog
+from app.services.talente.explicatii import explica
+from app.services.talente.prompturi import REGULA_GDPR
+from app.services.talente.scorare import Criterii, Evaluare, evalueaza_talent
+from tests.talente.conftest import (
     PROFIL_VALID,
     ClaudeFals,
     explicatii_pentru_toti,

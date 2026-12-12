@@ -10,8 +10,8 @@ from typing import Any, Literal, Self
 from pydantic import Field, ValidationInfo, field_validator, model_validator
 
 from app.models.baza import SchemaStricta
-from potrivire_talente.config import LIMITA_IMPLICITA, LIMITA_MAXIMA
-from potrivire_talente.text import doar_permise
+from app.services.talente.config import LIMITA_IMPLICITA, LIMITA_MAXIMA
+from app.services.talente.text import doar_permise
 
 Platforma = Literal["instagram", "tiktok", "facebook", "youtube"]
 Nivel = Literal["micro", "mid", "macro", "mega"]
@@ -22,7 +22,7 @@ GeneratDe = Literal["claude", "fallback"]
 
 def _vocabular() -> ModuleType:
     """Vocabularul din catalog (import întârziat: catalogul se validează cu modelele de aici)."""
-    from potrivire_talente import vocabular
+    from app.services.talente import vocabular
 
     return vocabular
 

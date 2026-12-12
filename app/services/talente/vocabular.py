@@ -4,8 +4,8 @@ Valorile, tonul, categoriile de brand și nivelurile vin din `_meta`;
 interesele și categoriile de nișă permise sunt cele care apar la talente.
 """
 
-from potrivire_talente.catalog import catalog
-from potrivire_talente.modele import IntervalNivel
+from app.models.talente import IntervalNivel
+from app.services.talente.catalog import catalog
 
 
 def valori() -> list[str]:

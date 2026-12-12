@@ -1,8 +1,8 @@
 import httpx
 import pytest
 
-from potrivire_talente import site
-from potrivire_talente.config import SITE_MAX_CARACTERE
+from app.services.talente import site
+from app.services.talente.config import SITE_MAX_CARACTERE
 
 HTML = """<html><head><title> VoltUp | Energie </title>
 <meta name="description" content="Băutura energizantă pentru tineri.">

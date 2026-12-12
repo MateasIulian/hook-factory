@@ -3,8 +3,8 @@
 import json
 from typing import Any
 
-from potrivire_talente import vocabular
-from potrivire_talente.modele import BrandInput, ProfilBrand
+from app.models.talente import BrandInput, ProfilBrand
+from app.services.talente import vocabular
 
 REGULA_GDPR = """REGULI GDPR (obligatorii):
 - Folosești DOAR datele din acest mesaj. Nu adaugi informații despre persoane din alte surse sau din memorie.

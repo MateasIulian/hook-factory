@@ -6,11 +6,7 @@ Nu cade niciodată din cauza lui Claude: profilul și explicațiile au fallback,
 import logging
 import time
 
-from potrivire_talente.apel_claude import Termen
-from potrivire_talente.catalog import catalog
-from potrivire_talente.config import BUGET_TOTAL_S
-from potrivire_talente.explicatii import explica
-from potrivire_talente.modele import (
+from app.models.talente import (
     BrandInput,
     ExplicatieTalent,
     PotrivireCerere,
@@ -19,8 +15,12 @@ from potrivire_talente.modele import (
     Recomandare,
     ValoareEstimata,
 )
-from potrivire_talente.profil_brand import profileaza
-from potrivire_talente.scorare import Criterii, Evaluare, alege_top, evalueaza
+from app.services.talente.apel_claude import Termen
+from app.services.talente.catalog import catalog
+from app.services.talente.config import BUGET_TOTAL_S
+from app.services.talente.explicatii import explica
+from app.services.talente.profil_brand import profileaza
+from app.services.talente.scorare import Criterii, Evaluare, alege_top, evalueaza
 
 log = logging.getLogger(__name__)
 

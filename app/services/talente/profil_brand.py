@@ -7,14 +7,14 @@ bugetul, platformele și valorile confirmate nu schimbă profilul, deci nu îl r
 import hashlib
 import logging
 
+from app.models.talente import BrandInput, ProfilBrand, ProfilClaude
 from app.services.claude import EroareClaude, cere_structurat
-from potrivire_talente import vocabular
-from potrivire_talente.apel_claude import Termen, optiuni
-from potrivire_talente.config import BUGET_TOTAL_S, CATEGORIE_NESPECIFICA
-from potrivire_talente.modele import BrandInput, ProfilBrand, ProfilClaude
-from potrivire_talente.prompturi import SISTEM_PROFIL, mesaj_corectie, mesaj_profil
-from potrivire_talente.site import citeste_site
-from potrivire_talente.text import contine
+from app.services.talente import vocabular
+from app.services.talente.apel_claude import Termen, optiuni
+from app.services.talente.config import BUGET_TOTAL_S, CATEGORIE_NESPECIFICA
+from app.services.talente.prompturi import SISTEM_PROFIL, mesaj_corectie, mesaj_profil
+from app.services.talente.site import citeste_site
+from app.services.talente.text import contine
 
 log = logging.getLogger(__name__)
 

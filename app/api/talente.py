@@ -2,9 +2,9 @@
 
 from fastapi import APIRouter
 
-from potrivire_talente.catalog import catalog_public
-from potrivire_talente.modele import CatalogPublic, PotrivireCerere, RaspunsPotrivire
-from potrivire_talente.potrivire import potriveste
+from app.models.talente import CatalogPublic, PotrivireCerere, RaspunsPotrivire
+from app.services.talente.catalog import catalog_public
+from app.services.talente.potrivire import potriveste
 
 router = APIRouter(tags=["potrivire talente"])
 

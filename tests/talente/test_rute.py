@@ -3,9 +3,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app
 from app.services.claude import EroareClaude
-from potrivire_talente.tests.conftest import (
+from tests.talente.conftest import (
     PROFIL_VALID,
     ClaudeFals,
     explicatii_pentru_toti,
@@ -22,11 +21,6 @@ CHEI_RECOMANDARE = {
     "talent_id", "nume", "nivel", "scor", "scor_detaliat", "componente_neutre", "valori_comune", "public",
     "motiv", "concept_campanie", "plaja_pret", "in_buget", "riscuri",
 }
-
-
-@pytest.fixture
-def client() -> TestClient:
-    return TestClient(app)
 
 
 @pytest.fixture

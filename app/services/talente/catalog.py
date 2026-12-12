@@ -4,7 +4,8 @@ import logging
 from functools import lru_cache
 from pathlib import Path
 
-from potrivire_talente.modele import (
+from app.config import RADACINA
+from app.models.talente import (
     Catalog,
     CatalogPublic,
     PlatformaPublica,
@@ -15,7 +16,7 @@ from potrivire_talente.modele import (
 
 log = logging.getLogger(__name__)
 
-CALE_CATALOG = Path(__file__).resolve().parent.parent / "data" / "talente.json"  # Brand Maching/data/
+CALE_CATALOG = RADACINA / "data" / "talente.json"
 
 
 def incarca(cale: Path) -> Catalog:

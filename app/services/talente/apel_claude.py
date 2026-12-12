@@ -4,7 +4,7 @@ import time
 from dataclasses import dataclass, field
 
 from app.services.claude import Optiuni
-from potrivire_talente.config import (
+from app.services.talente.config import (
     EFFORT_CLAUDE,
     MIN_APEL_S,
     MODEL_CLAUDE,

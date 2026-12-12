@@ -5,9 +5,9 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from potrivire_talente import vocabular
-from potrivire_talente.catalog import CALE_CATALOG, catalog, catalog_public
-from potrivire_talente.modele import Catalog, Talent
+from app.models.talente import Catalog, Talent
+from app.services.talente import vocabular
+from app.services.talente.catalog import CALE_CATALOG, catalog, catalog_public
 
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[a-z]{2,}", re.IGNORECASE)
 TELEFON = re.compile(r"\+40|07\d{8}")
