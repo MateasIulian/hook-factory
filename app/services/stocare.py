@@ -131,6 +131,15 @@ def titlu_cu_artist(piesa_id: str) -> str:
     return f"{artist} – {titlu}" if artist and titlu else titlu
 
 
+FISIER_CUVINTE_TIMP = "cuvinte_timp.json"
+
+
+def salveaza_cuvinte_timp(piesa_id: str, cuvinte: list) -> None:
+    """Cuvintele transcrise, cu timpii și încrederea lor (Whisper)."""
+    date = [c.model_dump() for c in cuvinte]
+    (dir_piesa(piesa_id) / FISIER_CUVINTE_TIMP).write_text(json.dumps(date, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 def citeste_titlu(piesa_id: str) -> str:
     """Titlul piesei; gol pentru piesele încărcate fără titlu."""
     cale = dir_piesa(piesa_id) / FISIER_TITLU

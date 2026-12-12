@@ -11,6 +11,15 @@ class Vers(BaseModel):
     text: str
 
 
+class Cuvant(BaseModel):
+    """Un cuvânt transcris de Whisper, cu timpii lui și încrederea (0–1)."""
+
+    text: str
+    de_la: float
+    pana_la: float
+    probabilitate: float
+
+
 class AnalizaAudio(BaseModel):
     durata: float
     bpm: float

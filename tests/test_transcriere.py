@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import setari
-from app.models.piesa import Vers
+from app.models.piesa import Cuvant, Vers
 from app.services import piese, stocare, transcriere
 from app.unelte import importa_piese
 
@@ -18,16 +18,21 @@ def test_alege_varianta_mai_bogata(monkeypatch: pytest.MonkeyPatch, metronom_mp3
         return [Vers(de_la=i, pana_la=i + 1, text=x) for i, x in enumerate(texte)]
 
     variante = {"fara_vad": v("la la la", "la la la"), "vad_prag_mic": v("Viața e frumoasă", "e dulce și amară")}
-    monkeypatch.setattr(transcriere, "_transcrie_mod", lambda semnal, optiuni: variante[
-        "fara_vad" if optiuni["vad_filter"] is False else "vad_prag_mic"])
+    cuvinte = [Cuvant(text="Viața", de_la=0.0, pana_la=0.5, probabilitate=0.9),
+               Cuvant(text="dulce", de_la=1.2, pana_la=1.6, probabilitate=0.4),
+               Cuvant(text="inventat", de_la=7.0, pana_la=7.5, probabilitate=0.1)]  # în afara versurilor: dispare
+    monkeypatch.setattr(transcriere, "_transcrie_mod", lambda semnal, optiuni: (variante[
+        "fara_vad" if optiuni["vad_filter"] is False else "vad_prag_mic"], cuvinte))
+    monkeypatch.setattr(transcriere, "fara_liniste", lambda versuri, semnal: versuri)
 
-    versuri = transcriere.transcrie(metronom_mp3)
+    versuri, pastrate = transcriere.transcrie_cu_cuvinte(metronom_mp3)
     assert transcriere.text_versuri(versuri) == "Viața e frumoasă\ne dulce și amară"
     assert versuri[1].de_la == 1
+    assert [c.text for c in pastrate] == ["Viața", "dulce"] and pastrate[1].probabilitate == 0.4
 
 
 def test_fara_versuri(monkeypatch: pytest.MonkeyPatch, metronom_mp3: Path) -> None:
-    monkeypatch.setattr(transcriere, "_transcrie_mod", lambda semnal, optiuni: [])
+    monkeypatch.setattr(transcriere, "_transcrie_mod", lambda semnal, optiuni: ([], []))
     with pytest.raises(transcriere.EroareTranscriere):
         transcriere.transcrie(metronom_mp3)
 
@@ -40,8 +45,11 @@ def whisper_fals(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         apeluri.append(cale.name)
         return [Vers(de_la=1.0, pana_la=3.0, text="Rând transcris unu"), Vers(de_la=3.0, pana_la=5.5, text="Rând transcris doi")]
 
+    def transcrie_cu_cuvinte(cale: Path) -> tuple[list[Vers], list[Cuvant]]:
+        return transcrie(cale), [Cuvant(text="Rând", de_la=1.0, pana_la=1.4, probabilitate=0.95)]
+
     monkeypatch.setattr(piese, "transcrie", transcrie)
-    monkeypatch.setattr(importa_piese, "transcrie", transcrie)
+    monkeypatch.setattr(importa_piese, "transcrie_cu_cuvinte", transcrie_cu_cuvinte)
     return apeluri
 
 

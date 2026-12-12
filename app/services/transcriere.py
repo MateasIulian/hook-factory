@@ -10,7 +10,7 @@ import numpy as np
 from faster_whisper import WhisperModel
 
 from app.config import setari
-from app.models.piesa import Vers
+from app.models.piesa import Cuvant, Vers
 
 log = logging.getLogger(__name__)
 
@@ -44,32 +44,46 @@ MODURI: dict[str, dict] = {
 
 
 def transcrie(cale: Path) -> list[Vers]:
-    """Versurile piesei cu timpii lor, câte un vers pe segment cântat, gata de corectat de om.
+    """Versurile piesei cu timpii lor, câte un vers pe segment cântat, gata de corectat de om."""
+    return transcrie_cu_cuvinte(cale)[0]
+
+
+def transcrie_cu_cuvinte(cale: Path) -> tuple[list[Vers], list[Cuvant]]:
+    """Versurile piesei și cuvintele lor, fiecare cu timpii și încrederea Whisper.
 
     Rulează ambele moduri și păstrează varianta cu mai multe cuvinte distincte
     (repetițiile inventate de Whisper nu cresc numărul de cuvinte distincte)."""
     inceput = time.time()
     # Decodăm noi audio-ul (librosa): decodorul PyAV din faster-whisper nu merge cu versiunea instalată.
     semnal, _ = librosa.load(cale, sr=RATA_WHISPER, mono=True)
-    variante = {nume: fara_liniste(_transcrie_mod(semnal, optiuni), semnal) for nume, optiuni in MODURI.items()}
-    ales = max(variante, key=lambda nume: cuvinte_distincte([v.text for v in variante[nume]]))
-    versuri = variante[ales]
+    variante = {}
+    for nume, optiuni in MODURI.items():
+        versuri, cuvinte = _transcrie_mod(semnal, optiuni)
+        versuri = fara_liniste(versuri, semnal)
+        variante[nume] = (versuri, cuvinte_din_versuri(cuvinte, versuri))
+    ales = max(variante, key=lambda nume: cuvinte_distincte([v.text for v in variante[nume][0]]))
+    versuri, cuvinte = variante[ales]
     if not versuri:
         raise EroareTranscriere(f"Nu am găsit versuri în {cale.name}.")
     log.info(
-        "Transcris %s: %d versuri, mod %s (%s), %.0f s",
-        cale.name, len(versuri), ales,
-        ", ".join(f"{n}: {cuvinte_distincte([x.text for x in v])} cuvinte distincte" for n, v in variante.items()),
+        "Transcris %s: %d versuri, %d cuvinte, mod %s (%s), %.0f s",
+        cale.name, len(versuri), len(cuvinte), ales,
+        ", ".join(f"{n}: {cuvinte_distincte([x.text for x in v[0]])} cuvinte distincte" for n, v in variante.items()),
         time.time() - inceput,
     )
-    return versuri
+    return versuri, cuvinte
+
+
+def cuvinte_din_versuri(cuvinte: list[Cuvant], versuri: list[Vers]) -> list[Cuvant]:
+    """Doar cuvintele care țin de versurile păstrate (cele „auzite” în liniște dispar și ele)."""
+    return [c for c in cuvinte if any(v.de_la <= c.de_la and c.pana_la <= v.pana_la for v in versuri)]
 
 
 def text_versuri(versuri: list[Vers]) -> str:
     return "\n".join(v.text for v in versuri)
 
 
-def _transcrie_mod(semnal, optiuni: dict) -> list[Vers]:
+def _transcrie_mod(semnal, optiuni: dict) -> tuple[list[Vers], list[Cuvant]]:
     segmente, _ = model_whisper().transcribe(
         semnal,
         language=setari().limba_versuri,  # None = detectare automată
@@ -78,7 +92,12 @@ def _transcrie_mod(semnal, optiuni: dict) -> list[Vers]:
         word_timestamps=True,  # timpii versurilor se rafinează pe cuvinte
         **optiuni,
     )
-    return [vers for s in segmente for vers in versuri_din_cuvinte(s.words or [])]
+    versuri, cuvinte = [], []
+    for s in segmente:
+        versuri += versuri_din_cuvinte(s.words or [])
+        cuvinte += [Cuvant(text=c.word.strip(), de_la=round(c.start, 2), pana_la=round(c.end, 2),
+                           probabilitate=round(c.probability, 3)) for c in s.words or [] if c.word.strip()]
+    return versuri, cuvinte
 
 
 def versuri_din_cuvinte(cuvinte: list) -> list[Vers]:
