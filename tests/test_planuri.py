@@ -65,3 +65,17 @@ def test_taieturile_iau_imaginea_planului() -> None:
 
     assert [c.imagine.name for c in cadre] == ["plan_01.jpg", "plan_02.jpg", "plan_01.jpg"]
     assert cadre[0].inceput_sursa == 0.0 and cadre[2].pana_la == 20
+
+
+def test_planul_momentului_cheie() -> None:
+    from app.services.prompturi_imagini import plan_moment_cheie
+
+    def salvata(moment: float) -> IdeeSalvata:
+        return IdeeSalvata(
+            idee=Idee(idee_id="i_x", **idee(3, [(0, 9, 1), (9, 18, 2), (18, 30, 3)]).model_dump()),
+            piesa_id="p_x", durata=30, format="mini_film",
+            fragment=Fragment(start=0, final=30, motiv="m", moment_cheie=moment),
+        )
+
+    assert plan_moment_cheie(salvata(17.9)) == 3  # cu 0,1 s înaintea tăieturii planului 3
+    assert plan_moment_cheie(salvata(12.0)) == 2

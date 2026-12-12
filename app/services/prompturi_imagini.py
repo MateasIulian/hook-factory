@@ -51,6 +51,8 @@ def prompt_plan(salvata: IdeeSalvata, plan: Plan) -> str:
     return "\n".join(parti)
 
 
+TOLERANTA_MOMENT = 0.5  # secunde
+
 SISTEM_VIDEO = """Ești director de imagine pentru un film realist. Transformi descrierile de plan (în română) în prompturi
 pentru un model image-to-video, în engleză. Imaginea de start există deja; promptul descrie doar ce se întâmplă
 în secundele planului.
@@ -69,6 +71,10 @@ def plan_moment_cheie(salvata: IdeeSalvata) -> int | None:
     moment = salvata.fragment.moment_cheie
     if moment is None:
         return None
+    # tăieturile sunt lipite de beat: momentul poate cădea cu puțin înaintea tăieturii care îl ilustrează
+    aproape = [c for c in salvata.idee.cadre if abs(c.de_la - moment) < TOLERANTA_MOMENT]
+    if aproape:
+        return min(aproape, key=lambda c: abs(c.de_la - moment)).plan
     return next((c.plan for c in salvata.idee.cadre if c.de_la <= moment < c.pana_la), None)
 
 
