@@ -1,6 +1,7 @@
 import functools
 import json
 import subprocess
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -156,3 +157,43 @@ def test_site_necitit_merge_mai_departe(claude_profil: ClaudeFals) -> None:
     profil = profil_brand.profileaza(VOLTUP.model_copy(update={"site": "https://nu-exista.example"}))
     assert profil.site_citit is False
     assert profil.generat_de == "claude"
+
+
+# --- Cache-ul persistent (v5.4) ---
+
+
+def test_profilul_se_salveaza_in_fisier_si_supravietuieste_repornirii(
+    claude_profil: ClaudeFals, cache_gol: Path
+) -> None:
+    claude_profil.raspunsuri = [PROFIL_VALID]
+    primul = profil_brand.profileaza(VOLTUP)
+
+    salvate = json.loads(cache_gol.read_text("utf-8"))
+    assert list(salvate) == [profil_brand.cheie_cache(VOLTUP)]
+    # „repornire”: nimic în memorie, doar fișierul; Claude nu mai e chemat
+    assert profil_brand.profileaza(VOLTUP) == primul
+    assert len(claude_profil.apeluri) == 1
+
+
+def test_reimprospateaza_ocoleste_si_suprascrie_cache_ul(claude_profil: ClaudeFals) -> None:
+    claude_profil.raspunsuri = [PROFIL_VALID, PROFIL_VALID | {"rezumat": "Profil nou."}]
+    profil_brand.profileaza(VOLTUP)
+
+    nou = profil_brand.profileaza(VOLTUP, reimprospateaza=True)
+
+    assert nou.rezumat == "Profil nou."
+    assert profil_brand.profileaza(VOLTUP).rezumat == "Profil nou."  # cache-ul are acum profilul nou
+    assert len(claude_profil.apeluri) == 2
+
+
+def test_cache_ilizibil_e_ignorat(claude_profil: ClaudeFals, cache_gol: Path) -> None:
+    cache_gol.write_text("{ nu e json", "utf-8")
+    claude_profil.raspunsuri = [PROFIL_VALID]
+    assert profil_brand.profileaza(VOLTUP).generat_de == "claude"
+    assert profil_brand.cheie_cache(VOLTUP) in json.loads(cache_gol.read_text("utf-8"))
+
+
+def test_fallback_nu_se_scrie_in_fisier(claude_profil: ClaudeFals, cache_gol: Path) -> None:
+    claude_profil.raspunsuri = [EroareClaude("a"), EroareClaude("b")]
+    assert profil_brand.profileaza(VOLTUP).generat_de == "fallback"
+    assert not cache_gol.exists()

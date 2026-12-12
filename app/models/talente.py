@@ -188,7 +188,13 @@ class BrandInput(SchemaStricta):
         return None if valori is None else _din_vocabular(valori, _vocabular().valori())
 
 
-class PotrivireCerere(BrandInput):
+class ProfilCerere(BrandInput):
+    """POST /profil-brand: brandul, plus ocolirea opțională a cache-ului de profiluri (v5.4)."""
+
+    reimprospateaza: bool = False
+
+
+class PotrivireCerere(ProfilCerere):
     limita: int = Field(default=LIMITA_IMPLICITA, ge=1, le=LIMITA_MAXIMA)
     nr_livrabile: int = Field(default=NR_LIVRABILE_IMPLICIT, ge=1, le=NR_LIVRABILE_MAXIM)  # v5.2: pentru reach
     ordonare: Ordonare = "potrivire"  # v5.2
@@ -319,6 +325,7 @@ class Reach(SchemaStricta):
     cpm_estimat_eur: int | None  # cost / vizualizări × 1.000; None la mega sau fără date
     estimat: Literal[True] = True
     nota: str | None  # „date insuficiente”, „Premium, la cerere”, „estimare pe TikTok”
+    afisare_principala: bool = True  # v5.4: False dacă brandul a ales platforme fără TikTok (doar notă gri)
 
 
 class Recomandare(SchemaStricta):

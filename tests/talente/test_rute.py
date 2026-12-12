@@ -140,7 +140,8 @@ def test_reach_pe_fiecare_recomandare(client: TestClient, claude_ok: tuple[Claud
     corp = client.post("/potrivire-talente", json=VOLTUP | {"nr_livrabile": 5}).json()
     for rec in corp["recomandari"]:
         assert set(rec["reach"]) == {"platforma", "vizualizari_mediane", "nr_livrabile", "vizualizari_estimate",
-                                     "cost_estimat_eur", "cpm_estimat_eur", "estimat", "nota"}
+                                     "cost_estimat_eur", "cpm_estimat_eur", "estimat", "nota",
+                                     "afisare_principala"}
         assert rec["reach"]["nr_livrabile"] == 5 and rec["reach"]["estimat"] is True
 
 
@@ -210,3 +211,20 @@ def test_get_vocabular(client: TestClient) -> None:
     assert set(corp) == {"valori", "tonuri", "categorii_brand"}
     assert (len(corp["valori"]), len(corp["tonuri"]), len(corp["categorii_brand"])) == (18, 7, 23)
     assert "bauturi_energizante" in corp["categorii_brand"]
+
+
+def test_reimprospateaza_pe_rute(client: TestClient, claude_profil: ClaudeFals, claude_explicatii: ClaudeFals) -> None:
+    claude_profil.raspunsuri = [PROFIL_VALID, PROFIL_VALID, PROFIL_VALID]
+    claude_explicatii.raspunsuri = [explicatii_pentru_toti, explicatii_pentru_toti]
+
+    client.post("/profil-brand", json=VOLTUP)
+    client.post("/potrivire-talente", json=VOLTUP)  # din cache
+    assert len(claude_profil.apeluri) == 1
+    client.post("/profil-brand", json=VOLTUP | {"reimprospateaza": True})
+    client.post("/potrivire-talente", json=VOLTUP | {"reimprospateaza": True})
+    assert len(claude_profil.apeluri) == 3
+
+
+def test_reach_ca_nota_cand_tiktok_nu_e_dorit(client: TestClient, claude_ok: tuple[ClaudeFals, ClaudeFals]) -> None:
+    corp = client.post("/potrivire-talente", json=VOLTUP | {"platforme_dorite": ["facebook", "instagram"]}).json()
+    assert all(r["reach"]["afisare_principala"] is False for r in corp["recomandari"])

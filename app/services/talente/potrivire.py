@@ -28,7 +28,7 @@ log = logging.getLogger(__name__)
 def potriveste(cerere: PotrivireCerere) -> RaspunsPotrivire:
     start = time.monotonic()
     termen = Termen(BUGET_TOTAL_S)
-    profil = profileaza(cerere, termen)
+    profil = profileaza(cerere, termen, cerere.reimprospateaza)
     evaluari, excluse = evalueaza(Criterii.din_brand(cerere, profil), catalog().talente)
     top = alege_top(evaluari, cerere.limita, cerere.buget_eur)
     explicatii, generat_explicatii = explica(cerere, profil, top, termen)

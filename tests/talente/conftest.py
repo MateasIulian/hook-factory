@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from app.services.claude import EroareClaude
-from app.services.talente import profil_brand, stocare_cereri
+from app.services.talente import cache_profiluri, profil_brand, stocare_cereri
 
 PROFIL_VALID: dict[str, Any] = {
     "valori": ["autenticitate", "creativitate", "distractie"],
@@ -50,8 +50,11 @@ def explicatii_pentru_toti(mesaj: str) -> dict[str, Any]:
 
 
 @pytest.fixture(autouse=True)
-def cache_gol() -> None:
-    profil_brand.goleste_cache()
+def cache_gol(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Fiecare test pornește cu un cache de profiluri gol, într-un fișier temporar (nu în data/)."""
+    cale = tmp_path / "cache_profiluri.json"
+    monkeypatch.setattr(cache_profiluri, "CALE_CACHE", cale)
+    return cale
 
 
 @pytest.fixture(autouse=True)

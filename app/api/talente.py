@@ -3,10 +3,10 @@
 from fastapi import APIRouter
 
 from app.models.talente import (
-    BrandInput,
     CatalogPublic,
     PotrivireCerere,
     ProfilBrand,
+    ProfilCerere,
     RaspunsPotrivire,
     VocabularPublic,
 )
@@ -37,6 +37,6 @@ def potrivire_talente(cerere: PotrivireCerere) -> RaspunsPotrivire:
 
 
 @router.post("/profil-brand", response_model=ProfilBrand)
-def profil_brand(cerere: BrandInput) -> ProfilBrand:
+def profil_brand(cerere: ProfilCerere) -> ProfilBrand:
     """Doar profilul (pentru ecranul de confirmare a valorilor); același cache ca /potrivire-talente."""
-    return profileaza(cerere)
+    return profileaza(cerere, reimprospateaza=cerere.reimprospateaza)

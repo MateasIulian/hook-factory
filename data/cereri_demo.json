@@ -42,7 +42,8 @@
     "cost_estimat_eur": 5700,
     "cpm_estimat_eur": 9,
     "estimat": true,
-    "nota": null
+    "nota": null,
+    "afisare_principala": true
    },
    "plaja_pret": {
     "min": 800,
@@ -123,7 +124,8 @@
     "cost_estimat_eur": 16500,
     "cpm_estimat_eur": 1019,
     "estimat": true,
-    "nota": "estimare pe TikTok"
+    "nota": "estimare pe TikTok",
+    "afisare_principala": false
    },
    "plaja_pret": {
     "min": 3000,
@@ -208,7 +210,8 @@
     "cost_estimat_eur": 1425,
     "cpm_estimat_eur": 475,
     "estimat": true,
-    "nota": null
+    "nota": null,
+    "afisare_principala": true
    },
    "plaja_pret": {
     "min": 150,

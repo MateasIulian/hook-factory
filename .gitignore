@@ -11,6 +11,8 @@ output/*
 data/cereri.json
 data/cereri.json.lock
 data/*.tmp
+data/cache_profiluri.json
+data/cache_profiluri.json.lock
 
 # Python
 __pycache__/

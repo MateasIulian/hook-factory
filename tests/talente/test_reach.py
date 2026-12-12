@@ -74,3 +74,15 @@ def test_ordonarea_dupa_rentabilitate() -> None:
 
     assert [r.talent_id for r in ordoneaza(dupa_scor, "rentabilitate")] == ["c", "e", "b", "a", "d"]
     assert ordoneaza(dupa_scor, "potrivire") == dupa_scor
+
+
+@pytest.mark.parametrize(
+    ("platforme", "principala"),
+    [(["facebook", "instagram"], False), (["tiktok"], True), (["instagram", "tiktok"], True), (None, True), ([], True)],
+)
+def test_afisare_principala_doar_cand_tiktok_e_dorit_sau_nu_s_au_ales_platforme(
+    platforme: list | None, principala: bool
+) -> None:
+    reach = estimeaza_reach(talent("killa-fonic"), 3, platforme)
+    assert reach.afisare_principala is principala
+    assert reach.cpm_estimat_eur == 9  # cifrele rămân aceleași; se schimbă doar cum le arată interfața

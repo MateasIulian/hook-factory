@@ -10,8 +10,10 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 | Whisper `large-v3-turbo` (OpenAI, open-source, rulat local prin faster-whisper) | în aplicație: transcrierea automată a versurilor, când lipsesc | text generat de AI (versuri transcrise), corectat de om înainte de folosire |
 | Claude Code, mod non-interactiv `claude -p` (Claude Opus 5.5, abonament, citește imagini) | în aplicație: controlul de calitate după generarea video (3 cadre pe plan: mâini, fețe, obiecte, dubluri, continuitate) și promptul corectat pentru regenerare | verdict și prompturi generate de AI; regenerarea se face doar cu aprobarea omului |
 | Magnific (connector MCP, prin `claude -p`), video image-to-video: Veo 3.1 (planurile naturale), Seedance 2.5 (momentul-cheie, planurile spectaculoase); Kling 2.5 / Seedance 2.0 doar în testul comparativ | în aplicație: planurile video ale clipului final (etapa film); sunetul generat de model se elimină | conținut generat de AI: toate planurile video; eticheta „AI” e arsă în clip |
+| Magnific (connector MCP, prin `claude -p`), Nano Banana 2.1 + `images_character_sheet` | în aplicație, clipul „erou”: fotografia cu blitz a personajului (ghidul Magnific „Character Pipeline”) și foaia lui de personaj, folosite ca referințe la planuri | conținut generat de AI: personaj inventat; eticheta „AI” e arsă în clip |
+| Magnific (connector MCP, prin `claude -p`), `audio_sfx_generate` | în aplicație, filmul legat: sunete de ambianță (ploaie, tren, uși) mixate încet sub muzică | sunete generate de AI |
 | Magnific (connector MCP, prin `claude -p`), model de imagine Nano Banana 3 | în aplicație: imaginea personajului și câte o imagine pe cadru, 9:16 | conținut generat de AI: toate imaginile din clipuri (personaje inventate); eticheta „AI” e arsă în clip |
-| Claude Code (Anthropic, model Claude Opus 5.5) | asistent de programare | cod server asistat de AI, revizuit și confirmat de echipă: `app/config.py`, `app/main.py`, `app/models/piesa.py`, `app/services/audio.py`, `app/services/stocare.py`, `app/api/piesa.py`, `app/models/idei.py`, `app/services/{fragment,aliniere,prompturi,claude,idei}.py`, `app/api/idei.py`, `app/models/montaj.py`, `app/services/{presete,grafica,montaj,clip}.py`, `app/services/{magnific,prompturi_imagini,generare,joburi}.py`, `app/models/job.py`, `app/models/baza.py`, `app/api/clipuri.py`, `app/hooks/o_singura_generare.py`, `app/services/{transcriere,piese}.py`, `app/unelte/importa_piese.py`, `app/services/film.py`, `app/unelte/regenereaza_planuri.py`, `app/services/aliniere_versuri.py`, `app/services/{taieturi,miscare_video,control_calitate}.py`, `app/models/control.py`, `app/unelte/{remonteaza,control_calitate}.py`, `tests/`, potrivirea brand ↔ talente și panoul agenției: `app/services/talente/` (toate fișierele), `app/models/{talente,cereri}.py`, `app/api/{talente,cereri}.py`, `app/unelte/reseteaza_cereri.py`, `tests/talente/` |
+| Claude Code (Anthropic, model Claude Opus 5.5) | asistent de programare | cod server asistat de AI, revizuit și confirmat de echipă: `app/config.py`, `app/main.py`, `app/models/piesa.py`, `app/services/audio.py`, `app/services/stocare.py`, `app/api/piesa.py`, `app/models/idei.py`, `app/services/{fragment,aliniere,prompturi,claude,idei}.py`, `app/api/idei.py`, `app/models/montaj.py`, `app/services/{presete,grafica,montaj,clip}.py`, `app/services/{magnific,prompturi_imagini,generare,joburi}.py`, `app/models/job.py`, `app/models/baza.py`, `app/api/clipuri.py`, `app/hooks/o_singura_generare.py`, `app/services/{transcriere,piese}.py`, `app/unelte/importa_piese.py`, `app/services/film.py`, `app/unelte/regenereaza_planuri.py`, `app/services/aliniere_versuri.py`, `app/services/{taieturi,miscare_video,control_calitate}.py`, `app/models/control.py`, `app/unelte/{remonteaza,control_calitate}.py`, `tests/`, potrivirea brand ↔ talente și panoul agenției: `app/services/talente/` (toate fișierele), `app/models/{talente,cereri}.py`, `app/api/{talente,cereri}.py`, `app/unelte/reseteaza_cereri.py`, `tests/talente/`, `scripts/verifica_demo.sh`; documentația `README.md`, `CONTRACT.md`, `TOOLS.md`, revizuită de echipă |
 
 ## Limbaje și librării
 | Nume | Licență | Folosit pentru |
@@ -20,6 +22,7 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 | FastAPI | MIT | API-ul HTTP |
 | Uvicorn | BSD-3-Clause | serverul ASGI |
 | python-multipart | Apache-2.0 | încărcarea fișierelor |
+| Pydantic | MIT | modelele cererilor și răspunsurilor, validarea catalogului de talente, schemele JSON trimise lui Claude |
 | pydantic-settings | MIT | setările din `.env` |
 | librosa | ISC | analiza audio: tempo, beat-uri, energie; decodarea audio pentru Whisper |
 | faster-whisper (+ CTranslate2) | MIT | rularea locală a modelului Whisper |
@@ -29,6 +32,8 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 | Pillow | MIT-CMU (HPND) | randarea textului de pe ecran, a etichetei „AI” și a placeholderelor |
 | httpx | BSD-3-Clause | descărcarea imaginilor generate; citirea site-ului brandului la potrivirea cu talentele |
 | pytest | MIT | teste |
+| curl | curl (tip MIT) | scriptul de verificare a demo-ului (`scripts/verifica_demo.sh`) |
+| jq | MIT | același script: citirea răspunsurilor JSON |
 | Ruff | MIT | linter, la refactorizare |
 
 ## Servicii externe

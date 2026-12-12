@@ -6,6 +6,10 @@ Până e gata serverul, interfața folosește exemplele de mai jos ca date false
 > **Înghețat la v5.** Nu se redenumesc și nu se șterg câmpuri sau rute. Se pot adăuga doar câmpuri opționale,
 > compatibile cu ce există, și numai după aprobare. Fiecare apare mai jos, la „Modificări”.
 
+> **Partea video e parcată, nefolosită în demo:** „Fluxul” și rutele 1–4 (`POST /piesa`, `POST /idei`,
+> `POST /genereaza`, `GET /clipuri/{job}`). Rămân în server și în contract, neschimbate. Demo-ul folosește
+> secțiunile 5 (potrivirea brand ↔ talente) și 6 (panoul agenției).
+
 ## Modificări după înghețarea v5
 | Data | Unde | Ce | Ce trebuie să facă interfața |
 |---|---|---|---|
@@ -23,7 +27,11 @@ Până e gata serverul, interfața folosește exemplele de mai jos ca date false
 | 12.12 (v5.3) | `GET /vocabular` | **Rută nouă:** valorile, tonurile și categoriile de brand permise (ex. pentru ecranul de confirmare a valorilor). Vezi 5.5. | Nimic obligatoriu. |
 | 12.12 (v5.3) | `/cereri` (5 rute) | **Rute noi:** panoul agenției GTU: brandul trimite o cerere pentru un talent, agenția o discută, o aprobă cu preț sau o respinge; statistici. Cod nou: `409` pentru o schimbare de status nepermisă. Vezi secțiunea 6. | Nimic obligatoriu; ecranul nou al agenției. |
 
-**v5.1, v5.2 și v5.3 sunt doar adăugiri:** rutele 1–4 și câmpurile lor nu s-au schimbat; nici câmpurile din v5.1 și v5.2.
+| 12.12 (v5.4) | `POST /profil-brand`, `POST /potrivire-talente`, cerere: `reimprospateaza` | **Câmp nou, opțional** (implicit `false`): `true` ocolește cache-ul de profiluri și îl suprascrie cu un profil nou. Cache-ul e acum persistent (rămâne și după repornirea serverului): același brand primește mereu același profil. | Nimic; îl poate folosi pentru un buton „Refă profilul”. |
+| 12.12 (v5.4) | `POST /potrivire-talente`, răspuns: `recomandari[].reach.afisare_principala` | **Câmp nou:** `false` dacă brandul a trimis `platforme_dorite` fără TikTok. Ordonarea după rentabilitate nu se schimbă. Vezi 5.3. | Când e `false`, arată reach-ul doar ca notă gri. |
+| 12.12 (v5.4) | rutele 1–4 | Marcate „parcate, nefolosite în demo”. Nimic schimbat. | Nimic. |
+
+**v5.1–v5.4 sunt doar adăugiri:** rutele 1–4 și câmpurile lor nu s-au schimbat; nici câmpurile adăugate în v5.1–v5.3.
 
 Exemplu pentru cele două câmpuri noi de la `/idei`:
 ```json
@@ -63,7 +71,7 @@ Cod HTTP 4xx/5xx, cu corpul:
 - `501`: etapă încă neimplementată (`/genereaza` cu `etapa: "film"`).
 - `502`: generarea ideilor cu Claude a eșuat. Se poate reîncerca.
 
-## Fluxul
+## Fluxul *(parcată, nefolosită în demo)*
 1. `POST /piesa`: încarci mp3-ul, versurile și, opțional, titlul. Primești `piesa_id`.
 2. `POST /idei`: trimiți `piesa_id`, `durata`, `format` și, opțional, `brand`. Primești fragmentul ales și 3 idei.
 3. `POST /genereaza` cu `etapa: "storyboard"`: o imagine pe plan, plus un clip de previzualizare. Arăți imaginile pentru aprobare.
@@ -72,7 +80,7 @@ Cod HTTP 4xx/5xx, cu corpul:
 
 ---
 
-## 1. `POST /piesa`: încarcă piesa
+## 1. `POST /piesa`: încarcă piesa *(parcată, nefolosită în demo)*
 Salvează mp3-ul, versurile și titlul și analizează audio (tempo, beat-uri, energie), ca `/idei` să fie rapid.
 
 **Cerere:** `multipart/form-data`
@@ -104,7 +112,7 @@ Refren..."
 
 ---
 
-## 2. `POST /idei`: alege fragmentul și propune 3 idei de poveste
+## 2. `POST /idei`: alege fragmentul și propune 3 idei de poveste *(parcată, nefolosită în demo)*
 **Cerere:**
 ```json
 {
@@ -189,7 +197,7 @@ Câmpuri:
 
 ---
 
-## 3. `POST /genereaza`: pornește o etapă de generare
+## 3. `POST /genereaza`: pornește o etapă de generare *(parcată, nefolosită în demo)*
 Două etape, una după alta:
 
 | `etapa` | Ce face | Stare |
@@ -221,7 +229,7 @@ Trimiterea lui `storyboard_job` înseamnă aprobarea storyboard-ului.
 
 ---
 
-## 4. `GET /clipuri/{job}`: starea și rezultatul
+## 4. `GET /clipuri/{job}`: starea și rezultatul *(parcată, nefolosită în demo)*
 Exemplu: `GET http://localhost:8000/clipuri/j_cd34`
 
 **Răspuns `200`, în lucru:**
@@ -352,6 +360,7 @@ Reguli pentru afișare:
 | `limita` | nu | câte talente recomandate, 1–5 (implicit 3) |
 | `nr_livrabile` *(v5.2)* | nu | câte livrabile intră în estimarea de reach, 1–50 (implicit 3) |
 | `ordonare` *(v5.2)* | nu | `potrivire` (implicit, după scor) sau `rentabilitate` (CPM crescător, `null` la final); aceleași talente, altă ordine |
+| `reimprospateaza` *(v5.4)* | nu | `true` = profilul brandului se cere din nou AI-ului, nu din cache (implicit `false`) |
 
 **Răspuns `200`** (prescurtat: o singură recomandare):
 ```json
@@ -432,22 +441,25 @@ Cazuri speciale, cu `nota`:
 - fără vizualizări mediane: toate cifrele sunt `null` (nu `0`), `nota: "date insuficiente"`;
 - la `mega`: `cost_estimat_eur` și `cpm_estimat_eur` sunt `null`, vizualizările se afișează, `nota: "Premium, la cerere"`;
 - dacă `tiktok` nu e în `platforme_dorite` (sau acestea lipsesc), nota conține „estimare pe TikTok”;
-- notele se pot combina, separate de „; ”. `nota: null` înseamnă că nu e nimic special.
+- notele se pot combina, separate de „; ”. `nota: null` înseamnă că nu e nimic special;
+- *(v5.4)* `afisare_principala`: `false` dacă brandul a trimis `platforme_dorite` și TikTok nu e printre ele. Atunci interfața arată reach-ul doar ca notă gri; cifrele și ordonarea după rentabilitate rămân la fel. `true` în rest (inclusiv când brandul n-a ales platforme).
 
 ```json
 "reach": { "platforma": "tiktok", "vizualizari_mediane": 120000, "nr_livrabile": 3, "vizualizari_estimate": 360000,
-           "cost_estimat_eur": null, "cpm_estimat_eur": null, "estimat": true, "nota": "Premium, la cerere" }
+           "cost_estimat_eur": null, "cpm_estimat_eur": null, "estimat": true, "nota": "Premium, la cerere",
+           "afisare_principala": true }
 ```
 ```json
 "reach": { "platforma": "tiktok", "vizualizari_mediane": null, "nr_livrabile": 3, "vizualizari_estimate": null,
-           "cost_estimat_eur": null, "cpm_estimat_eur": null, "estimat": true, "nota": "date insuficiente; estimare pe TikTok" }
+           "cost_estimat_eur": null, "cpm_estimat_eur": null, "estimat": true, "nota": "date insuficiente; estimare pe TikTok",
+           "afisare_principala": false }
 ```
 Cu `"ordonare": "rentabilitate"`, recomandările (aceleași talente ca la `potrivire`) vin în ordinea CPM-ului crescător; cele cu `cpm_estimat_eur: null` sunt la final.
 
 ### 5.4 `POST /profil-brand`: doar profilul brandului (v5.2)
 Pentru ecranul în care brandul își confirmă valorile, înainte de potrivire.
 
-**Cerere:** aceleași câmpuri ca la `POST /potrivire-talente`, fără `limita`, `nr_livrabile` și `ordonare` (altfel `422`):
+**Cerere:** aceleași câmpuri ca la `POST /potrivire-talente`, fără `limita`, `nr_livrabile` și `ordonare` (altfel `422`); `reimprospateaza` *(v5.4)* e acceptat:
 ```json
 {
   "nume": "VoltUp",
@@ -471,7 +483,7 @@ Pentru ecranul în care brandul își confirmă valorile, înainte de potrivire.
   "site_citit": false
 }
 ```
-- Profilul rămâne în cache pe server, după `nume`, `site`, `produs` și `public_tinta`. Un apel următor la `/potrivire-talente` cu aceleași date nu îl mai cere AI-ului, deci e mai rapid.
+- Profilul rămâne în cache pe server, după `nume`, `site`, `produs` și `public_tinta`; din v5.4, cache-ul e persistent (și după repornire), iar `reimprospateaza: true` îl ocolește. Un apel următor la `/potrivire-talente` cu aceleași date nu îl mai cere AI-ului, deci e mai rapid.
 - Flux recomandat: `/profil-brand` → brandul confirmă sau schimbă valorile (cel mult 3, din vocabular) → `/potrivire-talente` cu `valori_confirmate`.
 - Durează ~5 s. Dacă AI-ul nu răspunde: tot `200`, cu `generat_de: "fallback"`.
 
@@ -606,6 +618,7 @@ Tranziții permise:
 ---
 
 ## Istoric
+- **v5.4:** `reimprospateaza` la `/profil-brand` și `/potrivire-talente` (cache de profiluri persistent); `reach.afisare_principala`; partea video marcată „parcată, nefolosită în demo”. Doar adăugiri: nimic existent nu s-a schimbat.
 - **v5.3:** rute noi `GET /vocabular` și panoul agenției (`POST /cereri`, `GET /cereri`, `GET /cereri/{id}`, `PATCH /cereri/{id}`, `GET /cereri/statistici`), cu codul `409`. Doar adăugiri: nimic existent nu s-a schimbat.
 - **v5.2:** `/potrivire-talente` primește `nr_livrabile` și `ordonare` și întoarce `recomandari[].reach` (opționale); rută nouă `POST /profil-brand`; excluderea citește doar subiectul atenționărilor, iar băuturile energizante sunt categorie restricționată. Doar adăugiri: nimic existent nu s-a schimbat.
 - **v5.1:** rute noi `GET /talente` și `POST /potrivire-talente` (potrivirea brand ↔ talente GTU). Doar adăugiri: nimic existent nu s-a schimbat.

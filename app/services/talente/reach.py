@@ -38,6 +38,11 @@ def nota(mediane: int | None, nivel: str, platforme_dorite: list[Platforma] | No
     return "; ".join(parti) or None
 
 
+def afisare_principala(platforme_dorite: list[Platforma] | None) -> bool:
+    """Reach-ul e pe TikTok: dacă brandul a ales platforme fără TikTok, interfața îl arată doar ca notă."""
+    return not platforme_dorite or "tiktok" in platforme_dorite
+
+
 def estimeaza_reach(talent: Talent, nr_livrabile: int, platforme_dorite: list[Platforma] | None) -> Reach:
     mediane = talent.tiktok_vizualizari_mediane
     vizualizari = mediane * nr_livrabile if mediane is not None else None
@@ -49,6 +54,7 @@ def estimeaza_reach(talent: Talent, nr_livrabile: int, platforme_dorite: list[Pl
         cost_estimat_eur=cost,
         cpm_estimat_eur=cpm(cost, vizualizari),
         nota=nota(mediane, talent.nivel, platforme_dorite),
+        afisare_principala=afisare_principala(platforme_dorite),
     )
 
 
