@@ -420,3 +420,12 @@ def test_regenerarea_unor_chei_le_pastreaza_pe_celelalte(magnific_fals: list, pi
     assert (folder / "cheie_0.jpg").read_bytes() == b"img" and (folder / "vechi" / "cheie_0.jpg").read_bytes() == b"vechi"
     assert (folder / "cheie_1.jpg").read_bytes() == b"vechi"
     assert joburi.citeste("j_chei").planuri_ids == {1: chei[0], 2: chei[1], 3: chei[2]}
+
+
+def test_ugc_doar_veo_si_fara_slow_motion(piesa_id: str) -> None:
+    from app.services import film
+    from app.services.prompturi_imagini import cerere_prompturi_video
+
+    salvata = idee_salvata(piesa_id, planuri=3, format="ugc")
+    assert {m.slug for m in film.modele_planuri(salvata).values()} == {"google-veo3_1"}
+    assert "slow-motion" not in cerere_prompturi_video(salvata)

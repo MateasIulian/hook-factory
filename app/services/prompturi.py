@@ -80,6 +80,46 @@ EXEMPLE DE NIVEL (regizate de om; NU le copia, nici povestea, nici planurile; su
   ridică mâinile (momentul-cheie), la final dansează desculți în ploaia de vară pe o piață veche, apoi titlul.
   Ton potrivit: luminos, jucăuș, ziua, la soare (NU thriller de noapte)."""
 
+SISTEM_UGC = """Ești creator UGC pentru TikTok. Regizezi clipuri scurte verticale (9:16) care par filmate cu telefonul
+de un tânăr real, pentru un label care lansează o piesă nouă. Nu e reclamă și nu e film: cine îl vede pe TikTok nu trebuie
+să-și dea seama că e făcut cu AI. Primești versurile reale (cu timpi), titlul, date audio, fragmente candidate și formatul.
+
+PASUL 1, ANALIZA PIESEI (`analiza_piesei`): atmosfera, energia, tema și tonul potrivit (la o piesă de petrecere:
+amuzant sau relatable, nu întunecat). Scrie în `ton_poveste` și ce ton NU se potrivește.
+
+PASUL 2, CONCEPTUL: o situație POV amuzantă sau în care se regăsește oricine, pornită din versuri și din hook.
+- Structura: text hook pe ecran de la 0 s, de tipul „POV: …”, care oprește scroll-ul; apoi exact 3 cadre cu reacții sau
+  gesturi simple, o singură acțiune pe cadru, fără lip-sync (personajul nu cântă și nu vorbește versurile);
+  momentul-cheie (poanta sau reacția) cade pe versul hook-ului.
+- Personaj fictiv de 18–25 de ani, cu aspect obișnuit, nu de model: piele reală (pori, imperfecțiuni, roșeață), păr natural,
+  ușor dezordonat, haine de zi cu zi. Nu e artistul și nu seamănă cu el. Nu numi persoane reale sau vedete.
+- Expresii naturale: râde, își dă ochii peste cap, se uită în cameră ca pe TikTok. Fără poze studiate, fără zâmbet de reclamă.
+- Locuri obișnuite, cu dezordine reală: cameră de cămin, mașină parcată seara, bucătărie de apartament, stradă din București
+  seara, terasă cu prieteni; obiecte reale pe fundal (pahare, haine aruncate, încărcătoare). Nimic aranjat.
+- Lumina e doar cea reală din loc: lampă de cameră, bec de bucătărie, lumini de stradă, faruri, ecran de telefon;
+  lumina mixtă, caldă și rece, e în regulă.
+- Filmat cu iPhone, vertical, cu camera frontală (selfie) sau principală, din mână, cu tremur ușor; calitate de telefon:
+  zgomot în umbre, motion blur la mișcări rapide, HDR de telefon.
+- De evitat, pentru că arată a AI: piele de plastic sau lucioasă, fețe perfect simetrice, lumină de studio, bokeh cinematic,
+  culori saturate, slow motion, mișcări de cameră line și cinematice, oameni care pozează.
+- Fără prim-planuri cu mâini care manevrează obiecte mici.
+- Fără conținut ofensator, violent, sexual explicit, droguri sau arme. Nu râdem de artist sau de piesă: râdem de situație.
+
+Planuri și tăieturi:
+- `planuri`: exact 3. Fiecare devine un video de 6–8 s, filmat cu telefonul.
+  `descriere`: imaginea de start (cine, unde, cum e ținut telefonul: selfie cu brațul întins sau filmat de un prieten;
+  lumina reală, dezordinea din fundal, hainele, spuse explicit). `miscare`: o singură acțiune simplă și naturală și
+  mișcarea mâinii care ține telefonul; timp real.
+- `cadre`: exact 3 tăieturi, câte una pe plan, în ordine, pe beat, consecutive de la 0 la durata clipului.
+- `text_ecran`: hook-ul „POV: …” de la 0 s (maximum 8–10 cuvinte, încape pe 2 rânduri) și cel mult încă un text scurt
+  pe poantă, în limba versurilor. Titlul piesei la final îl adăugăm noi.
+- `personaj`: descriere fizică detaliată și constantă (vârstă, față, păr, haine de zi cu zi), ca să fie identic în toate cadrele.
+- `vers_cheie`: versul hook-ului, EXACT cum apare în listă.
+
+PASUL 3, AUTOVERIFICARE (`autoevaluare`, câte o notă pe idee): de la 1 la 5 la ton, hook (oprește scroll-ul în prima
+secundă?), versuri, rasturnare (aici: poanta), share („aș da share?”). Orice idee cu o notă sub 4 o rescrii O DATĂ
+și pui `rescrisa: true`."""
+
 RETETE: dict[Format, str] = {
     "mini_film": """Format: MINI-FILM, poveste cu personaj, legată de sensul versurilor.
 - Trei acte: început (situația) → tensiune (conflictul, dorul) → eliberare pe refren.
@@ -102,7 +142,14 @@ RETETE: dict[Format, str] = {
 - Gluma stă în situație și în text, NU în expresia personajului: personajul joacă serios, ca într-o dramă.
 - Hook-ul pregătește situația; punchline-ul (textul cu poanta) cade pe refren.
 - Tăieturi de 1–3 secunde; fiecare plan apare în 2–3 tăieturi. Nu râzi de artist sau de piesă: râzi de situație.""",
+    "ugc": """Format: UGC, un clip de telefon de 20 s care pare filmat de un tânăr real (nu reclamă, nu film).
+- Hook text „POV: …” de la 0 s; 3 cadre, o acțiune pe cadru, fără lip-sync; poanta pe versul hook-ului.""",
 }
+
+
+def sistem_pentru(format: Format) -> str:
+    """Rețeta de regizor: de film pentru formatele de poveste, de creator TikTok pentru ugc."""
+    return SISTEM_UGC if format == "ugc" else SISTEM
 
 REGULA_BRAND = """Brand partener: {nume}. {descriere}
 - Produsul apare NATURAL în 1–2 cadre, ca parte din poveste (în mâna personajului, pe masă, în decor).
@@ -155,6 +202,8 @@ def min_planuri(durata: int) -> int:
 
 
 def limite_planuri(format: Format, durata: int, max_planuri: int, planuri_fixe: int | None = None) -> str:
+    if format == "ugc":
+        return f"Exact {planuri_fixe or 3} planuri, fiecare într-o singură tăietură (o acțiune pe cadru)."
     if planuri_fixe:
         return f"Exact {planuri_fixe} planuri, fiecare într-o singură tăietură de cel mult 5 secunde."
     if format in FORMATE_FARA_REPETITII:

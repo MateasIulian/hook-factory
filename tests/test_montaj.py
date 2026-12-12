@@ -226,3 +226,15 @@ def test_ambianta_sub_muzica(metronom_mp3: Path, tmp_path: Path) -> None:
              for i, (a, b) in enumerate([(0, 1.5), (1.5, 3.0)])]
     iesire = monteaza(cadre, [], metronom_mp3, 0.0, 3.0, PRESET, tmp_path / "clip.mp4", [pista])
     assert float(ffprobe(iesire)["format"]["duration"]) == pytest.approx(3.0, abs=0.05)
+
+
+def test_ugc_fara_film_look_si_text_tiktok(tmp_path: Path) -> None:
+    ugc = PRESETE["ugc"]
+    filtru = construieste_filtru(cadre_test([0, 7, 13, 20]), [TextEcran(de_la=0, pana_la=2.5, text="POV: test")], ugc, 20.0)
+    imagine = filtru.split("[graded]")[0]
+
+    assert all(x not in imagine for x in ("curves", "vignette", "noise", "blend", "fade=t=out"))  # imaginea ca de telefon
+    assert "xfade" not in filtru  # tăieturi seci
+    text = randeaza_text("POV: prietena ta zice că pleacă devreme de la petrecere și e ora 4", ugc.text, tmp_path / "t.png")
+    with Image.open(text) as img:
+        assert img.height <= 2 * int(ugc.text.marime * 1.3) + 2 * ugc.text.contur  # maximum 2 rânduri

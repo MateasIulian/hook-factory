@@ -33,6 +33,7 @@ from app.services.idei import reaplica_reguli
 from app.services.miscare_video import durata_video
 from app.services.prompturi_imagini import (
     SISTEM_VIDEO,
+    SISTEM_VIDEO_UGC,
     cerere_prompturi_video,
     plan_moment_cheie,
 )
@@ -86,6 +87,10 @@ def modele_planuri(salvata: IdeeSalvata) -> dict[int, ModelVideo]:
     s = setari()
     natural, spectaculos = MODELE_VIDEO[s.model_video_natural], MODELE_VIDEO[s.model_video_cheie]
     planuri = salvata.idee.planuri
+    if salvata.format == "ugc":  # clip de telefon: un singur model natural (Veo 3.1, 720p), fără efecte
+        return {n: natural for n in range(1, len(planuri) + 1)} | {
+            n: MODELE_VIDEO[nume] for n, nume in salvata.regie.modele_video.items() if n <= len(planuri)
+        }
     cheie = plan_moment_cheie(salvata)
     scoruri = {
         n: sum(cuvant in p.miscare.casefold() for cuvant in MISCARI_SPECTACULOASE)
@@ -154,7 +159,8 @@ def prompturi_video(salvata: IdeeSalvata) -> list[str]:
         n for n, model in modele_planuri(salvata).items()
         if salvata.regie.personaj_ghid and model.slug.startswith("bytedance-seedance")
     )
-    raspuns = cere_structurat(SISTEM_VIDEO, cerere_prompturi_video(salvata, cu_referinte), PrompturiVideo)
+    sistem = SISTEM_VIDEO_UGC if salvata.format == "ugc" else SISTEM_VIDEO
+    raspuns = cere_structurat(sistem, cerere_prompturi_video(salvata, cu_referinte), PrompturiVideo)
     if len(raspuns.prompturi) != len(planuri):
         log.warning("Prompturi video: %d pentru %d planuri; folosesc `miscare`.", len(raspuns.prompturi), len(planuri))
         return [p.miscare for p in planuri]

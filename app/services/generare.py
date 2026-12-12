@@ -18,12 +18,14 @@ from app.services.prompturi_imagini import (
     FORMAT_PERSONAJ_GHID,
     MODEL_PERSONAJ_GHID,
     SISTEM_IMAGINI,
+    SISTEM_IMAGINI_UGC,
     PrompturiImagine,
     cerere_prompturi_imagine,
     prompt_personaj,
     prompt_personaj_foto,
     prompt_plan,
     prompt_plan_ghid,
+    prompt_plan_ghid_ugc,
 )
 
 log = logging.getLogger(__name__)
@@ -90,7 +92,8 @@ def genereaza_storyboard(
     if salvata.regie.personaj_ghid:
         prompturi = prompturi_imagine(salvata, folder)
         referinte = obtine_personaj_ghid(salvata, folder, prompturi.personaj, raporteaza, identificatori)
-        texte = {n: prompt_plan_ghid(prompturi.planuri[n - 1]) for n in numere}
+        plan_ghid = prompt_plan_ghid_ugc if salvata.format == "ugc" else prompt_plan_ghid
+        texte = {n: plan_ghid(prompturi.planuri[n - 1]) for n in numere}
     else:
         referinte = [obtine_personaj(salvata, folder, identificatori)]
         texte = {n: prompt_plan(salvata, salvata.idee.planuri[n - 1]) for n in numere}
@@ -124,7 +127,8 @@ def prompturi_imagine(salvata: IdeeSalvata, folder: Path, refa: bool = False) ->
     cale = folder / "prompturi_imagini.json"
     if cale.is_file() and not refa:
         return PrompturiImagine.model_validate_json(cale.read_text("utf-8"))
-    prompturi = cere_structurat(SISTEM_IMAGINI, cerere_prompturi_imagine(salvata), PrompturiImagine)
+    sistem = SISTEM_IMAGINI_UGC if salvata.format == "ugc" else SISTEM_IMAGINI
+    prompturi = cere_structurat(sistem, cerere_prompturi_imagine(salvata), PrompturiImagine)
     if len(prompturi.planuri) != len(salvata.idee.planuri):
         raise EroareGenerare(f"Prompturi de imagine: {len(prompturi.planuri)} pentru {len(salvata.idee.planuri)} planuri.")
     cale.write_text(prompturi.model_dump_json(indent=2), encoding="utf-8")

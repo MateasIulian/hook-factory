@@ -18,7 +18,7 @@ from app.models.idei import Cadru, Format, IdeeClaude, TextEcran
 
 log = logging.getLogger(__name__)
 
-FORMATE_FARA_REPETITII: frozenset[str] = frozenset({"mini_film", "teaser_film"})
+FORMATE_FARA_REPETITII: frozenset[str] = frozenset({"mini_film", "teaser_film", "ugc"})
 MAX_TAIETURA = 5.0  # secunde
 TOLERANTA_TAIETURA = 0.05  # „5 s” la rotunjire: 12 beat-uri la 143,6 BPM au 5,01 s
 MIN_TAIETURA = 1.5

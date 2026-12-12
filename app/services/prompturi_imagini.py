@@ -85,7 +85,10 @@ def cerere_prompturi_video(salvata: IdeeSalvata, cu_referinte: frozenset[int] = 
     cheie = plan_moment_cheie(salvata)
     linii = [f"Personaj: {salvata.idee.personaj}", "Planuri (în ordine):"]
     for i, p in enumerate(salvata.idee.planuri, 1):
-        marcaj = " [MOMENT-CHEIE: slow-motion permis]" if i == cheie else " [timp real, fără slow-motion]"
+        if salvata.format == "ugc":  # ugc: niciodată slow motion, nici pe poantă
+            marcaj = " [POANTA, timp real]" if i == cheie else " [timp real]"
+        else:
+            marcaj = " [MOMENT-CHEIE: slow-motion permis]" if i == cheie else " [timp real, fără slow-motion]"
         marcaj += " [REFERINȚE]" if i in cu_referinte else ""
         linii.append(f"{i}.{marcaj} Imaginea de start: {p.descriere} | Mișcare: {p.miscare}")
     linii.append("Întoarce câte un prompt pe plan, în aceeași ordine, în `prompturi`.")
@@ -144,4 +147,52 @@ def prompt_plan_ghid(scena: str) -> str:
         "never for their pose, framing, flash lighting or grey wall. Every object exists only once.",
         CANDID,
         f"{STIL_FILM} {REGULI} No logos.",
+    ])
+
+
+# UGC: totul trebuie să pară filmat cu telefonul de un tânăr real; nimic de film, de studio sau de reclamă.
+STIL_TELEFON = (
+    "Vertical 9:16 frame from an iPhone video, handheld, as if a young person or their friend just filmed it: phone camera "
+    "look, a little noise in the dark areas, slight motion blur, phone HDR, automatic exposure, natural unsaturated colors, "
+    "deep focus with no cinematic bokeh. Light only from real sources in the place (room lamp, kitchen bulb, street lights, "
+    "car headlights, phone screen); mixed warm and cool light is fine. Real skin with pores, small imperfections and redness, "
+    "no retouching, no plastic or glossy skin, a natural slightly asymmetric face, natural slightly messy hair. An ordinary, "
+    "slightly messy real place with everyday objects around. Not an ad, not a film still, not a studio photo, nobody posing."
+)
+
+SISTEM_IMAGINI_UGC = """You turn Romanian character and shot descriptions for a TikTok UGC clip into English image prompts.
+The clip must look filmed on a phone by a real young person, not an ad and not a film. Style words are added separately.
+
+`personaj`: the person for a full-body reference photo, as one phrase that continues "full body portrait of ...": age
+(18-25), ethnicity, three or four ordinary facial features (not model-like), natural slightly messy hair; then "wearing"
+and everyday clothes, each with material, colour and wear; then a relaxed natural pose. No setting, no props in the hands.
+
+`planuri`: one English paragraph per shot, in order, describing the start frame: how the phone is held (selfie with the
+front camera at arm's length, or filmed by a friend with the main camera), the phone-video framing, where the person is
+and the very beginning of the action, a natural expression (they may look straight into the lens like on TikTok), the
+everyday outfit repeated explicitly, the ordinary place with real mess and everyday objects (glasses, clothes thrown
+around, chargers), and the real light sources. Hands never close to the lens handling small objects. Nobody poses."""
+
+SISTEM_VIDEO_UGC = """Ești operator UGC: transformi descrierile de plan (în română) în prompturi pentru un model image-to-video,
+în engleză, pentru un clip care trebuie să pară filmat cu telefonul de un tânăr real. Imaginea de start există deja.
+Reguli:
+- Filmat din mână cu un iPhone (selfie cu camera frontală sau filmat de un prieten), cu tremur natural ușor și ajustări
+  automate de expunere și focus. Fără mișcări de cameră line sau cinematice, fără dronă, fără gimbal.
+- Timp real, viteză naturală. NICIODATĂ slow motion.
+- O singură acțiune simplă și naturală (râde, își dă ochii peste cap, se uită în cameră, ridică mâinile).
+- Fără lip-sync: personajul nu cântă și nu vorbește.
+- Fizică naturală, fețe și mâini stabile, aceeași identitate, aceleași haine și același loc ca în imaginea de start.
+- Fără text pe ecran. Fără efecte.
+O frază sau două, concrete, în engleză."""
+
+
+def prompt_plan_ghid_ugc(scena: str) -> str:
+    """Cadrul de start al unui plan UGC: fotografia (imaginea 1) și foaia personajului (imaginea 2) dau identitatea;
+    persoana poate privi în cameră, ca pe TikTok."""
+    return "\n".join([
+        f"Scene: {scena}",
+        "Image 1 is the person's identity: the same face, hair, body and clothes. Image 2 is their character sheet: the same "
+        "outfit and the same face. Use them only for identity and wardrobe, never for their pose, framing, flash lighting "
+        "or grey wall. Every object exists only once.",
+        f"{STIL_TELEFON} {REGULI} No logos.",
     ])

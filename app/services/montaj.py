@@ -147,10 +147,12 @@ def _grading(preset: Preset, durata: float, sfarsit_imagine: float) -> str:
     negru = durata - sfarsit_imagine
     prelungire = f"tpad=stop_mode=add:stop_duration={negru:.3f}:color=black," if negru > 1 / FPS else ""
     fade = min(preset.fade_final, sfarsit_imagine)
-    finisaj = f"fade=t=out:st={sfarsit_imagine - fade:.3f}:d={fade:.3f},{prelungire}trim=duration={durata:.3f}"
+    stingere = f"fade=t=out:st={sfarsit_imagine - fade:.3f}:d={fade:.3f}," if fade > 0 else ""
+    finisaj = f"{stingere}{prelungire}trim=duration={durata:.3f}"
     grain = f"noise=c0s={preset.grain}:c0f=t+u," if preset.grain else ""
+    grading = f"{preset.grading}," if preset.grading else ""  # ugc: fără grading, imaginea rămâne ca de telefon
     if not preset.halation:
-        return f"[legat]{preset.grading},{grain}{finisaj}[graded]"
+        return f"[legat]{grading}{grain}{finisaj}[graded]"
     return (
         f"[legat]{preset.grading},split[baza][lumini];"
         f"[lumini]curves=all='0/0 0.72/0 1/1',gblur=sigma=14,"

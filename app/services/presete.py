@@ -46,6 +46,30 @@ PRESETE: dict[str, Preset] = {
 }
 
 
+# UGC: imaginea rămâne ca de telefon (fără grading, grain, halation, vignetă, fără fade), tăieturi seci,
+# text TikTok alb cu contur negru, în zona sigură de sus, maximum 2 rânduri.
+PRESETE["ugc"] = Preset(
+    nume="ugc",
+    tranzitie="none",
+    durata_tranzitie=0.0,
+    miscari=["mana"],  # previzualizarea din imagini: telefon ținut în mână
+    intensitate_miscare=0.06,
+    grading="",
+    fade_final=0.0,
+    fade_audio_final=0.4,
+    text=StilText(
+        font=FONT_TITLU,
+        marime=64,
+        culoare=(255, 255, 255),
+        contur=6,
+        pozitie_y=0.24,  # sub taburile TikTok, deasupra fețelor
+        durata_fade=0.05,  # apare dintr-odată, ca un text pus în aplicație
+        ridicare_px=0,
+        max_randuri=2,
+    ),
+)
+
+
 def preset_pentru(format: Format) -> Preset:
-    """Toate formatele au aspect cinematic de film; diferă doar tipul de poveste."""
-    return PRESETE["cinematic"]
+    """Formatele de poveste au aspect cinematic de film; ugc arată ca filmat cu telefonul."""
+    return PRESETE["ugc"] if format == "ugc" else PRESETE["cinematic"]

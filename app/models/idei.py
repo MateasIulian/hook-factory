@@ -8,7 +8,7 @@ from app.models.baza import SchemaStricta
 from app.models.piesa import Vers
 
 Durata = Literal[20, 40, 60]
-Format = Literal["mini_film", "teaser_film", "pov", "dans_tranzitie", "contrast_amuzant"]
+Format = Literal["mini_film", "teaser_film", "pov", "dans_tranzitie", "contrast_amuzant", "ugc"]  # ugc: adăugire după v5
 
 
 class Brand(BaseModel):

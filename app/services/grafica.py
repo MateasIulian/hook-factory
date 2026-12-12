@@ -17,9 +17,13 @@ CULORI_PLACEHOLDER = [(52, 73, 94), (142, 68, 73), (39, 103, 102), (110, 84, 148
 
 def randeaza_text(text: str, stil: StilText, cale: Path) -> Path:
     """Textul pe mai multe rânduri, centrat, pe fundal transparent: cu contur sau în cutii (stil TikTok)."""
-    font = ImageFont.truetype(stil.font, stil.marime, index=stil.index_font)
-    randuri = textwrap.wrap(text, max(10, int(LATIME_TEXT / (stil.marime * 0.55)))) or [""]
-    inaltime_rand = int(stil.marime * 1.3)
+    marime = stil.marime
+    randuri = _randuri(text, marime)
+    while stil.max_randuri and len(randuri) > stil.max_randuri and marime > 24:  # ex. TikTok: maximum 2 rânduri
+        marime -= 4
+        randuri = _randuri(text, marime)
+    font = ImageFont.truetype(stil.font, marime, index=stil.index_font)
+    inaltime_rand = int(marime * 1.3)
     margine = PADDING_CUTIE if stil.fundal else max(stil.contur, RAZA_UMBRA * 2 if stil.umbra else 0)
     imagine = Image.new("RGBA", (LATIME_TEXT, inaltime_rand * len(randuri) + 2 * margine), (0, 0, 0, 0))
     desen = ImageDraw.Draw(imagine)
@@ -31,7 +35,7 @@ def randeaza_text(text: str, stil: StilText, cale: Path) -> Path:
             x1 = min(LATIME_TEXT - 1, (LATIME_TEXT + latime) / 2 + PADDING_CUTIE)
             desen.rounded_rectangle((x0, y - margine / 2, x1, y + inaltime_rand + margine / 2), radius=18, fill=stil.fundal)
         desen.text(
-            (LATIME_TEXT / 2, y + (inaltime_rand - stil.marime) / 2),
+            (LATIME_TEXT / 2, y + (inaltime_rand - marime) / 2),
             rand,
             font=font,
             fill=(*stil.culoare, 255),
@@ -43,6 +47,10 @@ def randeaza_text(text: str, stil: StilText, cale: Path) -> Path:
         imagine = cu_umbra(imagine)
     imagine.save(cale)
     return cale
+
+
+def _randuri(text: str, marime: int) -> list[str]:
+    return textwrap.wrap(text, max(10, int(LATIME_TEXT / (marime * 0.55)))) or [""]
 
 
 def cu_umbra(imagine: Image.Image) -> Image.Image:

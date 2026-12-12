@@ -15,6 +15,7 @@ from app.models.idei import (
     IdeiCerere,
     IdeiRaspuns,
     RaspunsClaude,
+    Regie,
 )
 from app.models.piesa import Vers
 from app.services import stocare
@@ -22,7 +23,7 @@ from app.services.aliniere import aliniaza_idee, beaturi_relative
 from app.services.audio import EroareAudio, tonalitate
 from app.services.claude import EroareClaude, cere_structurat
 from app.services.fragment import candidat_ales, candidati_fragment, versuri_in_fragment
-from app.services.prompturi import SISTEM, construieste_mesaj
+from app.services.prompturi import construieste_mesaj, sistem_pentru
 from app.services.taieturi import aplica_reguli
 
 log = logging.getLogger(__name__)
@@ -50,8 +51,12 @@ def propune_idei_intern(
     """3 idei noi sau, cu `concept`, o singură idee care păstrează conceptul dat (regenerare, regie dată).
 
     Intern, durata poate fi orice număr de secunde (ex. 30 s pentru un videoclip regizat de om);
-    `start` fixează fragmentul (secunda din piesă), `numar_planuri` fixează numărul de planuri."""
+    `start` fixează fragmentul (secunda din piesă), `numar_planuri` fixează numărul de planuri.
+    La ugc, clipul are mereu DURATA_UGC secunde și PLANURI_UGC planuri, oricare ar fi durata cerută."""
+    if format == "ugc":
+        durata, numar_planuri = DURATA_UGC, numar_planuri or PLANURI_UGC
     cerere = IdeiCerere.model_construct(piesa_id=piesa_id, durata=durata, format=format, brand=brand)
+    regie = regie_implicita(format)
     analiza = stocare.citeste_analiza(cerere.piesa_id)
     titlu = stocare.citeste_titlu(cerere.piesa_id)
     versuri_timp = stocare.citeste_versuri_timp(cerere.piesa_id)
@@ -79,7 +84,7 @@ def propune_idei_intern(
         concept=concept,
         date_audio=descrie_audio(piesa_id, analiza),
     )
-    raspuns = cere_structurat(SISTEM, mesaj, RaspunsClaude)
+    raspuns = cere_structurat(sistem_pentru(cerere.format), mesaj, RaspunsClaude)
     if len(raspuns.idei) < numar:
         raise EroareClaude(f"Claude a trimis {len(raspuns.idei)} idei în loc de {numar}.")
 
@@ -91,7 +96,9 @@ def propune_idei_intern(
     for idee in raspuns.idei[:numar]:
         idee = normalizeaza_planuri(aliniaza_idee(idee, beaturi, cerere.durata), limita)  # după aliniere
         # fără repetiții la formatele cinematice, tăieturi de cel mult 5 s, texte pe planul lor, titlul la final
-        idee = aplica_reguli(idee, cerere.format, beaturi, cerere.durata, fragment.moment_cheie, titlu)
+        idee = aplica_reguli(
+            idee, cerere.format, beaturi, cerere.durata, fragment.moment_cheie, titlu, max_taietura=regie.max_taietura
+        )
         idee = idee.model_copy(update={"cadre": cu_versuri(idee.cadre, fragment.versuri)})
         idei.append(Idee(idee_id=stocare.genereaza_id("i"), **idee.model_dump()))
 
@@ -107,6 +114,7 @@ def propune_idei_intern(
                 brand=cerere.brand,
                 analiza_piesei=raspuns.analiza_piesei,
                 autoevaluare=note.get(idee.titlu),
+                regie=regie,
             )
         )
     log.info("Analiza piesei: %s", raspuns.analiza_piesei.model_dump())
@@ -135,6 +143,16 @@ def reaplica_reguli(salvata: IdeeSalvata, maxime_plan: dict[int, float] | None =
     )
     idee = idee.model_copy(update={"cadre": cu_versuri(idee.cadre, fragment.versuri)})
     return salvata.model_copy(update={"idee": idee})
+
+
+DURATA_UGC = 20  # secunde (decis 12.12: clipul ugc are 20 s, oricare ar fi durata cerută)
+PLANURI_UGC = 3  # 3 cadre, o acțiune pe cadru
+
+
+def regie_implicita(format: Format) -> Regie:
+    """La ugc: personajul după ghidul Magnific (fotografia cu blitz de telefon, apoi foaia lui) și tăieturi de până
+    la 7,5 s (3 cadre pe 20 s, pe beat); la celelalte formate, regia obișnuită."""
+    return Regie(personaj_ghid=True, max_taietura=7.5) if format == "ugc" else Regie()
 
 
 def descrie_audio(piesa_id: str, analiza) -> str:

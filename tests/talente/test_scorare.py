@@ -114,7 +114,7 @@ def test_buget_la_mega(buget: float, asteptat: float) -> None:
 
 
 def test_pragul_mega_e_maximul_de_la_macro() -> None:
-    assert c.PRAG_BUGET_MEGA == c.PLAJE_PRET["macro"][1]
+    assert c.PLAJE_PRET["macro"][1] == c.PRAG_BUGET_MEGA
 
 
 def test_platforme() -> None:
@@ -133,8 +133,8 @@ def test_modificator_de_atentie(rata: float | None, puncte: float) -> None:
 
 def test_ponderile_insumeaza_1() -> None:
     assert sum(c.PONDERI.values()) == pytest.approx(1.0)
-    assert c.POND_VALORI_SUPRAPUNERE + c.POND_VALORI_TON == pytest.approx(1.0)
-    assert c.POND_PUBLIC_VARSTA + c.POND_PUBLIC_INTERESE == pytest.approx(1.0)
+    assert pytest.approx(1.0) == c.POND_VALORI_SUPRAPUNERE + c.POND_VALORI_TON
+    assert pytest.approx(1.0) == c.POND_PUBLIC_VARSTA + c.POND_PUBLIC_INTERESE
 
 
 # --- null e neutru, nu zero ---

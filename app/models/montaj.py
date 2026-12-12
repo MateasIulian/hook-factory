@@ -20,6 +20,7 @@ class StilText(BaseModel):
     fundal: tuple[int, int, int, int] | None = None  # cutie RGBA în spatele fiecărui rând (stil TikTok)
     index_font: int = 0  # fața din fișierele .ttc (ex. Avenir Next: 2 = Demi Bold)
     umbra: bool = False  # umbră fină, estompată, în locul conturului
+    max_randuri: int | None = None  # dacă textul are mai multe rânduri, fontul se micșorează până încape
 
 
 class Preset(BaseModel):
