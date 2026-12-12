@@ -112,6 +112,25 @@ def salveaza_titlu(piesa_id: str, titlu: str) -> None:
     (dir_piesa(piesa_id) / FISIER_TITLU).write_text(titlu.strip(), encoding="utf-8")
 
 
+FISIER_ARTIST = "artist.txt"
+
+
+def salveaza_artist(piesa_id: str, artist: str) -> None:
+    (dir_piesa(piesa_id) / FISIER_ARTIST).write_text(artist.strip(), encoding="utf-8")
+
+
+def citeste_artist(piesa_id: str) -> str:
+    """Artistul piesei (ex. „Killa Fonic feat. Carla's Dreams”); gol dacă nu e cunoscut."""
+    cale = dir_piesa(piesa_id) / FISIER_ARTIST
+    return cale.read_text("utf-8").strip() if cale.is_file() else ""
+
+
+def titlu_cu_artist(piesa_id: str) -> str:
+    """„Artist – Titlu” (titlul de final al clipurilor ugc); doar titlul, dacă artistul nu e cunoscut."""
+    titlu, artist = citeste_titlu(piesa_id), citeste_artist(piesa_id)
+    return f"{artist} – {titlu}" if artist and titlu else titlu
+
+
 def citeste_titlu(piesa_id: str) -> str:
     """Titlul piesei; gol pentru piesele încărcate fără titlu."""
     cale = dir_piesa(piesa_id) / FISIER_TITLU

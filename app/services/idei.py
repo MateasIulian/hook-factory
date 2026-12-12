@@ -97,7 +97,8 @@ def propune_idei_intern(
         idee = normalizeaza_planuri(aliniaza_idee(idee, beaturi, cerere.durata), limita)  # după aliniere
         # fără repetiții la formatele cinematice, tăieturi de cel mult 5 s, texte pe planul lor, titlul la final
         idee = aplica_reguli(
-            idee, cerere.format, beaturi, cerere.durata, fragment.moment_cheie, titlu, max_taietura=regie.max_taietura
+            idee, cerere.format, beaturi, cerere.durata, fragment.moment_cheie, titlu_final(cerere.piesa_id, cerere.format),
+            max_taietura=regie.max_taietura,
         )
         idee = idee.model_copy(update={"cadre": cu_versuri(idee.cadre, fragment.versuri)})
         idei.append(Idee(idee_id=stocare.genereaza_id("i"), **idee.model_dump()))
@@ -136,7 +137,7 @@ def reaplica_reguli(salvata: IdeeSalvata, maxime_plan: dict[int, float] | None =
     analiza = stocare.citeste_analiza(salvata.piesa_id)
     fragment = salvata.fragment
     beaturi = beaturi_relative(analiza.beaturi, fragment.start, fragment.final)
-    titlu = stocare.citeste_titlu(salvata.piesa_id)
+    titlu = titlu_final(salvata.piesa_id, salvata.format)
     idee = aplica_reguli(
         salvata.idee, salvata.format, beaturi, salvata.durata, fragment.moment_cheie, titlu, maxime_plan,
         salvata.regie.max_taietura,
@@ -145,14 +146,19 @@ def reaplica_reguli(salvata: IdeeSalvata, maxime_plan: dict[int, float] | None =
     return salvata.model_copy(update={"idee": idee})
 
 
-DURATA_UGC = 20  # secunde (decis 12.12: clipul ugc are 20 s, oricare ar fi durata cerută)
-PLANURI_UGC = 3  # 3 cadre, o acțiune pe cadru
+DURATA_UGC = 10  # secunde (decis 12.12, seara): o singură filmare continuă de telefon, cu hook-ul piesei
+PLANURI_UGC = 1  # fără montaj de cadre și fără multi-shot
+
+
+def titlu_final(piesa_id: str, format: Format) -> str:
+    """Titlul de la finalul clipului: la ugc „Artist – Titlu”, la celelalte formate doar titlul."""
+    return stocare.titlu_cu_artist(piesa_id) if format == "ugc" else stocare.citeste_titlu(piesa_id)
 
 
 def regie_implicita(format: Format) -> Regie:
-    """La ugc: personajul după ghidul Magnific (fotografia cu blitz de telefon, apoi foaia lui) și tăieturi de până
-    la 7,5 s (3 cadre pe 20 s, pe beat); la celelalte formate, regia obișnuită."""
-    return Regie(personaj_ghid=True, max_taietura=7.5) if format == "ugc" else Regie()
+    """La ugc: personajul după ghidul Magnific (fotografia cu blitz de telefon, apoi foaia lui) și o singură tăietură
+    cât tot clipul (filmare continuă); la celelalte formate, regia obișnuită."""
+    return Regie(personaj_ghid=True, max_taietura=float(DURATA_UGC)) if format == "ugc" else Regie()
 
 
 def descrie_audio(piesa_id: str, analiza) -> str:

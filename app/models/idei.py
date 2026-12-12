@@ -91,6 +91,7 @@ class NotaIdee(SchemaStricta):
     rasturnare: int  # are o răsturnare?
     share: int  # „aș da share?”
     rescrisa: bool  # a fost rescrisă după prima notare
+    potrivire_piesa: int = 0  # ugc: atmosfera se potrivește cu piesa? (≤ 2 dacă ar merge la fel pe o piesă tristă sau pe rap)
 
 
 class RaspunsClaude(SchemaStricta):

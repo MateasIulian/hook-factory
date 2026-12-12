@@ -106,14 +106,14 @@ Colegul construiește deja interfața pe el.
 - Ghidurile Magnific citite sunt în `output/ghiduri/ghiduri_magnific.json`.
 - Filmul doar după aprobarea storyboard-ului, cu costul arătat înainte.
 
-## Formatul ugc (12.12, ~18:15; adăugire în CONTRACT.md, v5.6)
-- Un clip de telefon de **20 s, 3 cadre**, care pare filmat de un tânăr real: hook „POV: …” de la 0 s, o acțiune pe cadru,
-  fără lip-sync, poanta pe versul hook-ului. Rețeta de regizor e separată (`SISTEM_UGC` în `prompturi.py`).
-- Realism de telefon (`STIL_TELEFON`, `SISTEM_IMAGINI_UGC`, `SISTEM_VIDEO_UGC`): iPhone din mână, lumină doar din loc,
-  zgomot, HDR de telefon; om obișnuit de 18–25 de ani, piele reală, poate privi în cameră; locuri obișnuite, cu dezordine.
-  Fără slow motion, fără mișcări cinematice, fără bokeh, fără oameni care pozează.
-- Montaj: presetul `ugc` (fără grading, grain, halation, vignetă și fade), text TikTok alb cu contur negru, sus, max. 2 rânduri.
-- Personajul după ghidul Magnific (fotografia cu blitz de telefon + foaia lui), video Veo 3.1 la 720p (sau model ales în regie).
+## Formatul ugc (12.12; adăugire în CONTRACT.md, v5.6 și v5.7)
+- **O singură filmare continuă de telefon, de cel mult 10 s** (1 plan, fără montaj de cadre și fără multi-shot), cu hook-ul
+  piesei pe fundal; camera se mișcă doar natural, cum filmează omul.
+- **Potrivirea cu piesa prin atmosferă, nu prin versuri;** vârful acțiunii cade pe hook. Autoevaluarea are criteriul
+  `potrivire_piesa`: dacă clipul ar merge la fel pe o piesă tristă sau pe rap agresiv, conceptul se rescrie.
+- Text: un singur hook (max. 2 rânduri) și, la final, „Artist – Titlu” (`artist.txt` lângă piesă).
+- Realism de telefon (`STIL_TELEFON`, `SISTEM_IMAGINI_UGC`, `SISTEM_VIDEO_UGC`), montaj fără film look (presetul `ugc`).
+- Comparația de modele (Veo 3.1, Seedance 2.5, Gemini Omni 1.2 Flash): `python -m app.unelte.compara_modele`.
 
 ## Termene
 - Prima variantă (draft): azi, 12.12, între 20:00 și 22:00.
