@@ -47,12 +47,16 @@ def propune_idei_intern(
     concept: str | None = None,
     start: float | None = None,
     numar_planuri: int | None = None,
+    fragment_automat: bool = False,
+    indicatii: str = "",
 ) -> IdeiRaspuns:
     """3 idei noi sau, cu `concept`, o singură idee care păstrează conceptul dat (regenerare, regie dată).
 
     Intern, durata poate fi orice număr de secunde (ex. 30 s pentru un videoclip regizat de om);
     `start` fixează fragmentul (secunda din piesă), `numar_planuri` fixează numărul de planuri.
-    La ugc, clipul are mereu DURATA_UGC secunde și PLANURI_UGC planuri, oricare ar fi durata cerută."""
+    La ugc, clipul are mereu DURATA_UGC secunde și PLANURI_UGC planuri, oricare ar fi durata cerută.
+    `fragment_automat`: ignoră startul fixat pentru piesă și alege dintre candidații cu cea mai mare energie.
+    `indicatii`: regia omului pentru această cerere (ton, ce să evite), adăugată la mesaj."""
     if format == "ugc":
         durata, numar_planuri = DURATA_UGC, numar_planuri or PLANURI_UGC
     cerere = IdeiCerere.model_construct(piesa_id=piesa_id, durata=durata, format=format, brand=brand)
@@ -60,7 +64,7 @@ def propune_idei_intern(
     analiza = stocare.citeste_analiza(cerere.piesa_id)
     titlu = stocare.citeste_titlu(cerere.piesa_id)
     versuri_timp = stocare.citeste_versuri_timp(cerere.piesa_id)
-    start_ales = start if start is not None else stocare.citeste_start_ales(cerere.piesa_id)
+    start_ales = start if start is not None or fragment_automat else stocare.citeste_start_ales(cerere.piesa_id)
     candidati = (
         [candidat_ales(analiza, start_ales, cerere.durata)]
         if start_ales is not None
@@ -83,6 +87,7 @@ def propune_idei_intern(
         planuri_fixe=numar_planuri,
         concept=concept,
         date_audio=descrie_audio(piesa_id, analiza),
+        indicatii=indicatii,
     )
     raspuns = cere_structurat(sistem_pentru(cerere.format), mesaj, RaspunsClaude)
     if len(raspuns.idei) < numar:

@@ -182,6 +182,7 @@ def construieste_mesaj(
     concept: str | None = None,
     date_audio: str = "",
     planuri_fixe: int | None = None,
+    indicatii: str = "",
 ) -> str:
     parti = [
         RETETE[format],
@@ -193,6 +194,8 @@ def construieste_mesaj(
         "explică într-o singură propoziție scurtă, în română, în `motiv_fragment`.",
         CERINTA_CONCEPT.format(concept=concept) if concept else CERINTA_IDEI,
     ]
+    if indicatii:
+        parti.append(f"Indicații de regie pentru această cerere (au prioritate):\n<indicatii>\n{indicatii}\n</indicatii>")
     if brand:
         parti.append(REGULA_BRAND.format(nume=brand.nume, descriere=brand.descriere).strip())
     parti.append(f"Versurile întregii piese (pentru sens):\n<versuri>\n{versuri}\n</versuri>")

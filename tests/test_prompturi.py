@@ -72,3 +72,16 @@ def test_mesaj_cu_brand() -> None:
     assert "Brand partener: Fresh Cola. răcoritoare la doză" in text
     assert "Nu e reclamă" in text
     assert "Piesa: „fără titlu”" in text
+
+
+
+def test_indicatiile_de_regie_ajung_in_mesaj() -> None:
+    from app.models.idei import CandidatFragment
+    from app.services.prompturi import construieste_mesaj
+
+    text = construieste_mesaj(
+        versuri="v", titlu="T", candidati=[CandidatFragment(start=0, final=10, energie_medie=0.5, moment_cheie=2)],
+        versuri_candidati=[[]], durata_piesa=100, durata=10, format="ugc", brand=None, max_planuri=1,
+        indicatii="Fără trenuri, gări sau ploaie.",
+    )
+    assert "<indicatii>\nFără trenuri, gări sau ploaie.\n</indicatii>" in text
