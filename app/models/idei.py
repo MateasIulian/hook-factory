@@ -139,7 +139,8 @@ class Regie(BaseModel):
     # de final dat de o imagine-cheie. `chei` = scenele (engleză) K0..Kn: K0 = startul cadrului 1, Ki = finalul cadrului i.
     inlantuit: bool = False
     chei: list[str] = []
-    sunete: list[Sunet] = []  # ambianța sub muzică (ploaie, tren, uși)  # personajul după ghidul Magnific „Character Pipeline”: fotografie cu blitz + character sheet
+    sunete: list[Sunet] = []  # ambianța sub muzică (ploaie, tren, uși)
+    control_extra: dict[int, str] = {}  # verificări în plus la controlul unui cadru (ex. felinarele nu se transformă)  # personajul după ghidul Magnific „Character Pipeline”: fotografie cu blitz + character sheet
 
 
 class IdeeSalvata(BaseModel):

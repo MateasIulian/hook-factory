@@ -57,9 +57,10 @@ def ferestre_folosite(salvata: IdeeSalvata, surse: list[Path]) -> dict[int, tupl
     return ferestre
 
 
-def momente_control(start: float, final: float) -> list[float]:
-    """Trei momente din fereastră: început, mijloc, final."""
-    return [round(start + MARGINE, 2), round((start + final) / 2, 2), round(max(final - MARGINE, start), 2)]
+def momente_control(start: float, final: float, numar: int = 3) -> list[float]:
+    """`numar` momente egal distanțate în fereastră, de la început la final (implicit: început, mijloc, final)."""
+    a, b = start + MARGINE, max(final - MARGINE, start)
+    return [round(a + (b - a) * i / (numar - 1), 2) for i in range(numar)]
 
 
 def extrage_cadru(video: Path, moment: float, destinatie: Path) -> Path:
@@ -222,11 +223,16 @@ def alege_personaj(salvata: IdeeSalvata, variante: list[Path], folder: Path) -> 
     return alegere.varianta
 
 
+CADRE_CONTROL_LEGAT = 5  # cadrele lungi (6–8 s) ale unui film legat: mai multe momente, ca să prindem topirea
+
+
 def controleaza_cadru(
-    salvata: IdeeSalvata, plan: int, video: Path, start: Path | None, final: Path | None, prompt: str, folder: Path
+    salvata: IdeeSalvata, plan: int, video: Path, start: Path | None, final: Path | None, prompt: str, folder: Path,
+    extra: str = "",
 ) -> VerdictPlan:
     """Controlul unui singur cadru al unui film legat, imediat după generare (înainte de cadrul următor,
-    care pornește din ultimul lui frame): 3 cadre din video, plus imaginea de start și cea de final cerute."""
+    care pornește din ultimul lui frame): 5 momente din video, plus imaginea de start și cea de final cerute.
+    `extra`: o verificare în plus, cerută de regie pentru acest cadru."""
     from app.services.miscare_video import (
         durata_video,  # import local: evită un ciclu la încărcare
     )
@@ -239,7 +245,7 @@ def controleaza_cadru(
             copie = dir_control / f"plan_{plan:02d}_{eticheta.split()[0]}{cale.suffix}"
             copie.write_bytes(cale.read_bytes())
             imagini.append((eticheta, copie))
-    for k, moment in enumerate(momente_control(0.0, durata_video(video)), start=1):
+    for k, moment in enumerate(momente_control(0.0, durata_video(video), CADRE_CONTROL_LEGAT), start=1):
         imagini.append((f"{k} (video, {moment:.1f} s)", extrage_cadru(video, moment, dir_control / f"plan_{plan:02d}_{k}.jpg")))
     salvata_plan = salvata.model_copy(
         update={"idee": salvata.idee.model_copy(update={"cadre": [c for c in salvata.idee.cadre if c.plan == plan]})}
@@ -248,6 +254,8 @@ def controleaza_cadru(
     mesaj = cerere_control(salvata_plan, prompturi, {plan: imagini})
     mesaj += ("\nE un film legat: cadrul pornește exact din ultimul frame al cadrului anterior și trebuie să se termine "
               "pe imaginea „final (cerut)”. Verifică și dacă ploaia, valiza și hainele sunt cum spune descrierea.")
+    if extra:
+        mesaj += f"\nVERIFICARE CERUTĂ DE REGIZOR (dacă nu trece, pune regenerare: true): {extra}"
     raport = cere_structurat(SISTEM_CONTROL, mesaj, RaportControl, optiuni_control(dir_control))
     verdict = next((v for v in raport.planuri if v.plan == plan), None) or raport.planuri[0]
     (dir_control / f"raport_plan_{plan:02d}.json").write_text(verdict.model_dump_json(indent=2), encoding="utf-8")

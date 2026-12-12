@@ -389,10 +389,12 @@ def genereaza_film_legat(
     raporteaza: Raporteaza,
     identificatori: list[str],
     ids_video: dict[int, str],
-) -> Path:
+    pana_la: int | None = None,
+) -> Path | None:
     """Filmul legat: cadrele unul după altul, fiecare pornind din ultimul frame al celui anterior și terminându-se
     pe imaginea-cheie lui; după fiecare, controlul de calitate (oprire la defecte). Sunetele de ambianță se
-    generează în paralel. Cadrele deja generate (reluare) se păstrează. Întoarce clipul montat."""
+    generează în paralel. Cadrele deja generate (reluare) se păstrează. Întoarce clipul montat sau, cu
+    `pana_la` (pauză pentru verificare), None după cadrul acela."""
     from app.services.inlantuire import (
         citeste_chei,  # import local: inlantuire importă generare
     )
@@ -410,7 +412,7 @@ def genereaza_film_legat(
 
     with ThreadPoolExecutor(max_workers=1) as executor:
         sunete = executor.submit(genereaza_sunete, salvata, folder, identificatori)
-        for n in range(1, numar + 1):
+        for n in range(1, (pana_la or numar) + 1):
             video = folder / f"video_{n:02d}.mp4"
             if video.is_file() and n in ids_video:
                 continue
@@ -431,13 +433,16 @@ def genereaza_film_legat(
             ids_video[n] = identificator
             raporteaza(5 + 80 * n // numar, f"control cadrul {n}")
             verdict = controleaza_cadru(
-                salvata, n, video, imagini_chei.get(n - 1) if n == 1 else None, imagini_chei.get(n), prompturi[n - 1], folder
+                salvata, n, video, imagini_chei.get(n - 1) if n == 1 else None, imagini_chei.get(n), prompturi[n - 1], folder,
+                salvata.regie.control_extra.get(n, ""),
             )
             if verdict.regenerare:
                 defecte = "; ".join(d.descriere for d in verdict.defecte if d.vizibil)
                 raise OprireLaControl(f"Cadrul {n} are defecte vizibile: {defecte}")
         sunete.result()
 
+    if pana_la is not None and pana_la < numar:
+        return None
     raporteaza(90, "montaj")
     return monteaza_film(salvata, folder)
 

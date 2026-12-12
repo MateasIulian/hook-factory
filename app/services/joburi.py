@@ -43,6 +43,14 @@ def dir_job(job_id: str) -> Path:
 
 def porneste(idee_id: str, etapa: str = "storyboard", storyboard_job: str | None = None) -> Job:
     """Verifică limita (și, la film, storyboard-ul aprobat), creează jobul și îl pornește în fundal."""
+    job = creeaza(idee_id, etapa, storyboard_job)
+    storyboard = citeste(job.storyboard_job) if job.storyboard_job else None
+    _executor.submit(ruleaza, job.job, stocare.citeste_idee(idee_id), storyboard)
+    return job
+
+
+def creeaza(idee_id: str, etapa: str = "storyboard", storyboard_job: str | None = None) -> Job:
+    """Verifică limita (și, la film, storyboard-ul aprobat) și creează jobul, fără să-l pornească."""
     salvata = stocare.citeste_idee(idee_id)
     storyboard = storyboard_aprobat(idee_id, storyboard_job) if etapa == "film" else None
     estimare = estimeaza_credite_film(salvata) if storyboard else estimeaza_credite(salvata)
@@ -61,9 +69,36 @@ def porneste(idee_id: str, etapa: str = "storyboard", storyboard_job: str | None
         pornit_la=time.time(),
     )
     salveaza(job)
-    _executor.submit(ruleaza, job.job, salvata, storyboard)
-    log.info("Job %s (%s) pornit pentru %s (~%d credite)", job.job, job.tip, idee_id, estimare)
+    log.info("Job %s (%s) creat pentru %s (~%d credite)", job.job, job.tip, idee_id, estimare)
     return job
+
+
+def continua_film_legat(job_id: str, pana_la: int | None = None) -> Path | None:
+    """Rulează (sau reia) un film legat în firul curent, până la cadrul `pana_la` (pauză de verificare) sau
+    până la capăt. Cadrele deja generate se păstrează. Întoarce clipul sau None la pauză."""
+    job = citeste(job_id)
+    salvata = stocare.citeste_idee(job.idee_id)
+    storyboard = citeste(job.storyboard_job or "")
+    identificatori, ids = list(job.identificatori), dict(job.planuri_ids)
+
+    def raporteaza(progres: int, etapa: str) -> None:
+        actualizeaza(job_id, stare="in_lucru", progres=progres, etapa=etapa, eroare=None,
+                     identificatori=list(identificatori), planuri_ids=dict(ids))
+
+    try:
+        clip = genereaza_film_legat(salvata, storyboard, dir_job(job_id), raporteaza, identificatori, ids, pana_la)
+    except Exception as exc:
+        actualizeaza(job_id, stare="eroare", eroare=str(exc)[:500], identificatori=identificatori, planuri_ids=ids,
+                     cost_credite=cost_sigur(identificatori))
+        raise
+    cost = cost_sigur(identificatori)
+    if clip is None:
+        actualizeaza(job_id, etapa=f"pauză după cadrul {pana_la}", identificatori=identificatori, planuri_ids=ids,
+                     cost_credite=cost)
+        return None
+    actualizeaza(job_id, stare="gata", progres=100, etapa="gata", video=url_output(job_id, clip),
+                 identificatori=identificatori, planuri_ids=ids, cost_credite=cost)
+    return clip
 
 
 def storyboard_aprobat(idee_id: str, storyboard_job: str | None) -> Job:
