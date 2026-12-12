@@ -42,6 +42,12 @@ _ETICHETE = {
     "Parenting & Family": "familie și parenting", "Celebrities": "celebrități", "familie": "familie",
     "educatie_muzicala": "educație muzicală", "Entrepreneurs": "antreprenoriat",
     "tutoriale_educative": "tutoriale educative", "cursuri": "cursuri",
+    # catalogul de 38 (13.12)
+    "documentar": "documentare", "istorie_urbana": "istorie urbană", "radio": "radio", "coaching": "coaching",
+    "wellness": "wellness", "sport_outdoor": "sport în aer liber", "dans": "dans", "tutoriale_dans": "tutoriale de dans",
+    "sport": "sport", "food_review": "recenzii de mâncare", "gaming": "gaming", "auto": "auto",
+    "imobiliare": "imobiliare", "lifestyle": "lifestyle", "educatie_financiara": "educație financiară",
+    "analize_piata": "analize de piață", "Art": "artă", "arta": "artă", "sneakers_custom": "sneakers personalizați",
     # valorile
     "aventura_calatorie": "aventură și călătorii", "sport_miscare": "sport și mișcare",
     "eleganta_premium": "eleganță premium", "educatie": "educație", "ambitie_succes": "ambiție și succes",

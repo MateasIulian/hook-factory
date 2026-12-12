@@ -142,7 +142,7 @@ def test_ponderile_insumeaza_1() -> None:
 
 
 def test_null_nu_da_niciodata_zero() -> None:
-    fara_date = cu_public("olivia-addams", None)  # tiktok_rata_vizualizare: null, vârstă necunoscută
+    fara_date = cu_public("carmen-fit", None)  # tiktok_rata_vizualizare: null (fără TikTok), vârstă necunoscută
     brand = replace(BAZA, platforme=None, buget=None, valori=(), categorii=())
     evaluare = evalueaza_talent(brand, fara_date)
 
@@ -181,9 +181,10 @@ def test_altele_nu_produce_conflict() -> None:
 
 
 def test_riscuri_din_atentie_si_date_vechi() -> None:
-    riscuri = evalueaza_talent(BAZA, talent("inna")).riscuri  # platforma principală: facebook, sursa GTU
+    riscuri = evalueaza_talent(BAZA, talent("inna")).riscuri
     assert ("atentie_brand", "Nivel mega: colaborare doar la cerere, prin agenție.") in [(r.tip, r.mesaj) for r in riscuri]
-    assert any(r.tip == "date_vechi" and "facebook" in r.mesaj for r in riscuri)
+    vechi = evalueaza_talent(BAZA, talent("iulian-leca")).riscuri  # platforma principală: instagram, sursa GTU
+    assert any(r.tip == "date_vechi" and "instagram" in r.mesaj for r in vechi)
     assert not [r for r in evalueaza_talent(BAZA, talent("irina-rimes")).riscuri if r.tip == "date_vechi"]
 
 

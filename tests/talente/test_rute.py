@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.services.claude import EroareClaude
+from app.services.talente.catalog import catalog
 from tests.talente.conftest import (
     PROFIL_VALID,
     ClaudeFals,
@@ -28,7 +29,7 @@ def test_get_talente(client: TestClient) -> None:
     raspuns = client.get("/talente")
     assert raspuns.status_code == 200
     talente = raspuns.json()["talente"]
-    assert len(talente) == 15
+    assert len(talente) == 38
     assert set(talente[0]) == {"id", "nume", "tip", "nivel", "platforma_principala", "valori", "categorii", "tip_continut"}
     assert set(talente[0]["platforma_principala"]) == {"platforma", "urmaritori", "sursa"}
     assert "_meta" not in raspuns.text and "are_piese_global" not in raspuns.text
@@ -162,10 +163,11 @@ def test_ordonare_dupa_rentabilitate(client: TestClient, claude_profil: ClaudeFa
         corp = client.post("/potrivire-talente", json=cont_zero | {"ordonare": ordonare}).json()
         return [(r["talent_id"], r["reach"]["cpm_estimat_eur"]) for r in corp["recomandari"]]
 
-    assert ordine("potrivire") == [("profa-de-social-media", 475), ("killa-fonic", 9), ("noua-unspe", 12),
-                                   ("corina-hendler", None), ("carmen-fit", None)]
-    assert ordine("rentabilitate") == [("killa-fonic", 9), ("noua-unspe", 12), ("profa-de-social-media", 475),
-                                       ("corina-hendler", None), ("carmen-fit", None)]
+    # catalogul de 38 (13.12): aceleași 5 talente, ordonate după scor, respectiv după CPM crescător
+    assert ordine("potrivire") == [("profa-de-social-media", 457), ("ianca-simion", 528), ("killa-fonic", 8),
+                                   ("noua-unspe", 13), ("trading-institutional", 96)]
+    assert ordine("rentabilitate") == [("killa-fonic", 8), ("noua-unspe", 13), ("trading-institutional", 96),
+                                       ("profa-de-social-media", 457), ("ianca-simion", 528)]
 
 
 @pytest.mark.parametrize("gresit", [{"nr_livrabile": 0}, {"nr_livrabile": 51}, {"ordonare": "pret"}])
@@ -264,8 +266,9 @@ def test_fara_nisa_comuna_scorul_e_plafonat_si_nota_e_cinstita(
 
     corp = client.post("/potrivire-talente", json=VOLTUP).json()
 
+    cu_cooking = {t.id for t in catalog().talente if "Cooking" in t.categorii_gtu}  # ex. Chef Malai
     for rec in corp["recomandari"]:
-        if rec["talent_id"] != "chef-malai":  # singurul talent cu „Cooking”
+        if rec["talent_id"] not in cu_cooking:
             assert rec["scor"] <= 44 and rec["calitate_potrivire"] == "slaba"
             assert rec["motiv_calitate"].startswith("Nișă îndepărtată: niciuna dintre temele brandului (gătit)")
         assert rec["motiv"] == f"Motiv pentru {rec['talent_id']}."  # alternativele își păstrează motivul

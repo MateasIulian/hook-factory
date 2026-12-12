@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "descriere": "Catalog demo Hook Factory – 15 talente Global Talent United, doar date publice de pe globaltalentunited.com.",
-    "accesat": "2026-12-12",
+    "descriere": "Catalog demo Hook Factory – 38 de talente Global Talent United, doar date publice de pe globaltalentunited.com.",
+    "accesat": "2026-12-13",
     "surse": "Pagina GTU (Facebook, YouTube, bio) + conturile publice Instagram și TikTok, citite fără autentificare. Vizualizările mediane TikTok sunt aproximative (~16 clipuri recente, fără cele fixate).",
     "gdpr": "Doar nume de scenă, categorie, urmăritori publici, linkuri publice și rezumate de bio. Fără emailuri, telefoane, nume civile, date despre familie sau categorii speciale (art. 9 GDPR, inclusiv convingeri religioase din bio-uri). Valorile și publicul sunt estimări.",
     "vocabular_valori": [
@@ -99,19 +99,19 @@
       "urmaritori": {
         "facebook": {
           "valoare": 10000000,
-          "sursa": "GTU"
+          "sursa": "live 2026-12-13"
         },
         "instagram": {
-          "valoare": 3600000,
-          "sursa": "live 2026-12-12"
+          "valoare": 3601058,
+          "sursa": "live 2026-12-13"
         },
         "youtube": {
-          "valoare": 7780000,
-          "sursa": "GTU"
+          "valoare": 8410000,
+          "sursa": "live 2026-12-13"
         },
         "tiktok": {
           "valoare": 2000000,
-          "sursa": "live 2026-12-12"
+          "sursa": "live 2026-12-13"
         }
       },
       "linkuri": {
@@ -121,8 +121,8 @@
         "tiktok": "https://www.tiktok.com/@inna"
       },
       "total_afisat_gtu": 19000000,
-      "calitate_date": "live_partial",
-      "nota_date": "Instagram și TikTok citite live pe 12.12.2026. Facebook și YouTube din pagina GTU.",
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok. Mediana TikTok din 15 clipuri recente nefixate. Facebook și YouTube sunt cifre rotunjite de platformă; GTU afișează încă 7.78M pe YouTube.",
       "bio_rezumat": "Artistă dance cu hituri internaționale, colaborări și premii muzicale. A fost jurat la The Voice Kids și are deja parteneriate cu branduri mari.",
       "tip_continut": [
         "videoclipuri_muzicale",
@@ -166,20 +166,20 @@
       "atentie_brand": [
         "Nivel mega: colaborare doar la cerere, prin agenție."
       ],
-      "tiktok_vizualizari_mediane": 120000,
-      "continut_social": "Turneul ECHOES, clipuri live de pe scenă, playlist TikTok cu postările de peste 1M de vizualizări.",
+      "tiktok_vizualizari_mediane": 116000,
+      "continut_social": "Turneul ECHOES, clipuri din turneu și de pe scenă, colaborări cu alți artiști și trenduri pe TikTok.",
       "branduri_vizibile": [],
       "platforma_principala": {
         "platforma": "facebook",
         "urmaritori": 10000000
       },
-      "total_platforme": 23380000,
+      "total_platforme": 24011058,
       "nivel_baza": "cea mai mare platformă",
       "nivel": "mega",
       "tiktok_rata_vizualizare": 0.06,
       "sursa": {
         "url": "https://globaltalentunited.com/talents/inna/",
-        "accesat": "2026-12-12"
+        "accesat": "2026-12-13"
       }
     },
     {
@@ -199,20 +199,20 @@
       ],
       "urmaritori": {
         "facebook": {
-          "valoare": 543000,
-          "sursa": "GTU"
+          "valoare": 524000,
+          "sursa": "live 2026-12-13"
         },
         "instagram": {
-          "valoare": 463000,
-          "sursa": "live 2026-12-12"
+          "valoare": 463161,
+          "sursa": "live 2026-12-13"
         },
         "youtube": {
-          "valoare": 1850000,
-          "sursa": "GTU"
+          "valoare": 1910000,
+          "sursa": "live 2026-12-13"
         },
         "tiktok": {
-          "valoare": 132500,
-          "sursa": "live 2026-12-12"
+          "valoare": 132600,
+          "sursa": "live 2026-12-13"
         }
       },
       "linkuri": {
@@ -222,8 +222,8 @@
         "tiktok": "https://www.tiktok.com/@carlas.dreams"
       },
       "total_afisat_gtu": 2500000,
-      "calitate_date": "live_partial",
-      "nota_date": "Instagram și TikTok citite live pe 12.12.2026. Facebook și YouTube din pagina GTU.",
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok. Mediana TikTok din 15 clipuri recente nefixate. Facebook și YouTube sunt cifre rotunjite de platformă.",
       "bio_rezumat": "Proiect muzical cu piese pe teme variate și mesaje puternice, care devin des virale. Concerte ample, cu producție de spectacol, și proiecte narative precum seria „Nocturn”.",
       "tip_continut": [
         "videoclipuri_muzicale",
@@ -262,20 +262,20 @@
       "atentie_brand": [
         "Univers vizual propriu foarte puternic: brandul trebuie să se integreze în estetica artistului."
       ],
-      "tiktok_vizualizari_mediane": 40000,
+      "tiktok_vizualizari_mediane": 38000,
       "continut_social": "Univers vizual teatral (măști, costume, scenografie), concerte simfonice și show-ul Nocturn, turneu național, magazin de merch.",
       "branduri_vizibile": [],
       "platforma_principala": {
         "platforma": "youtube",
-        "urmaritori": 1850000
+        "urmaritori": 1910000
       },
-      "total_platforme": 2988500,
+      "total_platforme": 3029761,
       "nivel_baza": "cea mai mare platformă",
       "nivel": "mega",
-      "tiktok_rata_vizualizare": 0.3,
+      "tiktok_rata_vizualizare": 0.29,
       "sursa": {
         "url": "https://globaltalentunited.com/talents/carlas-dreams/",
-        "accesat": "2026-12-12"
+        "accesat": "2026-12-13"
       }
     },
     {
@@ -295,20 +295,20 @@
       ],
       "urmaritori": {
         "facebook": {
-          "valoare": 580000,
-          "sursa": "GTU"
+          "valoare": 662000,
+          "sursa": "live 2026-12-13"
         },
         "instagram": {
-          "valoare": 986000,
-          "sursa": "live 2026-12-12"
+          "valoare": 986878,
+          "sursa": "live 2026-12-13"
         },
         "youtube": {
-          "valoare": 733000,
-          "sursa": "GTU"
+          "valoare": 930000,
+          "sursa": "live 2026-12-13"
         },
         "tiktok": {
           "valoare": 1100000,
-          "sursa": "live 2026-12-12"
+          "sursa": "live 2026-12-13"
         }
       },
       "linkuri": {
@@ -318,8 +318,8 @@
         "tiktok": "https://www.tiktok.com/@irinarimes"
       },
       "total_afisat_gtu": 1000000,
-      "calitate_date": "live_partial",
-      "nota_date": "Instagram și TikTok citite live pe 12.12.2026. Facebook și YouTube din pagina GTU. DAAR apare într-o postare comună recentă pe Instagram.",
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok. Mediana TikTok din 15 clipuri recente nefixate. Facebook și YouTube sunt rotunjite de platformă. DAAR apare și într-un clip TikTok recent (bijuterii de sărbători).",
       "bio_rezumat": "Cântăreață și compozitoare cu piese personale, inspirate din experiența proprie. Scrie și pentru alți artiști, a publicat o carte-album de poezii și a fost coach la Vocea României.",
       "tip_continut": [
         "videoclipuri_muzicale",
@@ -356,7 +356,7 @@
         "estimat": true
       },
       "atentie_brand": [],
-      "tiktok_vizualizari_mediane": 114000,
+      "tiktok_vizualizari_mediane": 113900,
       "continut_social": "Single nou și turneu european, coach la Vocea României (sezonul curent), playlisturi TikTok cu behind the scenes și proiectul «Origini».",
       "branduri_vizibile": [
         {
@@ -368,13 +368,13 @@
         "platforma": "tiktok",
         "urmaritori": 1100000
       },
-      "total_platforme": 3399000,
+      "total_platforme": 3678878,
       "nivel_baza": "cea mai mare platformă",
       "nivel": "mega",
       "tiktok_rata_vizualizare": 0.1,
       "sursa": {
         "url": "https://globaltalentunited.com/talents/irina-rimes/",
-        "accesat": "2026-12-12"
+        "accesat": "2026-12-13"
       }
     },
     {
@@ -394,30 +394,31 @@
       ],
       "urmaritori": {
         "facebook": {
-          "valoare": 5000,
-          "sursa": "GTU"
+          "valoare": 5300,
+          "sursa": "live 2026-12-13"
         },
         "instagram": {
-          "valoare": 250000,
-          "sursa": "live 2026-12-12"
+          "valoare": 250631,
+          "sursa": "live 2026-12-13"
         },
         "youtube": {
-          "valoare": 356000,
-          "sursa": "GTU"
+          "valoare": 398000,
+          "sursa": "live 2026-12-13"
         },
         "tiktok": {
           "valoare": 79300,
-          "sursa": "live 2026-12-12"
+          "sursa": "live 2026-12-13"
         }
       },
       "linkuri": {
+        "facebook": "https://www.facebook.com/profile.php?id=100055390495962",
         "instagram": "https://www.instagram.com/killafonic/",
         "youtube": "https://www.youtube.com/channel/UCLV9oJFU9W_OX6pYsDlSwCA",
         "tiktok": "https://www.tiktok.com/@killafonic"
       },
       "total_afisat_gtu": 677000,
-      "calitate_date": "live_partial",
-      "nota_date": "Instagram și TikTok citite live pe 12.12.2026. Facebook și YouTube din pagina GTU.",
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok. Mediana TikTok din doar 11 clipuri nefixate (atâtea erau încărcate pe profil). Am adăugat linkul de Facebook de pe GTU (profil personal cu numele Killa Fonic, 5.3K urmăritori).",
       "bio_rezumat": "Artist trap și hip-hop cu versuri inspirate din viața de stradă. Are mai multe albume solo și cu trupa Șatra B.E.N.Z., iar videoclipurile lui au o estetică noir.",
       "tip_continut": [
         "videoclipuri_muzicale",
@@ -454,20 +455,20 @@
       "atentie_brand": [
         "Versuri urbane: verificați potrivirea cu brandurile de familie sau pentru copii."
       ],
-      "tiktok_vizualizari_mediane": 214000,
+      "tiktok_vizualizari_mediane": 225100,
       "continut_social": "Estetică noir și conceptuală (proiectul «Killa House of a Multiverse»), clipuri cu Șatra B.E.N.Z. Pe TikTok vizualizările depășesc numărul de urmăritori.",
       "branduri_vizibile": [],
       "platforma_principala": {
         "platforma": "youtube",
-        "urmaritori": 356000
+        "urmaritori": 398000
       },
-      "total_platforme": 690300,
+      "total_platforme": 733231,
       "nivel_baza": "cea mai mare platformă",
       "nivel": "mid",
-      "tiktok_rata_vizualizare": 2.7,
+      "tiktok_rata_vizualizare": 2.84,
       "sursa": {
         "url": "https://globaltalentunited.com/talents/killa-fonic/",
-        "accesat": "2026-12-12"
+        "accesat": "2026-12-13"
       }
     },
     {
@@ -487,20 +488,20 @@
       ],
       "urmaritori": {
         "facebook": {
-          "valoare": 263000,
-          "sursa": "GTU"
+          "valoare": 281000,
+          "sursa": "live 2026-12-13"
         },
         "instagram": {
-          "valoare": 202000,
-          "sursa": "live 2026-12-12"
+          "valoare": 202719,
+          "sursa": "live 2026-12-13"
         },
         "youtube": {
-          "valoare": 580000,
-          "sursa": "GTU"
+          "valoare": 613000,
+          "sursa": "live 2026-12-13"
         },
         "tiktok": {
-          "valoare": 230500,
-          "sursa": "live 2026-12-12"
+          "valoare": 230400,
+          "sursa": "live 2026-12-13"
         }
       },
       "linkuri": {
@@ -510,8 +511,8 @@
         "tiktok": "https://www.tiktok.com/@themotans"
       },
       "total_afisat_gtu": 934000,
-      "calitate_date": "live_partial",
-      "nota_date": "Instagram și TikTok citite live pe 12.12.2026. Facebook și YouTube din pagina GTU.",
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok. Mediana TikTok din 15 clipuri recente nefixate. Facebook și YouTube sunt rotunjite de platformă.",
       "bio_rezumat": "Artist care compune pentru sine și pentru alții, cu melodii accesibile și mesaje profunde. Susține tinerii din România și Republica Moldova prin proiectul de burse BursaTheMotans.",
       "tip_continut": [
         "videoclipuri_muzicale",
@@ -558,20 +559,20 @@
         "estimat": true
       },
       "atentie_brand": [],
-      "tiktok_vizualizari_mediane": 10000,
-      "continut_social": "Postări cu versuri și mesaje, concerte, colaborări cu comedianți, playlisturi TikTok pe piese și o comunitate de fani cu nume propriu («Secretariatul General TM»).",
+      "tiktok_vizualizari_mediane": 19400,
+      "continut_social": "Turneu cu concerte în mai multe orașe (Cluj, Timișoara), clipuri cu versuri, mesaje către fani și o comunitate cu nume propriu («Secretariatul General TM»).",
       "branduri_vizibile": [],
       "platforma_principala": {
         "platforma": "youtube",
-        "urmaritori": 580000
+        "urmaritori": 613000
       },
-      "total_platforme": 1275500,
+      "total_platforme": 1327119,
       "nivel_baza": "cea mai mare platformă",
       "nivel": "macro",
-      "tiktok_rata_vizualizare": 0.04,
+      "tiktok_rata_vizualizare": 0.08,
       "sursa": {
         "url": "https://globaltalentunited.com/talents/the-motans/",
-        "accesat": "2026-12-12"
+        "accesat": "2026-12-13"
       }
     },
     {
@@ -591,12 +592,12 @@
       ],
       "urmaritori": {
         "facebook": {
-          "valoare": 93000,
-          "sursa": "GTU"
+          "valoare": 102000,
+          "sursa": "live 2026-12-13"
         },
         "instagram": {
-          "valoare": 74300,
-          "sursa": "live 2026-12-12"
+          "valoare": 74282,
+          "sursa": "live 2026-12-13"
         },
         "youtube": {
           "valoare": 14000,
@@ -604,7 +605,7 @@
         },
         "tiktok": {
           "valoare": 136500,
-          "sursa": "live 2026-12-12"
+          "sursa": "live 2026-12-13"
         }
       },
       "linkuri": {
@@ -615,7 +616,7 @@
       },
       "total_afisat_gtu": 200000,
       "calitate_date": "live_partial",
-      "nota_date": "Instagram și TikTok citite live pe 12.12.2026. Facebook și YouTube din pagina GTU. NYX Professional Makeup apare într-o postare comună recentă pe Instagram. Piese la Global: de confirmat.",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, TikTok. Mediana TikTok din 15 clipuri recente nefixate. YouTube necitit: linkul de pe GTU (@911-nouaunspe) dă 404; rămâne cifra GTU. Piese la Global: de confirmat.",
       "bio_rezumat": "Cântăreț și producător care amestecă hip-hop, pop și influențe clasice (a studiat vioară și pian). A produs piese ajunse în topurile de trending și a colaborat cu mai mulți artiști.",
       "tip_continut": [
         "videoclipuri_muzicale",
@@ -651,8 +652,8 @@
         "estimat": true
       },
       "atentie_brand": [],
-      "tiktok_vizualizari_mediane": 157000,
-      "continut_social": "Muzică și apariții cu accent pe look și beauty. Activitate pe Instagram mai rară din septembrie, dar TikTok are vizualizări mari față de urmăritori.",
+      "tiktok_vizualizari_mediane": 150100,
+      "continut_social": "Muzică nouă în lucru («creative space»), lansări pe platformele de streaming. Pe Instagram postează rar, dar pe TikTok vizualizările depășesc numărul de urmăritori.",
       "branduri_vizibile": [
         {
           "nume": "NYX Professional Makeup",
@@ -663,13 +664,13 @@
         "platforma": "tiktok",
         "urmaritori": 136500
       },
-      "total_platforme": 317800,
+      "total_platforme": 326782,
       "nivel_baza": "cea mai mare platformă",
       "nivel": "mid",
-      "tiktok_rata_vizualizare": 1.15,
+      "tiktok_rata_vizualizare": 1.1,
       "sursa": {
         "url": "https://globaltalentunited.com/talents/noua-unspe/",
-        "accesat": "2026-12-12"
+        "accesat": "2026-12-13"
       }
     },
     {
@@ -693,12 +694,12 @@
       ],
       "urmaritori": {
         "facebook": {
-          "valoare": 342000,
-          "sursa": "GTU"
+          "valoare": 395000,
+          "sursa": "live 2026-12-13"
         },
         "instagram": {
-          "valoare": 1500000,
-          "sursa": "live 2026-12-12"
+          "valoare": 1565099,
+          "sursa": "live 2026-12-13"
         },
         "youtube": {
           "valoare": 1030000,
@@ -706,7 +707,7 @@
         },
         "tiktok": {
           "valoare": 3400000,
-          "sursa": "live 2026-12-12"
+          "sursa": "live 2026-12-13"
         }
       },
       "linkuri": {
@@ -717,7 +718,7 @@
       },
       "total_afisat_gtu": 1600000,
       "calitate_date": "live_partial",
-      "nota_date": "Instagram și TikTok citite live pe 12.12.2026. Facebook și YouTube din pagina GTU. Piese la Global: de confirmat.",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, TikTok. Mediana TikTok din 15 clipuri recente nefixate. YouTube necitit: canalul ascunde numărul de abonați; rămâne cifra GTU. Piese la Global: de confirmat.",
       "bio_rezumat": "Artistă tânără care cântă și face vloguri vesele și energice despre viața de zi cu zi. Are o comunitate online foarte mare.",
       "tip_continut": [
         "videoclipuri_muzicale",
@@ -766,20 +767,20 @@
       "atentie_brand": [
         "Publicul estimat poate include și minori: evitați categoriile restricționate (alcool, pariuri)."
       ],
-      "tiktok_vizualizari_mediane": 52000,
+      "tiktok_vizualizari_mediane": 57100,
       "continut_social": "Se prezintă ca cântăreață, actriță și vlogger. Album nou, concurentă la selecția Eurovision a Republicii Moldova, highlights despre prieteni, mâncare, sală și călătorii. 195M de aprecieri pe TikTok.",
       "branduri_vizibile": [],
       "platforma_principala": {
         "platforma": "tiktok",
         "urmaritori": 3400000
       },
-      "total_platforme": 6272000,
+      "total_platforme": 6390099,
       "nivel_baza": "cea mai mare platformă",
       "nivel": "mega",
       "tiktok_rata_vizualizare": 0.02,
       "sursa": {
         "url": "https://globaltalentunited.com/talents/iuliana-beregoi/",
-        "accesat": "2026-12-12"
+        "accesat": "2026-12-13"
       }
     },
     {
@@ -800,20 +801,20 @@
       ],
       "urmaritori": {
         "facebook": {
-          "valoare": 8100,
-          "sursa": "GTU"
+          "valoare": 12000,
+          "sursa": "live 2026-12-13"
         },
         "instagram": {
-          "valoare": 240000,
-          "sursa": "live 2026-12-12"
+          "valoare": 240755,
+          "sursa": "live 2026-12-13"
         },
         "youtube": {
-          "valoare": 204000,
-          "sursa": "GTU"
+          "valoare": 232000,
+          "sursa": "live 2026-12-13"
         },
         "tiktok": {
           "valoare": 1300000,
-          "sursa": "live 2026-12-12"
+          "sursa": "live 2026-12-13"
         }
       },
       "linkuri": {
@@ -823,8 +824,8 @@
         "tiktok": "https://www.tiktok.com/@oliviaaddams"
       },
       "total_afisat_gtu": null,
-      "calitate_date": "live_partial",
-      "nota_date": "Instagram și TikTok citite live pe 12.12.2026. Facebook și YouTube din pagina GTU. Piese la Global: de confirmat.",
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok. Mediana TikTok din 15 clipuri recente nefixate. Pagina GTU nu afișează un total de urmăritori (doar aprecieri și vizualizări lunare), deci total_afisat_gtu rămâne null. Piese la Global: de confirmat.",
       "bio_rezumat": "Cântăreață și compozitoare tânără, cu lansări la mai multe case de discuri încă din primul an. Scrie și pentru alți artiști și are un sound proaspăt, cu influențe est-europene.",
       "tip_continut": [
         "videoclipuri_muzicale",
@@ -866,20 +867,20 @@
         "estimat": true
       },
       "atentie_brand": [],
-      "tiktok_vizualizari_mediane": null,
-      "continut_social": "Playlisturi TikTok cu serii recurente (zodii, cântat, actorie, concerte, lansări, merch, conținut «relatable»). Postează constant în format scurt.",
+      "tiktok_vizualizari_mediane": 10300,
+      "continut_social": "Clipuri scurte cu cântat, momente amuzante și «relatable» și piese noi (EP). Postează constant pe TikTok, dar vizualizările recente sunt mici față de urmăritori.",
       "branduri_vizibile": [],
       "platforma_principala": {
         "platforma": "tiktok",
         "urmaritori": 1300000
       },
-      "total_platforme": 1752100,
+      "total_platforme": 1784755,
       "nivel_baza": "cea mai mare platformă",
       "nivel": "mega",
-      "tiktok_rata_vizualizare": null,
+      "tiktok_rata_vizualizare": 0.01,
       "sursa": {
         "url": "https://globaltalentunited.com/talents/olivia-addams/",
-        "accesat": "2026-12-12"
+        "accesat": "2026-12-13"
       }
     },
     {
@@ -902,20 +903,20 @@
       ],
       "urmaritori": {
         "facebook": {
-          "valoare": 354000,
-          "sursa": "GTU"
+          "valoare": 500000,
+          "sursa": "live 2026-12-13"
         },
         "instagram": {
-          "valoare": 2200000,
-          "sursa": "live 2026-12-12"
+          "valoare": 2236602,
+          "sursa": "live 2026-12-13"
         },
         "youtube": {
-          "valoare": 3440000,
-          "sursa": "GTU"
+          "valoare": 3950000,
+          "sursa": "live 2026-12-13"
         },
         "tiktok": {
           "valoare": 2500000,
-          "sursa": "live 2026-12-12"
+          "sursa": "live 2026-12-13"
         }
       },
       "linkuri": {
@@ -925,8 +926,8 @@
         "tiktok": "https://www.tiktok.com/@selly"
       },
       "total_afisat_gtu": 7200000,
-      "calitate_date": "live_partial",
-      "nota_date": "Instagram și TikTok citite live pe 12.12.2026. Facebook și YouTube din pagina GTU. Piese la Global: de confirmat.",
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok. Mediana TikTok din 15 clipuri recente nefixate. eMAG (reduceri la bilete Nibiru/Beach, Please!) și hackstage.ai apar în clipuri recente, dar nu e clar dacă sunt colaborări plătite. Piese la Global: de confirmat.",
       "bio_rezumat": "Vlogger de entertainment, printre cei mai urmăriți de pe YouTube-ul românesc. Vloguri zilnice, dar și teme serioase: bullying, educație, urmărirea visurilor. A inițiat trupa 5GANG și a colaborat cu branduri locale și cu UNICEF România.",
       "tip_continut": [
         "vlog",
@@ -977,20 +978,20 @@
         "Nivel mega: colaborare doar la cerere, prin agenție.",
         "Publicul estimat poate include și minori: evitați categoriile restricționate (alcool, pariuri)."
       ],
-      "tiktok_vizualizari_mediane": 171000,
-      "continut_social": "Vloguri și clipuri scurte, evenimente mari (inclusiv pe stadion), conținut sezonier. Fără bio pe TikTok.",
+      "tiktok_vizualizari_mediane": 205500,
+      "continut_social": "Vloguri și clipuri scurte, 5GANG la festivalul Beach, Please!, campanii sezoniere de Crăciun și promovarea evenimentelor proprii.",
       "branduri_vizibile": [],
       "platforma_principala": {
         "platforma": "youtube",
-        "urmaritori": 3440000
+        "urmaritori": 3950000
       },
-      "total_platforme": 8494000,
+      "total_platforme": 9186602,
       "nivel_baza": "cea mai mare platformă",
       "nivel": "mega",
-      "tiktok_rata_vizualizare": 0.07,
+      "tiktok_rata_vizualizare": 0.08,
       "sursa": {
         "url": "https://globaltalentunited.com/talents/selly/",
-        "accesat": "2026-12-12"
+        "accesat": "2026-12-13"
       }
     },
     {
@@ -1012,12 +1013,12 @@
       ],
       "urmaritori": {
         "instagram": {
-          "valoare": 48300,
-          "sursa": "live 2026-12-12"
+          "valoare": 48481,
+          "sursa": "live 2026-12-13"
         },
         "tiktok": {
           "valoare": 78500,
-          "sursa": "live 2026-12-12"
+          "sursa": "live 2026-12-13"
         }
       },
       "linkuri": {
@@ -1025,8 +1026,8 @@
         "tiktok": "https://www.tiktok.com/@corinahendler"
       },
       "total_afisat_gtu": 134900,
-      "calitate_date": "live_partial",
-      "nota_date": "Instagram și TikTok citite live pe 12.12.2026. Nu are Facebook sau YouTube listate pe GTU. Sephora și Dior apar ca titluri de highlight sau playlist, nu sunt colaborări confirmate. Cifrele de pe GTU (58.6K IG, 76.3K TikTok) sunt mai vechi.",
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Instagram, TikTok. Mediana TikTok din 15 clipuri recente nefixate. Nu are Facebook sau YouTube listate pe GTU. Canalul YouTube «Vibe Nomad | Iulian & Corina» (10.5K) o leagă în descriere, dar e un canal comun, nu personal, așa că nu l-am adăugat. Zara (unboxing) și pachetele PR din clipurile recente nu sunt colaborări confirmate; Sephora și Dior rămân titluri de highlight/playlist.",
       "bio_rezumat": "Creatoare energică ce îmbină travel, lifestyle, trenduri și umor, cu un ton pozitiv de povestitor. Postează sfaturi, provocări și impresii sincere.",
       "tip_continut": [
         "fashion_beauty",
@@ -1073,8 +1074,8 @@
         "estimat": true
       },
       "atentie_brand": [],
-      "tiktok_vizualizari_mediane": null,
-      "continut_social": "Mai mult fashion și beauty decât travel: GRWM, outfituri, skincare, «Real Talks» (conversații sincere), cărți, plus serii de călătorie (Dubai, Maroc, Arabia Saudită, Grecia).",
+      "tiktok_vizualizari_mediane": 489,
+      "continut_social": "Mai mult fashion și beauty decât travel: machiaj zilnic, ținute, unboxing-uri și pachete PR, «Real Talks» (conversații sincere), plus serii de călătorie, inclusiv pe un canal YouTube comun de travel.",
       "branduri_vizibile": [
         {
           "nume": "Sephora",
@@ -1089,13 +1090,13 @@
         "platforma": "tiktok",
         "urmaritori": 78500
       },
-      "total_platforme": 126800,
+      "total_platforme": 126981,
       "nivel_baza": "cea mai mare platformă",
       "nivel": "micro",
-      "tiktok_rata_vizualizare": null,
+      "tiktok_rata_vizualizare": 0.01,
       "sursa": {
         "url": "https://globaltalentunited.com/talents/corina-hendler/",
-        "accesat": "2026-12-12"
+        "accesat": "2026-12-13"
       }
     },
     {
@@ -1117,20 +1118,20 @@
       ],
       "urmaritori": {
         "facebook": {
-          "valoare": 568000,
-          "sursa": "GTU"
+          "valoare": 629000,
+          "sursa": "live 2026-12-13"
         },
         "instagram": {
-          "valoare": 555000,
-          "sursa": "live 2026-12-12"
+          "valoare": 555783,
+          "sursa": "live 2026-12-13"
         },
         "youtube": {
-          "valoare": 441000,
-          "sursa": "GTU"
+          "valoare": 497000,
+          "sursa": "live 2026-12-13"
         },
         "tiktok": {
-          "valoare": 613500,
-          "sursa": "live 2026-12-12"
+          "valoare": 613400,
+          "sursa": "live 2026-12-13"
         }
       },
       "linkuri": {
@@ -1140,8 +1141,8 @@
         "tiktok": "https://www.tiktok.com/@micutzumcn"
       },
       "total_afisat_gtu": 2000000,
-      "calitate_date": "live_partial",
-      "nota_date": "Instagram și TikTok citite live pe 12.12.2026. Facebook și YouTube din pagina GTU.",
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok. Mediana TikTok din 15 clipuri recente nefixate. Facebook și YouTube sunt rotunjite de platformă.",
       "bio_rezumat": "Comedian stand-up cu formare de actor, una dintre figurile importante ale genului în România, cu spectacole sold-out și turnee în afara țării. Face și seriale, sketch-uri virale, reclame și film și are afaceri proprii.",
       "tip_continut": [
         "stand_up",
@@ -1182,20 +1183,20 @@
         "estimat": true
       },
       "atentie_brand": [],
-      "tiktok_vizualizari_mediane": 25000,
-      "continut_social": "Stand-up, sketch-uri și roast-uri, podcastul «Despre ce vorbim», film propriu, turneu de stand-up cu alți comedianți.",
+      "tiktok_vizualizari_mediane": 25700,
+      "continut_social": "Stand-up și turneu nou, seria «Fă pași!» despre mers pe jos, clipuri cu jocuri video și sketch-uri; podcastul «Despre ce vorbim».",
       "branduri_vizibile": [],
       "platforma_principala": {
-        "platforma": "tiktok",
-        "urmaritori": 613500
+        "platforma": "facebook",
+        "urmaritori": 629000
       },
-      "total_platforme": 2177500,
+      "total_platforme": 2295183,
       "nivel_baza": "cea mai mare platformă",
       "nivel": "macro",
       "tiktok_rata_vizualizare": 0.04,
       "sursa": {
         "url": "https://globaltalentunited.com/talents/micutzu/",
-        "accesat": "2026-12-12"
+        "accesat": "2026-12-13"
       }
     },
     {
@@ -1214,16 +1215,16 @@
       ],
       "urmaritori": {
         "facebook": {
-          "valoare": 24000,
-          "sursa": "GTU"
+          "valoare": 31000,
+          "sursa": "live 2026-12-13"
         },
         "instagram": {
-          "valoare": 44500,
-          "sursa": "live 2026-12-12"
+          "valoare": 44561,
+          "sursa": "live 2026-12-13"
         },
         "tiktok": {
           "valoare": 30300,
-          "sursa": "live 2026-12-12"
+          "sursa": "live 2026-12-13"
         }
       },
       "linkuri": {
@@ -1232,8 +1233,8 @@
         "tiktok": "https://www.tiktok.com/@chef_malai"
       },
       "total_afisat_gtu": 65000,
-      "calitate_date": "live_partial",
-      "nota_date": "Instagram și TikTok citite live pe 12.12.2026. Facebook din pagina GTU. Nu are YouTube listat pe GTU. Molf Deli e bistroul propriu, nu o colaborare plătită.",
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, TikTok. Mediana TikTok din 15 clipuri recente nefixate. Nu are YouTube listat pe GTU. Molf Deli e bistroul propriu, nu o colaborare plătită.",
       "bio_rezumat": "Bucătar pasionat, cunoscut din sezonul 9 Chefi la cuțite pentru creativitate și combinații de gust și textură. Se inspiră din călătorii, oameni și experiențe și caută mereu să se perfecționeze.",
       "tip_continut": [
         "retete",
@@ -1276,8 +1277,8 @@
       "atentie_brand": [
         "Are bistro propriu: posibil conflict cu branduri HoReCa concurente."
       ],
-      "tiktok_vizualizari_mediane": 500,
-      "continut_social": "Rețete rapide, preparate italiene și grill, serii de călătorie culinară. E asociată cu un bistro propriu din București. Vizualizările TikTok tipice sunt mici, cu câteva clipuri virale.",
+      "tiktok_vizualizari_mediane": 547,
+      "continut_social": "Clipuri din bucătăria bistroului (service, gulaș), rețete rapide, preparate italiene și grill. Vizualizările TikTok tipice sunt mici, cu câteva clipuri virale.",
       "branduri_vizibile": [
         {
           "nume": "Molf Deli",
@@ -1286,15 +1287,15 @@
       ],
       "platforma_principala": {
         "platforma": "instagram",
-        "urmaritori": 44500
+        "urmaritori": 44561
       },
-      "total_platforme": 98800,
+      "total_platforme": 105861,
       "nivel_baza": "cea mai mare platformă",
       "nivel": "micro",
       "tiktok_rata_vizualizare": 0.02,
       "sursa": {
         "url": "https://globaltalentunited.com/talents/chef-malai/",
-        "accesat": "2026-12-12"
+        "accesat": "2026-12-13"
       }
     },
     {
@@ -1313,12 +1314,12 @@
       ],
       "urmaritori": {
         "facebook": {
-          "valoare": 30000,
-          "sursa": "GTU"
+          "valoare": 37000,
+          "sursa": "live 2026-12-13"
         },
         "instagram": {
-          "valoare": 293000,
-          "sursa": "live 2026-12-12"
+          "valoare": 293382,
+          "sursa": "live 2026-12-13"
         }
       },
       "linkuri": {
@@ -1326,8 +1327,8 @@
         "instagram": "https://www.instagram.com/carmenfit/"
       },
       "total_afisat_gtu": 200000,
-      "calitate_date": "live_partial",
-      "nota_date": "Instagram citit live pe 12.12.2026. Facebook din pagina GTU. Nu are TikTok sau YouTube listate pe GTU. carmenfit.club e programul propriu, nu o colaborare plătită.",
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook și Instagram. Nu are TikTok sau YouTube listate pe GTU; contul TikTok @carmenfit e gol (5 urmăritori) și nu e confirmat ca al ei, deci nu l-am adăugat. carmenfit.club e programul propriu, nu o colaborare plătită.",
       "bio_rezumat": "Antrenoare de fitness cu peste zece ani de experiență, cunoscută pe scena sportivă din România. Conținut despre antrenament și stil de viață activ; e invitată la evenimente și ateliere din domeniu.",
       "tip_continut": [
         "antrenamente",
@@ -1386,15 +1387,15 @@
       ],
       "platforma_principala": {
         "platforma": "instagram",
-        "urmaritori": 293000
+        "urmaritori": 293382
       },
-      "total_platforme": 323000,
+      "total_platforme": 330382,
       "nivel_baza": "cea mai mare platformă",
       "nivel": "mid",
       "tiktok_rata_vizualizare": null,
       "sursa": {
         "url": "https://globaltalentunited.com/talents/carmen-fit/",
-        "accesat": "2026-12-12"
+        "accesat": "2026-12-13"
       }
     },
     {
@@ -1417,20 +1418,20 @@
       ],
       "urmaritori": {
         "facebook": {
-          "valoare": 744000,
-          "sursa": "GTU"
+          "valoare": 795000,
+          "sursa": "live 2026-12-13"
         },
         "instagram": {
-          "valoare": 203000,
-          "sursa": "live 2026-12-12"
+          "valoare": 203191,
+          "sursa": "live 2026-12-13"
         },
         "youtube": {
-          "valoare": 25000,
-          "sursa": "GTU"
+          "valoare": 34800,
+          "sursa": "live 2026-12-13"
         },
         "tiktok": {
           "valoare": 88100,
-          "sursa": "live 2026-12-12"
+          "sursa": "live 2026-12-13"
         }
       },
       "linkuri": {
@@ -1440,8 +1441,8 @@
         "tiktok": "https://www.tiktok.com/@alinasorescuoficial"
       },
       "total_afisat_gtu": 1000000,
-      "calitate_date": "live_partial",
-      "nota_date": "Instagram și TikTok citite live pe 12.12.2026. Facebook și YouTube din pagina GTU. Piese la Global: de confirmat.",
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok. Mediana TikTok din 15 clipuri recente nefixate. Piese la Global: de confirmat.",
       "bio_rezumat": "Artistă și prezentatoare TV, cu mai multe albume și turnee. Coordonează un atelier de muzică pentru copii care vor să devină artiști.",
       "tip_continut": [
         "videoclipuri_muzicale",
@@ -1485,20 +1486,20 @@
       "atentie_brand": [
         "Conținut de familie: brand-safety strict; copiii nu apar în campanie."
       ],
-      "tiktok_vizualizari_mediane": 5400,
-      "continut_social": "Single nou, școală de muzică pentru copii, colaborări cu grupuri de copii, conținut de Crăciun și de familie.",
+      "tiktok_vizualizari_mediane": 2440,
+      "continut_social": "Single nou («Pentru tine»), concerte de Crăciun cu alți artiști, repetiții, atelierul de muzică pentru copii și conținut de sărbători.",
       "branduri_vizibile": [],
       "platforma_principala": {
         "platforma": "facebook",
-        "urmaritori": 744000
+        "urmaritori": 795000
       },
-      "total_platforme": 1060100,
+      "total_platforme": 1121091,
       "nivel_baza": "cea mai mare platformă",
       "nivel": "macro",
-      "tiktok_rata_vizualizare": 0.06,
+      "tiktok_rata_vizualizare": 0.03,
       "sursa": {
         "url": "https://globaltalentunited.com/talents/alina-sorescu/",
-        "accesat": "2026-12-12"
+        "accesat": "2026-12-13"
       }
     },
     {
@@ -1518,12 +1519,12 @@
       ],
       "urmaritori": {
         "instagram": {
-          "valoare": 42300,
-          "sursa": "live 2026-12-12"
+          "valoare": 42388,
+          "sursa": "live 2026-12-13"
         },
         "tiktok": {
           "valoare": 11200,
-          "sursa": "live 2026-12-12"
+          "sursa": "live 2026-12-13"
         }
       },
       "linkuri": {
@@ -1531,8 +1532,8 @@
         "tiktok": "https://www.tiktok.com/@profadesocialmedia"
       },
       "total_afisat_gtu": 10000,
-      "calitate_date": "live_partial",
-      "nota_date": "Instagram și TikTok citite live pe 12.12.2026. Nu are Facebook sau YouTube listate pe GTU. Cifrele de pe GTU (7K IG, 3K TikTok) sunt depășite; folosim cifrele live.",
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Instagram, TikTok. Mediana TikTok din 15 clipuri recente nefixate. Nu are Facebook sau YouTube listate pe GTU. Pe 13.12.2026 pagina-arhivă GTU nu o mai afișează în nicio categorie; am păstrat categoriile din fișier.",
       "bio_rezumat": "Cadru universitar și specialistă în social media, cu sfaturi practice despre creșterea organică pentru studenți și profesioniști. Are o rubrică într-o emisiune matinală TV; stil prietenos și didactic.",
       "tip_continut": [
         "tutoriale_educative",
@@ -1573,20 +1574,2261 @@
         "estimat": true
       },
       "atentie_brand": [],
-      "tiktok_vizualizari_mediane": 1000,
-      "continut_social": "Cadru universitar și strateg de social media: cursuri 1:1, social media explicat pentru toată lumea, invitați speciali.",
+      "tiktok_vizualizari_mediane": 1040,
+      "continut_social": "Educație despre social media: influencer marketing, țepe online de sezon, protejarea vieții private, plus cursuri 1:1 și invitați speciali.",
       "branduri_vizibile": [],
       "platforma_principala": {
         "platforma": "instagram",
-        "urmaritori": 42300
+        "urmaritori": 42388
       },
-      "total_platforme": 53500,
+      "total_platforme": 53588,
       "nivel_baza": "cea mai mare platformă",
       "nivel": "micro",
       "tiktok_rata_vizualizare": 0.09,
       "sursa": {
         "url": "https://globaltalentunited.com/talents/profa-de-social-media/",
-        "accesat": "2026-12-12"
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "antonia",
+      "nume": "Antonia",
+      "tip": "artist",
+      "are_piese_global": null,
+      "categorii_gtu": [
+        "Artists"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/antonia/",
+      "platforme_listate": [
+        "facebook",
+        "instagram",
+        "youtube",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "facebook": {
+          "valoare": 3200000,
+          "sursa": "live 2026-12-13"
+        },
+        "instagram": {
+          "valoare": 2767273,
+          "sursa": "live 2026-12-13"
+        },
+        "youtube": {
+          "valoare": 900000,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 1400000,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "facebook": "https://www.facebook.com/AntoniaOfficial",
+        "instagram": "https://www.instagram.com/Antonia/",
+        "youtube": "https://www.youtube.com/channel/UCmDmSSTt_4vMuPM1jk4zUtg",
+        "tiktok": "https://www.tiktok.com/@antonia"
+      },
+      "total_afisat_gtu": null,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok (Facebook și YouTube rotunjite de platformă). Mediana TikTok din 15 clipuri recente nefixate. Totalul de pe GTU nu s-a putut citi din pagină, deci rămâne null. Bio-ul GTU listează endorsement-uri vechi (Volvo, Lipton, Corso, Loncolor, Avon, Teilor, Vodafone); nu sunt colaborări recente vizibile, deci nu apar în branduri_vizibile. Piese la Global: de confirmat (contactul GTU e pe domeniul Global Records, dar asta e valabil pentru toți talenții GTU).",
+      "bio_rezumat": "Artistă pop cu influențe R&B, crescută în SUA, cu hituri ca «Morena» și concerte în țară și în străinătate. A fost jurată în emisiuni TV și a avut contracte de imagine cu branduri internaționale.",
+      "tip_continut": [
+        "videoclipuri_muzicale",
+        "concerte",
+        "clipuri_scurte",
+        "tv"
+      ],
+      "ton": [
+        "energic",
+        "premium"
+      ],
+      "valori": [
+        {
+          "valoare": "eleganta_premium",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "ambitie_succes",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "distractie",
+          "sursa": "conturi sociale: clipuri TikTok pe trenduri",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "18-34",
+        "potrivire_18_30": "ridicata",
+        "interese": [
+          "muzica pop",
+          "moda",
+          "beauty"
+        ],
+        "geografie": "Romania + international",
+        "baza_estimare": "gen muzical, concerte în străinătate, mix echilibrat de platforme",
+        "estimat": true
+      },
+      "atentie_brand": [
+        "Nivel mega: colaborare doar la cerere, prin agenție.",
+        "Istoric bogat de contracte de imagine (auto, telecom, cosmetice, bijuterii): verificați exclusivitățile active."
+      ],
+      "tiktok_vizualizari_mediane": 94900,
+      "continut_social": "Clipuri TikTok scurte pe trenduri și cu umor, fragmente din piese proprii, apariții de pe scenă.",
+      "branduri_vizibile": [],
+      "platforma_principala": {
+        "platforma": "facebook",
+        "urmaritori": 3200000
+      },
+      "total_platforme": 8267273,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "mega",
+      "tiktok_rata_vizualizare": 0.07,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/antonia/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "ami",
+      "nume": "AMI",
+      "tip": "artist",
+      "are_piese_global": true,
+      "categorii_gtu": [
+        "Artists"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/ami/",
+      "platforme_listate": [
+        "facebook",
+        "instagram",
+        "youtube",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "facebook": {
+          "valoare": 435000,
+          "sursa": "live 2026-12-13"
+        },
+        "instagram": {
+          "valoare": 470098,
+          "sursa": "live 2026-12-13"
+        },
+        "youtube": {
+          "valoare": 112000,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 256800,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "facebook": "https://www.facebook.com/AMIofficial/",
+        "instagram": "https://www.instagram.com/ami_official_insta/",
+        "youtube": "https://www.youtube.com/channel/UC6rKRuz5CkWC4l_Al8gZUpQ",
+        "tiktok": "https://www.tiktok.com/@ami.official"
+      },
+      "total_afisat_gtu": 700000,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok (Facebook și YouTube rotunjite de platformă). Mediana TikTok din 15 clipuri recente nefixate. Contractul cu Global Records apare explicit în bio-ul GTU.",
+      "bio_rezumat": "Artistă pop cu voce înaltă și piese romantice, cunoscută de la «Trumpet Lights» și «4 Camere» cu DJ Project. Din 2019 are contract cu Global Records.",
+      "tip_continut": [
+        "videoclipuri_muzicale",
+        "concerte",
+        "clipuri_scurte"
+      ],
+      "ton": [
+        "emotional",
+        "energic"
+      ],
+      "valori": [
+        {
+          "valoare": "autenticitate",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "creativitate",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "traditie_romaneasca",
+          "sursa": "conturi sociale: conținut de nostalgie și târguri de Crăciun",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "18-34",
+        "potrivire_18_30": "ridicata",
+        "interese": [
+          "muzica pop",
+          "radio",
+          "nostalgie de sărbători"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "gen muzical, prezență radio, Instagram și Facebook dominante",
+        "estimat": true
+      },
+      "atentie_brand": [],
+      "tiktok_vizualizari_mediane": 35700,
+      "continut_social": "Lansarea piesei «Doar un om pe acest Pământ», clipuri de nostalgie de Crăciun și de la târguri, care strâng vizualizări mari pe TikTok.",
+      "branduri_vizibile": [],
+      "platforma_principala": {
+        "platforma": "instagram",
+        "urmaritori": 470098
+      },
+      "total_platforme": 1273898,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "mid",
+      "tiktok_rata_vizualizare": 0.14,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/ami/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "alex-velea",
+      "nume": "Alex Velea",
+      "tip": "artist",
+      "are_piese_global": null,
+      "categorii_gtu": [
+        "Artists"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/alex-velea/",
+      "platforme_listate": [
+        "facebook",
+        "instagram",
+        "youtube",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "facebook": {
+          "valoare": 1500000,
+          "sursa": "live 2026-12-13"
+        },
+        "instagram": {
+          "valoare": 885973,
+          "sursa": "live 2026-12-13"
+        },
+        "youtube": {
+          "valoare": 373000,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 746800,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "facebook": "https://www.facebook.com/alexveleaonline",
+        "instagram": "https://www.instagram.com/iamvelea",
+        "youtube": "https://youtube.com/@AlexVelea",
+        "tiktok": "https://www.tiktok.com/@iamvelea"
+      },
+      "total_afisat_gtu": 3250000,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok (Facebook și YouTube rotunjite de platformă). Mediana TikTok din 15 clipuri recente nefixate. Piese la Global: de confirmat.",
+      "bio_rezumat": "Artist pop, rap și dance, lansat cu trupa Simplu, cu hituri precum «Minim doi» și «E marfă tare». Are și apariții TV și în film și o prezență scenică puternică.",
+      "tip_continut": [
+        "videoclipuri_muzicale",
+        "concerte",
+        "documentar",
+        "clipuri_scurte"
+      ],
+      "ton": [
+        "energic"
+      ],
+      "valori": [
+        {
+          "valoare": "ambitie_succes",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "creativitate",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "distractie",
+          "sursa": "bio public",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "18-34",
+        "potrivire_18_30": "ridicata",
+        "interese": [
+          "muzica pop",
+          "hip-hop",
+          "concerte"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "gen muzical, Facebook dominant",
+        "estimat": true
+      },
+      "atentie_brand": [
+        "Nivel mega: colaborare doar la cerere, prin agenție."
+      ],
+      "tiktok_vizualizari_mediane": 17200,
+      "continut_social": "Seria documentară «Anii în care nu dormim», album nou, concerte cu sala plină și colaborări (Frații Velea).",
+      "branduri_vizibile": [],
+      "platforma_principala": {
+        "platforma": "facebook",
+        "urmaritori": 1500000
+      },
+      "total_platforme": 3505773,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "mega",
+      "tiktok_rata_vizualizare": 0.02,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/alex-velea/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "mario-fresh",
+      "nume": "Mario Fresh",
+      "tip": "artist",
+      "are_piese_global": null,
+      "categorii_gtu": [
+        "Artists"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/mario-fresh/",
+      "platforme_listate": [
+        "facebook",
+        "instagram",
+        "youtube",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "facebook": {
+          "valoare": 118000,
+          "sursa": "live 2026-12-13"
+        },
+        "instagram": {
+          "valoare": 556162,
+          "sursa": "live 2026-12-13"
+        },
+        "youtube": {
+          "valoare": 553000,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 393500,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "facebook": "https://www.facebook.com/MarioFreshMusic",
+        "instagram": "https://www.instagram.com/mariofresh",
+        "youtube": "https://www.youtube.com/@MarioFresh.",
+        "tiktok": "https://www.tiktok.com/@mariofresh"
+      },
+      "total_afisat_gtu": 1573000,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook (linkul share de pe GTU duce la /MarioFreshMusic), Instagram, YouTube, TikTok. Pe GTU, linkul de YouTube e un clip; abonații sunt ai canalului care l-a postat (@MarioFresh.), 553K. Mediana TikTok din 15 clipuri recente nefixate. Piese la Global: de confirmat.",
+      "bio_rezumat": "Artist pop lansat la Românii au Talent, cu piese care au strâns zeci de milioane de vizualizări, precum «Necesar». «Ai fost» a stat șapte săptămâni pe locul 1 în 2023 și a fost una dintre piesele verii.",
+      "tip_continut": [
+        "videoclipuri_muzicale",
+        "concerte",
+        "clipuri_scurte"
+      ],
+      "ton": [
+        "emotional",
+        "energic"
+      ],
+      "valori": [
+        {
+          "valoare": "ambitie_succes",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "autenticitate",
+          "sursa": "conturi sociale: mesaje personale către fani",
+          "estimat": true
+        },
+        {
+          "valoare": "distractie",
+          "sursa": "conturi sociale: trenduri TikTok",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "18-24",
+        "potrivire_18_30": "ridicata",
+        "interese": [
+          "muzica pop",
+          "trenduri TikTok"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "gen muzical, Instagram și YouTube dominante",
+        "estimat": true
+      },
+      "atentie_brand": [],
+      "tiktok_vizualizari_mediane": 25300,
+      "continut_social": "Fragmente din piese, trenduri TikTok, mesaje de sărbători, colaborări cu alți creatori și o sesiune acustică pe YouTube.",
+      "branduri_vizibile": [],
+      "platforma_principala": {
+        "platforma": "instagram",
+        "urmaritori": 556162
+      },
+      "total_platforme": 1620662,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "macro",
+      "tiktok_rata_vizualizare": 0.06,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/mario-fresh/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "nicole-cherry",
+      "nume": "Nicole Cherry",
+      "tip": "artist",
+      "are_piese_global": null,
+      "categorii_gtu": [
+        "Artists"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/nicole-cherry/",
+      "platforme_listate": [
+        "facebook",
+        "instagram",
+        "youtube",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "facebook": {
+          "valoare": 1300000,
+          "sursa": "live 2026-12-13"
+        },
+        "instagram": {
+          "valoare": 2222719,
+          "sursa": "live 2026-12-13"
+        },
+        "youtube": {
+          "valoare": 306000,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 1300000,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "facebook": "https://www.facebook.com/NicoleCherry",
+        "instagram": "https://www.instagram.com/nicolecherry/",
+        "youtube": "https://www.youtube.com/channel/UCAQSE0ps8htNtmO_vR8dmDw",
+        "tiktok": "https://www.tiktok.com/@nicolecherry"
+      },
+      "total_afisat_gtu": 4600000,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok (Facebook, YouTube și TikTok rotunjite de platformă). Mediana TikTok din 15 clipuri recente nefixate. Bio-ul GTU e mai vechi (vârsta menționată acolo nu mai e actuală). Piese la Global: de confirmat.",
+      "bio_rezumat": "Artistă pop din București, compozitoare și actriță, cunoscută de la hitul «Memories». Are unul dintre cele mai urmărite conturi de Instagram din România.",
+      "tip_continut": [
+        "videoclipuri_muzicale",
+        "concerte",
+        "lifestyle_zilnic",
+        "clipuri_scurte"
+      ],
+      "ton": [
+        "energic",
+        "emotional"
+      ],
+      "valori": [
+        {
+          "valoare": "ambitie_succes",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "creativitate",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "familie",
+          "sursa": "conturi sociale: conținut de familie",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "18-34",
+        "potrivire_18_30": "ridicata",
+        "interese": [
+          "muzica pop",
+          "beauty",
+          "lifestyle"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "Instagram dominant, gen muzical",
+        "estimat": true
+      },
+      "atentie_brand": [
+        "Nivel mega: colaborare doar la cerere, prin agenție.",
+        "Conținut de familie: copiii nu apar în campanie"
+      ],
+      "tiktok_vizualizari_mediane": 18600,
+      "continut_social": "Conținut de aniversare și de Crăciun, momente de familie, proiectul muzical «INFINIT» și concerte.",
+      "branduri_vizibile": [],
+      "platforma_principala": {
+        "platforma": "instagram",
+        "urmaritori": 2222719
+      },
+      "total_platforme": 5128719,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "mega",
+      "tiktok_rata_vizualizare": 0.01,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/nicole-cherry/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "andrei-banuta",
+      "nume": "Andrei Bănuță",
+      "tip": "artist",
+      "are_piese_global": null,
+      "categorii_gtu": [
+        "Artists"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/andrei-banuta/",
+      "platforme_listate": [
+        "facebook",
+        "instagram",
+        "youtube",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "facebook": {
+          "valoare": 233000,
+          "sursa": "live 2026-12-13"
+        },
+        "instagram": {
+          "valoare": 284311,
+          "sursa": "live 2026-12-13"
+        },
+        "youtube": {
+          "valoare": 245000,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 742100,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "facebook": "https://www.facebook.com/AndreiBanutaOfficial/",
+        "instagram": "https://www.instagram.com/andrei_banuta/",
+        "youtube": "https://www.youtube.com/@AndreiBanuta.",
+        "tiktok": "https://www.tiktok.com/@andreibanuta"
+      },
+      "total_afisat_gtu": 544000,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok (Facebook, YouTube și TikTok rotunjite de platformă). Mediana TikTok din 15 clipuri recente nefixate. Un clip de sărbători pare promoțional, dar brandul nu se vede clar; nu l-am trecut. Piese la Global: de confirmat.",
+      "bio_rezumat": "Cântăreț și compozitor tânăr, cu piese care transmit emoție; cel mai mare succes e remake-ul «Nu m-am gândit la despărțire», cu Andra. Online își arată deschis proiectele și concertele și deschide discuții despre subiecte importante pentru el.",
+      "tip_continut": [
+        "videoclipuri_muzicale",
+        "concerte",
+        "behind_the_scenes",
+        "clipuri_scurte"
+      ],
+      "ton": [
+        "emotional",
+        "inspirational"
+      ],
+      "valori": [
+        {
+          "valoare": "autenticitate",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "creativitate",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "traditie_romaneasca",
+          "sursa": "conturi sociale: colind propriu, remake după un evergreen românesc",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "18-34",
+        "potrivire_18_30": "ridicata",
+        "interese": [
+          "muzica pop",
+          "concerte",
+          "sărbători"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "TikTok dominant, gen muzical",
+        "estimat": true
+      },
+      "atentie_brand": [],
+      "tiktok_vizualizari_mediane": 54200,
+      "continut_social": "Colind nou de Crăciun, concerte în țară, duete cu alți artiști și clipuri personale cu vizualizări mari pe TikTok.",
+      "branduri_vizibile": [],
+      "platforma_principala": {
+        "platforma": "tiktok",
+        "urmaritori": 742100
+      },
+      "total_platforme": 1504411,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "macro",
+      "tiktok_rata_vizualizare": 0.07,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/andrei-banuta/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "minelli",
+      "nume": "Minelli",
+      "tip": "artist",
+      "are_piese_global": null,
+      "categorii_gtu": [
+        "Artists"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/minelli/",
+      "platforme_listate": [
+        "facebook",
+        "instagram",
+        "youtube",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "facebook": {
+          "valoare": 23000,
+          "sursa": "live 2026-12-13"
+        },
+        "instagram": {
+          "valoare": 73548,
+          "sursa": "live 2026-12-13"
+        },
+        "youtube": {
+          "valoare": 762000,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 125700,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "facebook": "https://www.facebook.com/MinelliOfficial/",
+        "instagram": "https://www.instagram.com/minellimusic/",
+        "youtube": "https://www.youtube.com/channel/UCsWV6xMRN2Xx9LL3S4MRbEw",
+        "tiktok": "https://www.tiktok.com/@minelli_music"
+      },
+      "total_afisat_gtu": 60000,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok (Facebook și YouTube rotunjite de platformă). Mediana TikTok din 15 clipuri recente nefixate. Totalul afișat pe GTU (60K) e mult sub cifrele live. Piese la Global: de confirmat.",
+      "bio_rezumat": "Cântăreață și compozitoare, fostă membră a grupului Wassabi, cu hituri internaționale și piese scrise pentru alți artiști, precum «Touch Me» pentru Antonia. «Mariola» a ajuns pe primul loc în Shazam România.",
+      "tip_continut": [
+        "videoclipuri_muzicale",
+        "songwriting",
+        "clipuri_scurte"
+      ],
+      "ton": [
+        "relaxat",
+        "emotional"
+      ],
+      "valori": [
+        {
+          "valoare": "creativitate",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "ambitie_succes",
+          "sursa": "bio public",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "18-34",
+        "potrivire_18_30": "ridicata",
+        "interese": [
+          "muzica dance-pop",
+          "songwriting"
+        ],
+        "geografie": "Romania + international",
+        "baza_estimare": "YouTube dominant, hituri licențiate în străinătate",
+        "estimat": true
+      },
+      "atentie_brand": [],
+      "tiktok_vizualizari_mediane": 2375,
+      "continut_social": "Serie despre piese scrise de ea și cântate de alții, «Ceruri Aurii» cu Florian Rus, single-ul «Mixed Feelings» și o piesă în română lansată de 1 Decembrie.",
+      "branduri_vizibile": [],
+      "platforma_principala": {
+        "platforma": "youtube",
+        "urmaritori": 762000
+      },
+      "total_platforme": 984248,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "macro",
+      "tiktok_rata_vizualizare": 0.02,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/minelli/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "povesti-urbane",
+      "nume": "Povești UrbAne (Ane Mary Josceanu)",
+      "tip": "creator",
+      "are_piese_global": false,
+      "categorii_gtu": [
+        "Content Creators",
+        "Lifestyle"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/povesti-urbane-by-ane-mary-josceanu/",
+      "platforme_listate": [
+        "instagram",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "instagram": {
+          "valoare": 25300,
+          "sursa": "GTU"
+        },
+        "tiktok": {
+          "valoare": 28600,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "instagram": "https://www.instagram.com/anemary.josceanu/",
+        "tiktok": "https://www.tiktok.com/@anemary_"
+      },
+      "total_afisat_gtu": 53800,
+      "calitate_date": "live_partial",
+      "nota_date": "Citit live pe 13.12.2026: TikTok (mediana din 15 clipuri recente nefixate). Instagram necitit: linkul de pe GTU (anemary.josceanu) dă «pagina nu e disponibilă»; rămâne cifra GTU. Radio ZU apare în bio-ul GTU și pe TikTok ca loc de muncă (creatoare de conținut), nu ca reclamă.",
+      "bio_rezumat": "Specialistă în social media și povestitoare culturală, creatoare de conținut pentru Radio ZU și pentru proiectul propriu «Povești UrbAne». Prezintă clădiri și istoria lor, inclusiv anecdote mai puțin cunoscute, și personalități din trecut.",
+      "tip_continut": [
+        "istorie_urbana",
+        "travel",
+        "podcast",
+        "radio"
+      ],
+      "ton": [
+        "educativ",
+        "relaxat"
+      ],
+      "valori": [
+        {
+          "valoare": "educatie",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "traditie_romaneasca",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "creativitate",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "aventura_calatorie",
+          "sursa": "conturi sociale: serii de călătorie",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "20-40",
+        "potrivire_18_30": "medie",
+        "interese": [
+          "istorie",
+          "arhitectura",
+          "calatorii"
+        ],
+        "geografie": "Romania, mai ales București",
+        "baza_estimare": "nișă culturală, TikTok și Instagram",
+        "estimat": true
+      },
+      "atentie_brand": [
+        "Colaborează cu Radio ZU: verificați conflictele cu alte posturi media."
+      ],
+      "tiktok_vizualizari_mediane": 1091,
+      "continut_social": "Behind the scenes de la un format de interviuri video, clipuri de călătorie (Malta), mesaje de Ziua Națională și momente în care cântă.",
+      "branduri_vizibile": [
+        {
+          "nume": "Radio ZU",
+          "categorie": "divertisment"
+        }
+      ],
+      "platforma_principala": {
+        "platforma": "tiktok",
+        "urmaritori": 28600
+      },
+      "total_platforme": 53900,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "micro",
+      "tiktok_rata_vizualizare": 0.04,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/povesti-urbane-by-ane-mary-josceanu/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "iulian-leca",
+      "nume": "Iulian Leca",
+      "tip": "creator",
+      "are_piese_global": false,
+      "categorii_gtu": [
+        "Travel",
+        "Content Creators",
+        "Lifestyle",
+        "Vloggers"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/iulian-leca/",
+      "platforme_listate": [
+        "instagram",
+        "youtube"
+      ],
+      "urmaritori": {
+        "instagram": {
+          "valoare": 10800,
+          "sursa": "GTU"
+        },
+        "youtube": {
+          "valoare": 10500,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "instagram": "https://www.instagram.com/iulianlleca",
+        "youtube": "https://www.youtube.com/channel/UCoaWHFXawXQoZdpGjffPSHA"
+      },
+      "total_afisat_gtu": 12910,
+      "calitate_date": "live_partial",
+      "nota_date": "Citit live pe 13.12.2026: YouTube (canalul de pe GTU se numește acum «Vibe Nomad | Iulian & Corina», 10.5K, rotunjit). Instagram necitit: linkul de pe GTU (iulianlleca) dă «pagina nu e disponibilă»; rămâne cifra GTU. TikTok: contul @iulianlecaa legat din descrierea YouTube nu există, iar @iulianleca nu are bio și nu poate fi confirmat, deci nu l-am adăugat.",
+      "bio_rezumat": "Creator de travel care surprinde destinații, de la obiective celebre la locuri ascunse, prin imagini spectaculoase și povești. Împărtășește sfaturi și impresii despre cultură, natură și experiențe.",
+      "tip_continut": [
+        "travel",
+        "vlog"
+      ],
+      "ton": [
+        "inspirational",
+        "relaxat"
+      ],
+      "valori": [
+        {
+          "valoare": "aventura_calatorie",
+          "sursa": "categorie",
+          "estimat": true
+        },
+        {
+          "valoare": "creativitate",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "autenticitate",
+          "sursa": "bio public",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "20-40",
+        "potrivire_18_30": "medie",
+        "interese": [
+          "calatorii",
+          "fotografie",
+          "natura"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "nișă travel, YouTube",
+        "estimat": true
+      },
+      "atentie_brand": [],
+      "tiktok_vizualizari_mediane": null,
+      "continut_social": "Canalul YouTube e acum un proiect comun de travel («Vibe Nomad»), cu povești vizuale din călătorii.",
+      "branduri_vizibile": [],
+      "platforma_principala": {
+        "platforma": "instagram",
+        "urmaritori": 10800
+      },
+      "total_platforme": 21300,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "micro",
+      "tiktok_rata_vizualizare": null,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/iulian-leca/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "verona-training",
+      "nume": "Verona Training",
+      "tip": "creator",
+      "are_piese_global": false,
+      "categorii_gtu": [
+        "Lifestyle",
+        "Sport"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/verona-training/",
+      "platforme_listate": [
+        "instagram"
+      ],
+      "urmaritori": {
+        "instagram": {
+          "valoare": 12644,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 246,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "instagram": "https://www.instagram.com/verona.training",
+        "tiktok": "https://www.tiktok.com/@verona.training"
+      },
+      "total_afisat_gtu": 11200,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Instagram și TikTok. TikTok nu e listat pe GTU; contul @verona.training e confirmat prin linkul veronatraining.ro din bio (246 urmăritori; mediana din 15 clipuri e peste numărul de urmăritori). Verona Training e brandul propriu. Rolurile de antrenor la un club sportiv și la un spa din bio-ul de Instagram sunt locuri de muncă, nu colaborări.",
+      "bio_rezumat": "Brand și comunitate de fitness (VT) fondate de un antrenor cu experiență în sport, armată, wellness și antreprenoriat, cu programe de transformare corporală făcute cu antrenori și nutriționiști. Filozofia lui pune accent pe consecvență, disciplină și mișcare.",
+      "tip_continut": [
+        "antrenamente",
+        "coaching",
+        "wellness"
+      ],
+      "ton": [
+        "energic",
+        "inspirational"
+      ],
+      "valori": [
+        {
+          "valoare": "sport_miscare",
+          "sursa": "categorie",
+          "estimat": true
+        },
+        {
+          "valoare": "wellbeing",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "antreprenoriat",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "comunitate",
+          "sursa": "bio public",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "20-40",
+        "potrivire_18_30": "medie",
+        "interese": [
+          "fitness",
+          "stil de viata sanatos",
+          "sport"
+        ],
+        "geografie": "Romania, mai ales București",
+        "baza_estimare": "categorie, Instagram dominant",
+        "estimat": true
+      },
+      "atentie_brand": [
+        "Brand propriu de antrenament (VT): posibil conflict cu săli sau programe de fitness concurente."
+      ],
+      "tiktok_vizualizari_mediane": 1215,
+      "continut_social": "Programe de transformare și tabere («ResetCamp»), clipuri din sală, discuții despre produse dietetice și recapitularea anului.",
+      "branduri_vizibile": [
+        {
+          "nume": "Verona Training",
+          "categorie": "fitness"
+        }
+      ],
+      "platforma_principala": {
+        "platforma": "instagram",
+        "urmaritori": 12644
+      },
+      "total_platforme": 12890,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "micro",
+      "tiktok_rata_vizualizare": 4.94,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/verona-training/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "liviu-boca",
+      "nume": "Liviu Boca",
+      "tip": "creator",
+      "are_piese_global": false,
+      "categorii_gtu": [
+        "Content Creators",
+        "Lifestyle",
+        "Sport",
+        "TikTok"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/liviu-boca/",
+      "platforme_listate": [
+        "instagram",
+        "youtube",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "instagram": {
+          "valoare": 24713,
+          "sursa": "live 2026-12-13"
+        },
+        "youtube": {
+          "valoare": 29800,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 387400,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "instagram": "https://instagram.com/liviuxboca",
+        "youtube": "https://youtube.com/@LiviuBocaLifeStyle",
+        "tiktok": "https://www.tiktok.com/@liviuboca"
+      },
+      "total_afisat_gtu": 377000,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Instagram, YouTube (rotunjit), TikTok. Mediana TikTok din 15 clipuri recente nefixate, foarte mică față de urmăritori. Meso apare într-un clip clar promoțional (clătite noi). O cabană cu număr de rezervări apare într-un alt clip, dar nu e clar dacă e colaborare sau proiect propriu, așa că nu am trecut-o.",
+      "bio_rezumat": "Creator pasionat de snowboard și munte, cu excursii și experiențe curajoase care îi îndeamnă pe ceilalți să trăiască intens. Comunitatea lui s-a format mai ales pe TikTok, din clipuri de sport și aventură.",
+      "tip_continut": [
+        "vlog",
+        "travel",
+        "sport_outdoor",
+        "sketch_umor"
+      ],
+      "ton": [
+        "energic",
+        "amuzant"
+      ],
+      "valori": [
+        {
+          "valoare": "aventura_calatorie",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "sport_miscare",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "umor",
+          "sursa": "conturi sociale: scenete de cuplu",
+          "estimat": true
+        },
+        {
+          "valoare": "antreprenoriat",
+          "sursa": "conturi sociale: cabană proprie",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "18-34",
+        "potrivire_18_30": "ridicata",
+        "interese": [
+          "munte",
+          "snowboard",
+          "calatorii"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "TikTok dominant, nișă outdoor",
+        "estimat": true
+      },
+      "atentie_brand": [
+        "Are proiect propriu de cazare la munte: posibil conflict cu branduri de turism concurente."
+      ],
+      "tiktok_vizualizari_mediane": 1829,
+      "continut_social": "Mini-vloguri din Bucovina, sanie și zăpadă, scenete de cuplu și construcția propriei căsuțe de munte; pe YouTube, vloguri de călătorie.",
+      "branduri_vizibile": [
+        {
+          "nume": "Meso",
+          "categorie": "alimente_bauturi"
+        }
+      ],
+      "platforma_principala": {
+        "platforma": "tiktok",
+        "urmaritori": 387400
+      },
+      "total_platforme": 441913,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "mid",
+      "tiktok_rata_vizualizare": 0.005,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/liviu-boca/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "madalina-roza",
+      "nume": "Mădălina Roza",
+      "tip": "creator",
+      "are_piese_global": false,
+      "categorii_gtu": [
+        "Sport",
+        "TikTok"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/madalina-roza/",
+      "platforme_listate": [
+        "instagram",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "instagram": {
+          "valoare": 77357,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 46600,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "instagram": "https://www.instagram.com/madalinaroza/",
+        "tiktok": "https://www.tiktok.com/@madalina_roza"
+      },
+      "total_afisat_gtu": 129500,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Instagram și TikTok. Mediana TikTok din 15 clipuri recente nefixate. Roza Dance e școala proprie, nu o colaborare plătită.",
+      "bio_rezumat": "Dansatoare profesionistă, campioană națională la dans sportiv, care predă shuffle și are propria școală de dans pentru copii și adulți. E cunoscută online pentru energia ei și pentru stilul «roz».",
+      "tip_continut": [
+        "dans",
+        "tutoriale_dans",
+        "clipuri_scurte"
+      ],
+      "ton": [
+        "energic"
+      ],
+      "valori": [
+        {
+          "valoare": "sport_miscare",
+          "sursa": "categorie",
+          "estimat": true
+        },
+        {
+          "valoare": "distractie",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "antreprenoriat",
+          "sursa": "bio public",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "18-34",
+        "potrivire_18_30": "ridicata",
+        "interese": [
+          "dans",
+          "fitness",
+          "trenduri TikTok"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "categorie, Instagram și TikTok",
+        "estimat": true
+      },
+      "atentie_brand": [
+        "Are școală de dans proprie: posibil conflict cu alte școli sau aplicații de dans."
+      ],
+      "tiktok_vizualizari_mediane": 6188,
+      "continut_social": "Coregrafii shuffle și samba, dans pe piese celebre și clipuri din școala proprie (@roza.dance).",
+      "branduri_vizibile": [
+        {
+          "nume": "Roza Dance",
+          "categorie": "fitness"
+        }
+      ],
+      "platforma_principala": {
+        "platforma": "instagram",
+        "urmaritori": 77357
+      },
+      "total_platforme": 123957,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "micro",
+      "tiktok_rata_vizualizare": 0.13,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/madalina-roza/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "alina-ceusan",
+      "nume": "Alina Ceușan",
+      "tip": "creator",
+      "are_piese_global": false,
+      "categorii_gtu": [
+        "Beauty & Fashion"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/alina-ceusan/",
+      "platforme_listate": [
+        "facebook",
+        "instagram",
+        "youtube",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "facebook": {
+          "valoare": 348000,
+          "sursa": "live 2026-12-13"
+        },
+        "instagram": {
+          "valoare": 955519,
+          "sursa": "live 2026-12-13"
+        },
+        "youtube": {
+          "valoare": 129000,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 238300,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "facebook": "https://www.facebook.com/alina.ceusan/",
+        "instagram": "https://www.instagram.com/alinaceusan/",
+        "youtube": "https://www.youtube.com/user/aceusan",
+        "tiktok": "https://www.tiktok.com/@alinaceusan"
+      },
+      "total_afisat_gtu": 1600000,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok (Facebook și YouTube rotunjite). Mediana TikTok din 15 clipuri recente nefixate. Retro Future e brandul propriu. INFSD Swimwear apare în bio-ul TikTok, dar nu e clar dacă e brand propriu sau colaborare. O petrecere de Crăciun a unui brand de beauty și un highlight «EMAG favorites» sunt incerte; nu le-am trecut.",
+      "bio_rezumat": "Bloggeriță și vloggeriță de modă și beauty, printre cele mai cunoscute din România și din Europa de Sud-Est. Stilul personal distinct i-a adus multe colaborări cu branduri internaționale de modă și frumusețe.",
+      "tip_continut": [
+        "fashion_beauty",
+        "lifestyle_zilnic",
+        "vlog"
+      ],
+      "ton": [
+        "premium",
+        "relaxat"
+      ],
+      "valori": [
+        {
+          "valoare": "eleganta_premium",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "antreprenoriat",
+          "sursa": "conturi sociale: branduri proprii de modă",
+          "estimat": true
+        },
+        {
+          "valoare": "creativitate",
+          "sursa": "bio public",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "20-40",
+        "potrivire_18_30": "medie",
+        "interese": [
+          "moda",
+          "beauty",
+          "lux"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "Instagram dominant, nișă fashion",
+        "estimat": true
+      },
+      "atentie_brand": [
+        "Are branduri proprii de modă: posibil conflict cu retaileri de modă concurenți."
+      ],
+      "tiktok_vizualizari_mediane": 11400,
+      "continut_social": "Ținute (inclusiv piese de lux), decor de Crăciun, gătit, petreceri de brand și promoțiile magazinului propriu Retro Future.",
+      "branduri_vizibile": [
+        {
+          "nume": "Retro Future",
+          "categorie": "moda"
+        }
+      ],
+      "platforma_principala": {
+        "platforma": "instagram",
+        "urmaritori": 955519
+      },
+      "total_platforme": 1670819,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "macro",
+      "tiktok_rata_vizualizare": 0.05,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/alina-ceusan/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "smaranda-stirbu",
+      "nume": "Smaranda Știrbu",
+      "tip": "creator",
+      "are_piese_global": false,
+      "categorii_gtu": [
+        "Beauty & Fashion",
+        "Lifestyle"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/smaranda-stirbu/",
+      "platforme_listate": [
+        "instagram",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "instagram": {
+          "valoare": 564836,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 252000,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "instagram": "https://www.instagram.com/smarandastirbu/",
+        "tiktok": "https://www.tiktok.com/@smarandastirbu"
+      },
+      "total_afisat_gtu": 465000,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Instagram și TikTok. Mediana TikTok din 15 clipuri recente nefixate. Profesia (medic rezident) apare public în bio-ul de Instagram.",
+      "bio_rezumat": "Creatoare veselă și luminoasă care a strâns rapid o comunitate mare și le inspiră pe tinere să devină varianta lor cea mai bună. Își împarte timpul între cariera profesională și comunitatea de pe Instagram.",
+      "tip_continut": [
+        "lifestyle_zilnic",
+        "fashion_beauty",
+        "travel"
+      ],
+      "ton": [
+        "inspirational",
+        "energic"
+      ],
+      "valori": [
+        {
+          "valoare": "ambitie_succes",
+          "sursa": "conturi sociale: carieră medicală și online în paralel",
+          "estimat": true
+        },
+        {
+          "valoare": "autenticitate",
+          "sursa": "bio public",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "18-30",
+        "potrivire_18_30": "ridicata",
+        "interese": [
+          "lifestyle",
+          "beauty",
+          "calatorii"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "Instagram dominant, public tânăr feminin",
+        "estimat": true
+      },
+      "atentie_brand": [
+        "Profesie medicală declarată public: evitați produse de sănătate sau suplimente fără verificare de conformitate."
+      ],
+      "tiktok_vizualizari_mediane": 252200,
+      "continut_social": "Momente din parcursul profesional de medic rezident, vacanțe, vloguri scurte; pe TikTok vizualizările mediane sunt egale cu numărul de urmăritori.",
+      "branduri_vizibile": [],
+      "platforma_principala": {
+        "platforma": "instagram",
+        "urmaritori": 564836
+      },
+      "total_platforme": 816836,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "macro",
+      "tiktok_rata_vizualizare": 1.0,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/smaranda-stirbu/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "ianca-simion",
+      "nume": "Ianca Simion",
+      "tip": "creator",
+      "are_piese_global": false,
+      "categorii_gtu": [
+        "Content Creators",
+        "Beauty & Fashion",
+        "Lifestyle"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/ianca-simion-2/",
+      "platforme_listate": [
+        "instagram",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "instagram": {
+          "valoare": 31111,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 14800,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "instagram": "https://www.instagram.com/ianca.simion",
+        "tiktok": "https://www.tiktok.com/@baby_ianky"
+      },
+      "total_afisat_gtu": 38000,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Instagram și TikTok. Mediana TikTok din 15 clipuri recente nefixate. Un hairstylist e etichetat într-un clip, dar nu e clar dacă e colaborare. Vârsta nu e publică; nimic din ce am citit nu indică un minor.",
+      "bio_rezumat": "Creatoare de beauty și fashion, cu ținute și rutine de frumusețe naturale. Feed-ul ei e conceput ca o doză zilnică de inspirație, elegant și autentic.",
+      "tip_continut": [
+        "fashion_beauty",
+        "vlog",
+        "clipuri_scurte"
+      ],
+      "ton": [
+        "relaxat"
+      ],
+      "valori": [
+        {
+          "valoare": "eleganta_premium",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "autenticitate",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "creativitate",
+          "sursa": "conturi sociale: serii vlog proprii",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "18-30",
+        "potrivire_18_30": "ridicata",
+        "interese": [
+          "beauty",
+          "moda",
+          "vloguri"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "nișă beauty, Instagram dominant",
+        "estimat": true
+      },
+      "atentie_brand": [],
+      "tiktok_vizualizari_mediane": 900,
+      "continut_social": "Serie de vlog de decembrie («December on Film»), coafuri și beauty, conținut tematic de sărbători.",
+      "branduri_vizibile": [],
+      "platforma_principala": {
+        "platforma": "instagram",
+        "urmaritori": 31111
+      },
+      "total_platforme": 45911,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "micro",
+      "tiktok_rata_vizualizare": 0.06,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/ianca-simion-2/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "catalin-bordea",
+      "nume": "Cătălin Bordea",
+      "tip": "creator",
+      "are_piese_global": false,
+      "categorii_gtu": [
+        "Comedians",
+        "Actors"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/catalin-bordea/",
+      "platforme_listate": [
+        "facebook",
+        "instagram",
+        "youtube"
+      ],
+      "urmaritori": {
+        "facebook": {
+          "valoare": 414000,
+          "sursa": "live 2026-12-13"
+        },
+        "instagram": {
+          "valoare": 348974,
+          "sursa": "live 2026-12-13"
+        },
+        "youtube": {
+          "valoare": 213000,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "facebook": "https://www.facebook.com/BordeaCatalin/",
+        "instagram": "https://www.instagram.com/bordeacatalin/",
+        "youtube": "https://www.youtube.com/channel/UCwO2NgrXCTE0Y4_KxCCVyoQ"
+      },
+      "total_afisat_gtu": 798000,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube (Facebook și YouTube rotunjite). Nu are TikTok listat pe GTU; contul @bordeacatalin de pe TikTok e al altcuiva (30 urmăritori), deci tiktok_vizualizari_mediane e null. Postările recente nu au fost parcurse în detaliu.",
+      "bio_rezumat": "Comedian stand-up cu formare de actor, autorul primului DVD de stand-up din țară și, timp de peste șapte ani, co-gazdă a unei emisiuni TV de late-night. Co-deține un club de comedie, face un podcast cu alți comedianți și vorbește și despre sport și viață sănătoasă.",
+      "tip_continut": [
+        "stand_up",
+        "podcast",
+        "sketch_umor",
+        "sport"
+      ],
+      "ton": [
+        "amuzant"
+      ],
+      "valori": [
+        {
+          "valoare": "umor",
+          "sursa": "categorie",
+          "estimat": true
+        },
+        {
+          "valoare": "antreprenoriat",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "sport_miscare",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "wellbeing",
+          "sursa": "bio public",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "18-40",
+        "potrivire_18_30": "ridicata",
+        "interese": [
+          "stand-up",
+          "podcasturi",
+          "sport"
+        ],
+        "geografie": "Romania + diaspora",
+        "baza_estimare": "categorie, Facebook dominant",
+        "estimat": true
+      },
+      "atentie_brand": [
+        "Co-deține un club de comedie: posibil conflict cu alte cluburi sau evenimente de comedie."
+      ],
+      "tiktok_vizualizari_mediane": null,
+      "continut_social": "Clipuri de stand-up și podcast pe YouTube; pe Instagram are o prezentare minimă («Comedian»).",
+      "branduri_vizibile": [],
+      "platforma_principala": {
+        "platforma": "facebook",
+        "urmaritori": 414000
+      },
+      "total_platforme": 975974,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "mid",
+      "tiktok_rata_vizualizare": null,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/catalin-bordea/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "bromania",
+      "nume": "BRomania",
+      "tip": "creator",
+      "are_piese_global": false,
+      "categorii_gtu": [
+        "Entertainment",
+        "Content Creators",
+        "Comedians",
+        "Actors"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/bromania/",
+      "platforme_listate": [
+        "facebook",
+        "instagram",
+        "youtube",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "facebook": {
+          "valoare": 1300000,
+          "sursa": "live 2026-12-13"
+        },
+        "instagram": {
+          "valoare": 1086976,
+          "sursa": "live 2026-12-13"
+        },
+        "youtube": {
+          "valoare": 873000,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 837600,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "facebook": "https://www.facebook.com/BRomaniaNOW/",
+        "instagram": "https://www.instagram.com/bromania/",
+        "youtube": "https://www.youtube.com/channel/UCrHZJ6fddxeK2wwPIh5-O4Q",
+        "tiktok": "https://www.tiktok.com/@bromania"
+      },
+      "total_afisat_gtu": 3000000,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok (Facebook și YouTube rotunjite). Mediana TikTok din 15 clipuri recente nefixate. Cris-Tim apare într-un clip marcat #AD.",
+      "bio_rezumat": "Vlogger, actor, producător și regizor, cu studii de teatru și regie în SUA. A debutat în film cu «5GANG: Un altfel de Crăciun» și a jucat în «Miami Bici» și «Teambuilding», producând și alte filme.",
+      "tip_continut": [
+        "sketch_umor",
+        "film",
+        "clipuri_scurte"
+      ],
+      "ton": [
+        "amuzant"
+      ],
+      "valori": [
+        {
+          "valoare": "umor",
+          "sursa": "categorie",
+          "estimat": true
+        },
+        {
+          "valoare": "creativitate",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "ambitie_succes",
+          "sursa": "bio public",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "18-34",
+        "potrivire_18_30": "ridicata",
+        "interese": [
+          "comedie",
+          "film romanesc",
+          "trenduri"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "categorie, mix echilibrat de platforme",
+        "estimat": true
+      },
+      "atentie_brand": [
+        "Nivel mega: colaborare doar la cerere, prin agenție.",
+        "Produce filme proprii: verificați conflictele cu alte studiouri sau platforme de streaming."
+      ],
+      "tiktok_vizualizari_mediane": 72000,
+      "continut_social": "Scenete scurte de umor, promovarea filmului «Teambuilding 2» și reclame marcate #AD.",
+      "branduri_vizibile": [
+        {
+          "nume": "Cris-Tim",
+          "categorie": "alimente_bauturi"
+        }
+      ],
+      "platforma_principala": {
+        "platforma": "facebook",
+        "urmaritori": 1300000
+      },
+      "total_platforme": 4097576,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "mega",
+      "tiktok_rata_vizualizare": 0.09,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/bromania/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "domnisoara-ovaz",
+      "nume": "Domnișoara Ovăz",
+      "tip": "creator",
+      "are_piese_global": false,
+      "categorii_gtu": [
+        "Content Creators",
+        "TikTok",
+        "Cooking"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/domnisoara-ovaz/",
+      "platforme_listate": [
+        "instagram",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "instagram": {
+          "valoare": 37346,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 26600,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "instagram": "https://www.instagram.com/domnisoara_ovaz_/",
+        "tiktok": "https://www.tiktok.com/@foodie_ella_"
+      },
+      "total_afisat_gtu": 20000,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Instagram și TikTok. Mediana TikTok din 15 clipuri recente nefixate. Câteva branduri și cofetării sunt etichetate în clipuri de degustare (True Dates of Denmark, OTOTO, Art Dessert), dar nu e clar dacă sunt colaborări plătite.",
+      "bio_rezumat": "Pasionată de deserturi sănătoase cu ovăz, fotografie și călătorii, vrea ca porridge-ul să devină la fel de popular în România ca în Marea Britanie. Face des conținut cu restaurante și preparate gustoase.",
+      "tip_continut": [
+        "retete",
+        "food_review",
+        "travel"
+      ],
+      "ton": [
+        "relaxat",
+        "energic"
+      ],
+      "valori": [
+        {
+          "valoare": "wellbeing",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "creativitate",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "aventura_calatorie",
+          "sursa": "bio public",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "20-35",
+        "potrivire_18_30": "ridicata",
+        "interese": [
+          "retete",
+          "deserturi",
+          "restaurante"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "categorie Cooking, Instagram dominant",
+        "estimat": true
+      },
+      "atentie_brand": [
+        "Promovează deserturi «fără zahăr»: verificați afirmațiile nutriționale din campanii."
+      ],
+      "tiktok_vizualizari_mediane": 3869,
+      "continut_social": "Rețete de deserturi fără zahăr, gustări testate de la cofetării și branduri și coșuri de Crăciun.",
+      "branduri_vizibile": [],
+      "platforma_principala": {
+        "platforma": "instagram",
+        "urmaritori": 37346
+      },
+      "total_platforme": 63946,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "micro",
+      "tiktok_rata_vizualizare": 0.15,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/domnisoara-ovaz/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "daviiidenko",
+      "nume": "Daviiidenko",
+      "tip": "creator",
+      "are_piese_global": false,
+      "categorii_gtu": [
+        "Entertainment",
+        "Content Creators",
+        "Vloggers",
+        "TikTok"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/daviiidenko/",
+      "platforme_listate": [
+        "instagram",
+        "youtube",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "instagram": {
+          "valoare": 107072,
+          "sursa": "live 2026-12-13"
+        },
+        "youtube": {
+          "valoare": 40400,
+          "sursa": "GTU"
+        },
+        "tiktok": {
+          "valoare": 8298,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "instagram": "https://www.instagram.com/daviiidenko",
+        "youtube": "https://www.youtube.com/@sellydriver",
+        "tiktok": "https://www.tiktok.com/@daviiidenko"
+      },
+      "total_afisat_gtu": 373800,
+      "calitate_date": "live_partial",
+      "nota_date": "Citit live pe 13.12.2026: Instagram și TikTok. TikTok: GTU arată 252K pe un link scurt (tr.ee) pe care nu l-am deschis; contul @daviiidenko, confirmat prin bio («ig: daviiidenko»), are 8.3K. Am folosit cifra live, iar contul principal rămâne de verificat. YouTube necitit: @sellydriver dă 404; rămâne cifra GTU.",
+      "bio_rezumat": "Creator energic, cunoscut la început drept «șoferul lui Selly», apreciat pentru umor și carismă. Face clipuri amuzante și «relatable» din situații de zi cu zi.",
+      "tip_continut": [
+        "clipuri_scurte",
+        "gaming",
+        "vlog"
+      ],
+      "ton": [
+        "amuzant",
+        "energic"
+      ],
+      "valori": [
+        {
+          "valoare": "umor",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "distractie",
+          "sursa": "bio public",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "13-24",
+        "potrivire_18_30": "medie",
+        "interese": [
+          "gaming",
+          "vloguri",
+          "umor"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "asociere cu publicul Selly, conținut de gaming",
+        "estimat": true
+      },
+      "atentie_brand": [
+        "Publicul estimat poate include și minori: evitați categoriile restricționate (alcool, pariuri)."
+      ],
+      "tiktok_vizualizari_mediane": 648,
+      "continut_social": "Clipuri scurte din GTA 6, invitații pe serverul propriu de Discord și momente amuzante.",
+      "branduri_vizibile": [],
+      "platforma_principala": {
+        "platforma": "instagram",
+        "urmaritori": 107072
+      },
+      "total_platforme": 155770,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "mid",
+      "tiktok_rata_vizualizare": 0.08,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/daviiidenko/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "hypefox",
+      "nume": "Hypefox",
+      "tip": "creator",
+      "are_piese_global": false,
+      "categorii_gtu": [
+        "Content Creators",
+        "Lifestyle"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/hypefox/",
+      "platforme_listate": [
+        "instagram",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "instagram": {
+          "valoare": 90186,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 177700,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "instagram": "https://www.instagram.com/hypefox777/",
+        "tiktok": "https://www.tiktok.com/@hypefox777"
+      },
+      "total_afisat_gtu": 208000,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Instagram și TikTok. Mediana TikTok din 15 clipuri recente nefixate. Digital Hype și FOF Pet Care sunt afaceri proprii, nu colaborări plătite.",
+      "bio_rezumat": "Creatoare de conținut specializată în imobiliare și auto, cu experiență de actorie și o prezență carismatică. Îmbină umorul și stilul vestimentar cu călătoriile și afacerile pe care le conduce.",
+      "tip_continut": [
+        "auto",
+        "imobiliare",
+        "lifestyle",
+        "fashion_beauty"
+      ],
+      "ton": [
+        "energic",
+        "amuzant"
+      ],
+      "valori": [
+        {
+          "valoare": "antreprenoriat",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "ambitie_succes",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "eleganta_premium",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "umor",
+          "sursa": "bio public",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "20-35",
+        "potrivire_18_30": "ridicata",
+        "interese": [
+          "auto",
+          "imobiliare",
+          "business online"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "nișă auto și imobiliare, TikTok dominant",
+        "estimat": true
+      },
+      "atentie_brand": [
+        "Fondatoare de agenție digitală și de brand pentru animale de companie: verificați conflictele cu agenția sau brandurile campaniei."
+      ],
+      "tiktok_vizualizari_mediane": 21000,
+      "continut_social": "Serie beauty («Ce pun pe fața mea»), sfaturi despre cum funcționează online-ul, ținute de cumpărat și clipuri motivaționale.",
+      "branduri_vizibile": [
+        {
+          "nume": "Digital Hype",
+          "categorie": "altele"
+        },
+        {
+          "nume": "FOF Pet Care",
+          "categorie": "altele"
+        }
+      ],
+      "platforma_principala": {
+        "platforma": "tiktok",
+        "urmaritori": 177700
+      },
+      "total_platforme": 267886,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "mid",
+      "tiktok_rata_vizualizare": 0.12,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/hypefox/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "adrian-pov",
+      "nume": "Adrian Pov",
+      "tip": "creator",
+      "are_piese_global": false,
+      "categorii_gtu": [
+        "Entertainment",
+        "Content Creators",
+        "Parenting & Family",
+        "Vloggers"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/adrian-pov/",
+      "platforme_listate": [
+        "facebook",
+        "instagram",
+        "youtube",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "facebook": {
+          "valoare": 64000,
+          "sursa": "live 2026-12-13"
+        },
+        "instagram": {
+          "valoare": 154278,
+          "sursa": "live 2026-12-13"
+        },
+        "youtube": {
+          "valoare": 758000,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 217400,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "facebook": "https://www.facebook.com/adrianpointofview",
+        "instagram": "https://www.instagram.com/adrianpov/",
+        "youtube": "https://www.youtube.com/channel/UCVXS6-dHi_m8SLCIvULhbow",
+        "tiktok": "https://www.tiktok.com/@adrianpov"
+      },
+      "total_afisat_gtu": 900000,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Facebook, Instagram, YouTube, TikTok (Facebook și YouTube rotunjite). Linkul TikTok de pe GTU (vm.tiktok.com) a expirat; contul @adrianpov e confirmat prin bio-ul identic cu cel de pe Instagram. Mediana TikTok din 14 clipuri nefixate.",
+      "bio_rezumat": "Vlogger de familie care și-a transformat viața de zi cu zi într-un reality show pe YouTube. Are peste 2.500 de vloguri despre stilul de viață al unei familii din Constanța.",
+      "tip_continut": [
+        "vlog",
+        "familie",
+        "lifestyle_zilnic"
+      ],
+      "ton": [
+        "relaxat",
+        "emotional"
+      ],
+      "valori": [
+        {
+          "valoare": "familie",
+          "sursa": "categorie",
+          "estimat": true
+        },
+        {
+          "valoare": "autenticitate",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "comunitate",
+          "sursa": "conturi sociale: vloguri zilnice cu public fidel",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "25-44",
+        "potrivire_18_30": "medie",
+        "interese": [
+          "familie",
+          "parenting",
+          "vloguri"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "categorie Parenting, YouTube dominant",
+        "estimat": true
+      },
+      "atentie_brand": [
+        "Conținut de familie: copiii nu apar în campanie"
+      ],
+      "tiktok_vizualizari_mediane": 14800,
+      "continut_social": "Vloguri zilnice pe YouTube, momente de familie de sărbători și clipuri scurte cu îndemnuri de urmărire.",
+      "branduri_vizibile": [],
+      "platforma_principala": {
+        "platforma": "youtube",
+        "urmaritori": 758000
+      },
+      "total_platforme": 1193678,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "macro",
+      "tiktok_rata_vizualizare": 0.07,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/adrian-pov/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "trading-institutional",
+      "nume": "Trading Institutional (Rareș Gabriel)",
+      "tip": "creator",
+      "are_piese_global": false,
+      "categorii_gtu": [
+        "Content Creators",
+        "Entrepreneurs"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/trading-institutional-by-rares-gabriel/",
+      "platforme_listate": [
+        "instagram",
+        "youtube",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "instagram": {
+          "valoare": 35142,
+          "sursa": "live 2026-12-13"
+        },
+        "youtube": {
+          "valoare": 19400,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 42000,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "instagram": "https://www.instagram.com/tradinginstitutional.ro",
+        "youtube": "https://www.youtube.com/@tradinginstitutional",
+        "tiktok": "https://www.tiktok.com/@tradinginstitutional.ro"
+      },
+      "total_afisat_gtu": 40000,
+      "calitate_date": "live_complet",
+      "nota_date": "Citit live pe 13.12.2026: Instagram, YouTube (rotunjit), TikTok. Mediana TikTok din 15 clipuri recente nefixate. Bio-ul de Instagram menționează ședințe 1:1 și formare proprie.",
+      "bio_rezumat": "Trader intraday care, din 2023, își documentează public parcursul în piețele financiare. Vrea să-i motiveze pe alții să urmeze drumul spre succes prin pasiune și muncă susținută.",
+      "tip_continut": [
+        "educatie_financiara",
+        "analize_piata",
+        "podcast"
+      ],
+      "ton": [
+        "educativ"
+      ],
+      "valori": [
+        {
+          "valoare": "educatie",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "antreprenoriat",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "ambitie_succes",
+          "sursa": "bio public",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "18-34",
+        "potrivire_18_30": "ridicata",
+        "interese": [
+          "trading",
+          "investitii",
+          "antreprenoriat"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "categorie Entrepreneurs, conținut financiar",
+        "estimat": true
+      },
+      "atentie_brand": [
+        "Conținut de trading: verificați conformitatea cu reglementările financiare; nu pentru publicul sub 18 ani",
+        "Vinde ședințe și formare proprie: posibil conflict cu brokeri sau cursuri de trading concurente."
+      ],
+      "tiktok_vizualizari_mediane": 4942,
+      "continut_social": "Comentarii despre piețe (acțiuni tech, decizii ale băncilor centrale), concepte de probabilitate și statistică în trading, discuții lungi pe YouTube.",
+      "branduri_vizibile": [],
+      "platforma_principala": {
+        "platforma": "tiktok",
+        "urmaritori": 42000
+      },
+      "total_platforme": 96542,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "micro",
+      "tiktok_rata_vizualizare": 0.12,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/trading-institutional-by-rares-gabriel/",
+        "accesat": "2026-12-13"
+      }
+    },
+    {
+      "id": "graure",
+      "nume": "Graure",
+      "tip": "creator",
+      "are_piese_global": false,
+      "categorii_gtu": [
+        "Lifestyle",
+        "Art",
+        "TikTok"
+      ],
+      "url_profil_gtu": "https://globaltalentunited.com/talents/graure/",
+      "platforme_listate": [
+        "facebook",
+        "instagram",
+        "tiktok"
+      ],
+      "urmaritori": {
+        "facebook": {
+          "valoare": 8800,
+          "sursa": "GTU"
+        },
+        "instagram": {
+          "valoare": 108782,
+          "sursa": "live 2026-12-13"
+        },
+        "tiktok": {
+          "valoare": 436200,
+          "sursa": "live 2026-12-13"
+        }
+      },
+      "linkuri": {
+        "facebook": "https://www.facebook.com/graureoctavian/",
+        "instagram": "https://www.instagram.com/graure/",
+        "tiktok": "https://www.tiktok.com/@graure"
+      },
+      "total_afisat_gtu": 525000,
+      "calitate_date": "live_partial",
+      "nota_date": "Citit live pe 13.12.2026: Instagram și TikTok. Mediana TikTok din 15 clipuri recente nefixate. Facebook necitit: pagina de pe GTU afișează «conținutul nu este disponibil momentan»; rămâne cifra GTU. Reducerile la sneakers și haine sunt legate dintr-un linktree; retailerii nu sunt clari, deci nu i-am trecut.",
+      "bio_rezumat": "Artist care desenează și pictează pe sneakers, cu lucrări devenite virale online. Pasiunea s-a transformat într-o afacere de succes și într-unul dintre cele mai urmărite conturi din nișă.",
+      "tip_continut": [
+        "arta",
+        "sneakers_custom",
+        "behind_the_scenes"
+      ],
+      "ton": [
+        "energic",
+        "inspirational"
+      ],
+      "valori": [
+        {
+          "valoare": "creativitate",
+          "sursa": "categorie",
+          "estimat": true
+        },
+        {
+          "valoare": "antreprenoriat",
+          "sursa": "bio public",
+          "estimat": true
+        },
+        {
+          "valoare": "ambitie_succes",
+          "sursa": "bio public",
+          "estimat": true
+        }
+      ],
+      "public_estimat": {
+        "varsta": "16-30",
+        "potrivire_18_30": "ridicata",
+        "interese": [
+          "sneakers",
+          "streetwear",
+          "arta"
+        ],
+        "geografie": "Romania",
+        "baza_estimare": "nișă sneakers, TikTok dominant",
+        "estimat": true
+      },
+      "atentie_brand": [
+        "Postează reduceri la sneakers și haine: verificați conflictele cu retailerii de încălțăminte."
+      ],
+      "tiktok_vizualizari_mediane": 10900,
+      "continut_social": "Lucrări custom pe sneakers, construcția unui studio nou («Fabrica»), concursuri cu perechi personalizate și reduceri la sneakers și haine.",
+      "branduri_vizibile": [],
+      "platforma_principala": {
+        "platforma": "tiktok",
+        "urmaritori": 436200
+      },
+      "total_platforme": 553782,
+      "nivel_baza": "cea mai mare platformă",
+      "nivel": "mid",
+      "tiktok_rata_vizualizare": 0.02,
+      "sursa": {
+        "url": "https://globaltalentunited.com/talents/graure/",
+        "accesat": "2026-12-13"
       }
     }
   ]

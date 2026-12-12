@@ -52,8 +52,8 @@ fi
 
 # 2. Catalogul
 cod="$(cere GET /talente "$TMP/talente.json")"
-if [ "$cod" = "200" ] && [ "$(jq '.talente | length' "$TMP/talente.json")" = "15" ]; then
-    ok "GET /talente" "15 talente"
+if [ "$cod" = "200" ] && [ "$(jq '.talente | length' "$TMP/talente.json")" = "38" ]; then
+    ok "GET /talente" "38 de talente"
 else
     eroare "GET /talente" "HTTP $cod"
 fi

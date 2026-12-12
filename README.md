@@ -8,7 +8,7 @@ Tool-ul îi recomandă 2–3 talente din catalogul **Global Talent United (GTU)*
 
 1. **Profilul brandului** (AI): valori, ton, public, categorii relevante, categoria produsului, teme de evitat.
    Brandul își poate confirma sau schimba valorile înainte de potrivire.
-2. **Scor transparent** (cod, fără AI), pentru fiecare dintre cele 15 talente: valori comune 35%, public 25%,
+2. **Scor transparent** (cod, fără AI), pentru fiecare dintre cele 38 de talente: valori comune 35%, public 25%,
    nișă 15%, buget 15%, platforme 10%, plus un modificator din vizualizările TikTok. Fiecare componentă e vizibilă
    în răspuns, iar datele lipsă sunt tratate neutru, nu ca zero.
 3. **Filtre și riscuri**: talentele cu public care poate include minori sunt excluse pentru alcool, pariuri, tutun
@@ -167,7 +167,7 @@ Server FastAPI, fără bază de date: catalogul și cererile sunt fișiere JSON 
 |---|---|---|
 | Rute | `app/api/talente.py`, `app/api/cereri.py` | `GET /talente`, `GET /vocabular`, `POST /profil-brand`, `POST /potrivire-talente`, `/cereri` |
 | Modele | `app/models/talente.py`, `app/models/cereri.py` | Pydantic, câmpurile necunoscute sunt respinse |
-| Catalog | `data/talente.json`, `app/services/talente/catalog.py` | 15 talente, validate pe vocabularul fix la prima încărcare |
+| Catalog | `data/talente.json`, `app/services/talente/catalog.py` | 38 de talente (backup-ul catalogului de 15: `data/talente_15_backup.json`, ignorat de git), validate pe vocabularul fix la prima încărcare |
 | Profilul brandului | `app/services/talente/profil_brand.py`, `site.py` | site citit (opțional) + un apel Claude; cache persistent, ca același brand să primească același profil |
 | Scor | `app/services/talente/scorare.py`, `config.py` | funcții pure, deterministe; ponderile și pragurile sunt în `config.py`; pragul de nișă pe teme (fără categoriile generice) plafonează scorul la 44 |
 | Calitatea potrivirii | `app/services/talente/calitate.py` | `buna` / `partiala` / `slaba` pe scorul final (60 / 45), motivul ei și nota cinstită când nicio recomandare nu e bună |

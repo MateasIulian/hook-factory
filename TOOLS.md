@@ -49,7 +49,7 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 - Piesele de test: 5 piese Global Records (mp3 de pe canalele oficiale, permise doar pentru eveniment), cu versuri transcrise de Whisper și corectate de echipă.
 - Modelul Whisper `large-v3-turbo` (MIT), descărcat de pe Hugging Face.
 - Cererile demo ale panoului agenției (`data/cereri_demo.json`): 3 cereri de la branduri fictive, cu emailuri fictive pe domenii `.example`; conceptele de campanie din ele sunt generate de Claude la rularea de test. Cererile de lucru (`data/cereri.json`) nu intră în git.
-- Catalogul de talente GTU (`data/talente.json`): 15 talente, doar date publice de pe globaltalentunited.com și din conturile publice Instagram și TikTok (accesate pe 12.12.2026). Fără emailuri, telefoane, nume civile sau categorii speciale de date (art. 9 GDPR); valorile și publicul sunt estimări.
+- Catalogul de talente GTU (`data/talente.json`): 38 de talente, doar date publice de pe globaltalentunited.com și din conturile publice Instagram și TikTok (accesate pe 13.12.2026). Fără emailuri, telefoane, nume civile sau categorii speciale de date (art. 9 GDPR); valorile și publicul sunt estimări.
 - Fonturi de sistem macOS: Arial Bold (text UGC, placeholdere) și Avenir Next Demi Bold (text cinematic).
 
 ## Note

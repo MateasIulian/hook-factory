@@ -9,6 +9,8 @@ output/*
 
 # Cererile panoului agenției (date de lucru; demo-ul fictiv e în data/cereri_demo.json)
 data/cereri.json
+# Backup-ul catalogului de 15 talente (înainte de catalogul de 38, 13.12)
+data/talente_15_backup.json
 # Cache-urile de profiluri și explicații (răspunsuri Claude reutilizate în demo)
 data/cache_*.json
 data/*.lock

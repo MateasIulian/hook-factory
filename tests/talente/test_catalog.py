@@ -26,8 +26,16 @@ def talent_brut(talent_id: str = "noua-unspe") -> dict[str, Any]:
     return next(t for t in date_brute()["talente"] if t["id"] == talent_id)
 
 
-def test_catalogul_are_15_talente() -> None:
-    assert len(catalog().talente) == 15
+def test_catalogul_are_38_de_talente() -> None:
+    assert len(catalog().talente) == 38
+    assert "povesti-din-bucuresti" not in {t.id for t in catalog().talente}  # conturile nu mai există (13.12)
+    assert "38 de talente" in catalog().meta.descriere
+
+
+def test_calitate_date_accepta_doar_valorile_cunoscute() -> None:
+    assert {t.calitate_date for t in catalog().talente} == {"live_partial", "live_complet"}
+    with pytest.raises(ValidationError):
+        Talent.model_validate(talent_brut() | {"calitate_date": "ghicit"})
 
 
 def test_vocabularul_din_meta() -> None:
@@ -60,7 +68,7 @@ def test_are_piese_global_accepta_true_false_null(valoare: bool | None) -> None:
 def test_null_ramane_null_in_catalog() -> None:
     noua_unspe = next(t for t in catalog().talente if t.id == "noua-unspe")
     assert noua_unspe.are_piese_global is None
-    assert next(t for t in catalog().talente if t.id == "olivia-addams").tiktok_rata_vizualizare is None
+    assert next(t for t in catalog().talente if t.id == "carmen-fit").tiktok_rata_vizualizare is None  # fără TikTok
 
 
 def test_gdpr_fara_emailuri_telefoane_sau_termeni_religiosi() -> None:
@@ -93,7 +101,7 @@ def test_catalogul_respinge_valori_in_afara_vocabularului() -> None:
 
 def test_catalogul_public_fara_date_interne() -> None:
     public = catalog_public().model_dump()
-    assert len(public["talente"]) == 15
+    assert len(public["talente"]) == 38
     primul = public["talente"][0]
     assert set(primul) == {"id", "nume", "tip", "nivel", "platforma_principala", "valori", "categorii", "tip_continut"}
     assert all(v["estimat"] is True for v in primul["valori"])

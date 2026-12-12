@@ -59,7 +59,8 @@ def test_fallback_dupa_doua_esecuri(claude_profil: ClaudeFals) -> None:
     assert profil.generat_de == "fallback"
     assert profil.categorie_produs == "altele"
     assert profil.valori == []
-    assert profil.interese_public == ["gaming"]  # din public_tinta.descriere, doar din lista permisă
+    # din public_tinta.descriere, doar din lista permisă („sport” e permis din catalogul de 38)
+    assert profil.interese_public == ["gaming", "sport"]
 
 
 def test_fara_timp_nu_apeleaza_claude(claude_profil: ClaudeFals) -> None:

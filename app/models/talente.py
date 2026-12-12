@@ -24,6 +24,8 @@ Componenta = Literal["valori", "public", "nisa", "buget", "platforme"]
 TipRisc = Literal["conflict_categorie", "atentie_brand", "date_vechi", "public_necunoscut"]
 GeneratDe = Literal["claude", "fallback"]
 Ordonare = Literal["potrivire", "rentabilitate"]  # rentabilitate = CPM crescător, null la final
+# live_partial: doar unele platforme citite live; live_complet: toate (catalogul de 38, 13.12)
+CalitateDate = Literal["live_partial", "live_complet"]
 CalitatePotrivire = Literal["buna", "partiala", "slaba"]  # v5.9, pe scorul final: ≥60, 45–59, ≤44
 
 
@@ -109,7 +111,7 @@ class Talent(SchemaStricta):
     urmaritori: dict[Platforma, Urmaritori]  # o platformă lipsă = talentul nu e acolo (zero)
     linkuri: dict[Platforma, str]
     total_afisat_gtu: int | None
-    calitate_date: str
+    calitate_date: CalitateDate
     nota_date: str
     bio_rezumat: str
     tip_continut: list[str]
