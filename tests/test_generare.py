@@ -63,7 +63,7 @@ def test_fluxul_complet(magnific_fals: list, piesa_id: str, tmp_path: Path) -> N
     pasi: list[tuple[int, str]] = []
     ids: list[str] = []
 
-    clip, imagini = generare.genereaza_storyboard(salvata, tmp_path / "job", lambda p, e: pasi.append((p, e)), ids)
+    clip, imagini = generare.genereaza_storyboard(salvata, tmp_path / "job", lambda p, e: pasi.append((p, e)), ids, {})
 
     assert clip == tmp_path / "job" / "clip.mp4"
     assert [i.name for i in imagini] == ["plan_01.jpg", "plan_02.jpg", "plan_03.jpg"]
@@ -78,7 +78,7 @@ def test_fluxul_complet(magnific_fals: list, piesa_id: str, tmp_path: Path) -> N
 def test_credite_insuficiente(magnific_fals: list, piesa_id: str, tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(magnific, "sold_credite", lambda: 100)
     with pytest.raises(generare.EroareGenerare, match="insuficiente"):
-        generare.genereaza_storyboard(idee_salvata(piesa_id), tmp_path, lambda p, e: None, [])
+        generare.genereaza_storyboard(idee_salvata(piesa_id), tmp_path, lambda p, e: None, [], {})
     assert magnific_fals == []
 
 
@@ -113,7 +113,9 @@ def test_rutele_genereaza_si_clipuri(client: TestClient, magnific_fals: list, pi
     assert stare["stare"] == "gata" and stare["progres"] == 100
     assert stare["video"] == f"/output/{corp['job']}/clip.mp4"
     assert stare["cost_credite"] == 325
-    assert joburi.citeste(corp["job"]).durata_s is not None
+    job = joburi.citeste(corp["job"])
+    assert job.durata_s is not None
+    assert sorted(job.planuri_ids) == [1, 2, 3, 4] and set(job.planuri_ids.values()) <= set(job.identificatori)
 
 
 def test_job_esuat_pastreaza_costul(client: TestClient, magnific_fals: list, piesa_id: str, monkeypatch) -> None:
@@ -143,12 +145,12 @@ def test_inexistente(client: TestClient) -> None:
 
 def test_personajul_se_refoloseste(magnific_fals: list, piesa_id: str, tmp_path: Path) -> None:
     salvata = idee_salvata(piesa_id, planuri=2)
-    generare.genereaza_storyboard(salvata, tmp_path / "j1", lambda p, e: None, [])
+    generare.genereaza_storyboard(salvata, tmp_path / "j1", lambda p, e: None, [], {})
     assert generare.estimeaza_credite(salvata) == 2 * 65  # personajul nu se mai plătește
 
     magnific_fals.clear()
     ids: list[str] = []
-    generare.genereaza_storyboard(salvata, tmp_path / "j2", lambda p, e: None, ids)
+    generare.genereaza_storyboard(salvata, tmp_path / "j2", lambda p, e: None, ids, {})
 
     assert [nume for nume, _ in magnific_fals] != [] and "personaj.jpg" not in [n for n, _ in magnific_fals]
     assert {ref for _, ref in magnific_fals} == {"c_1"}  # cadrele folosesc personajul din prima rulare
@@ -156,9 +158,51 @@ def test_personajul_se_refoloseste(magnific_fals: list, piesa_id: str, tmp_path:
     assert len(ids) == 2
 
 
-def test_etapa_film_nu_e_implementata(client: TestClient, magnific_fals: list, piesa_id: str) -> None:
-    idee_id = idee_salvata(piesa_id).idee.idee_id
-    raspuns = client.post("/genereaza", json={"idee_id": idee_id, "etapa": "film", "storyboard_job": "j_x"})
+@pytest.fixture
+def video_fals(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
+    """Magnific video simulat: reține parametrii fiecărui video cerut."""
+    from app.services import film
 
-    assert raspuns.status_code == 501
-    assert magnific_fals == []
+    cereri: list[dict] = []
+
+    def genereaza_video(parametri: dict, destinatie: Path) -> tuple[str, Path]:
+        cereri.append(parametri)
+        cale = destinatie.with_suffix(".mp4")
+        cale.write_bytes(b"mp4")
+        return f"v_{len(cereri)}", cale
+
+    monkeypatch.setattr(magnific, "genereaza_video", genereaza_video)
+    monkeypatch.setattr(film, "prompturi_video", lambda salvata: [f"prompt {i}" for i in range(len(salvata.idee.planuri))])
+    monkeypatch.setattr(film, "monteaza_idee", lambda salvata, surse, iesire: iesire)
+    return cereri
+
+
+def test_film_pe_storyboard_aprobat(client: TestClient, magnific_fals: list, video_fals: list, piesa_id: str) -> None:
+    salvata = idee_salvata(piesa_id, planuri=3, taieturi_pe_plan=2)
+    storyboard = asteapta_job(client, client.post("/genereaza", json={"idee_id": salvata.idee.idee_id}).json()["job"])
+    ids_imagini = joburi.citeste(storyboard["job"]).planuri_ids
+
+    raspuns = client.post(
+        "/genereaza", json={"idee_id": salvata.idee.idee_id, "etapa": "film", "storyboard_job": storyboard["job"]}
+    )
+    assert raspuns.status_code == 200 and raspuns.json()["credite_estimate"] == 3 * 325
+
+    film = asteapta_job(client, raspuns.json()["job"])
+    assert film["tip"] == "film" and film["stare"] == "gata" and film["video"].endswith("/clip.mp4")
+    assert sorted(c["keyframes"]["start"]["url"] for c in video_fals) == sorted(ids_imagini.values())
+    assert {c["prompt"] for c in video_fals} == {"prompt 0", "prompt 1", "prompt 2"}
+    assert all(c["withSoundEffects"] is False and c["aspectRatio"] == "9:16" for c in video_fals)
+
+
+def test_film_cere_storyboard_valid(client: TestClient, magnific_fals: list, video_fals: list, piesa_id: str) -> None:
+    salvata = idee_salvata(piesa_id)
+    alta = idee_salvata(piesa_id)
+    storyboard_alta = asteapta_job(client, client.post("/genereaza", json={"idee_id": alta.idee.idee_id}).json()["job"])
+
+    def film(**extra) -> int:
+        return client.post("/genereaza", json={"idee_id": salvata.idee.idee_id, "etapa": "film", **extra}).status_code
+
+    assert film() == 400  # fără storyboard_job
+    assert film(storyboard_job="j_lipsa") == 404
+    assert film(storyboard_job=storyboard_alta["job"]) == 400  # storyboard-ul altei idei
+    assert video_fals == []

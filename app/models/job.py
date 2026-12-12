@@ -39,5 +39,7 @@ class Job(JobPublic):
 
     credite_estimate: int
     identificatori: list[str] = []
+    planuri_ids: dict[int, str] = {}  # planul (de la 1) → creația Magnific (imaginea la storyboard, video la film)
+    storyboard_job: str | None = None  # la film: storyboard-ul aprobat
     pornit_la: float
     durata_s: float | None = None

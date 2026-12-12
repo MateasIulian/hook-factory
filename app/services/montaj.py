@@ -22,6 +22,7 @@ SCALARE = 2  # imaginile se măresc de 2× înainte de zoompan, ca mișcarea să
 POZITIE_ETICHETA = (40, 140)  # colțul stânga-sus, sub bara de taburi TikTok
 MANA_PX = 26  # amplitudinea mișcării „cameră în mână”, pe imaginea mărită
 DURATA_POP = 0.25  # secunde, animația „pop” a textului
+EXTENSII_VIDEO = {".mp4", ".mov", ".webm"}
 
 
 class EroareMontaj(Exception):
@@ -95,12 +96,29 @@ def construieste_filtru(
     return ";".join(parti)
 
 
+def este_video(cale: Path) -> bool:
+    return cale.suffix.lower() in EXTENSII_VIDEO
+
+
+def filtru_video(cadre_video: int) -> str:
+    """O bucată din video-ul planului: 1080×1920 umplut și decupat, 30 fps, exact `cadre_video` cadre;
+    dacă video-ul e mai scurt, ultimul cadru rămâne pe ecran."""
+    return (
+        f"scale={LATIME}:{INALTIME}:force_original_aspect_ratio=increase,crop={LATIME}:{INALTIME},"
+        f"fps={FPS},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop=-1,trim=end_frame={cadre_video},setpts=PTS-STARTPTS"
+    )
+
+
 def _segmente(cadre: list[CadruMontaj], preset: Preset) -> list[str]:
     lungimi = lungimi_segmente(cadre, durata_tranzitie(preset))
-    return [
-        f"[{i}:v]{filtru_miscare(preset.miscari[i % len(preset.miscari)], preset.intensitate_miscare, n, preset.miscare_lina)}[v{i}]"
-        for i, n in enumerate(cadre_video_segmente(lungimi))
-    ]
+    segmente = []
+    for i, (cadru, n) in enumerate(zip(cadre, cadre_video_segmente(lungimi), strict=True)):
+        if este_video(cadru.imagine):
+            filtru = filtru_video(n)
+        else:
+            filtru = filtru_miscare(preset.miscari[i % len(preset.miscari)], preset.intensitate_miscare, n, preset.miscare_lina)
+        segmente.append(f"[{i}:v]{filtru}[v{i}]")
+    return segmente
 
 
 def _legatura(cadre: list[CadruMontaj], preset: Preset) -> str:
@@ -174,8 +192,11 @@ def construieste_comanda(
     iesire: Path,
 ) -> list[str]:
     comanda = ["ffmpeg", "-y", "-loglevel", "error"]
-    for cadru in cadre:  # o singură imagine; zoompan scoate el toate cadrele video ale segmentului
-        comanda += ["-i", str(cadru.imagine)]
+    for cadru in cadre:
+        if este_video(cadru.imagine):  # momentul tăieturii din video-ul planului
+            comanda += ["-ss", f"{cadru.inceput_sursa:.3f}", "-i", str(cadru.imagine)]
+        else:  # o singură imagine; zoompan scoate el toate cadrele video ale segmentului
+            comanda += ["-i", str(cadru.imagine)]
     for imagine in [*imagini_text, eticheta_ai]:
         comanda += ["-loop", "1", "-framerate", str(FPS), "-t", f"{durata:.3f}", "-i", str(imagine)]
     comanda += ["-ss", f"{start_audio:.3f}", "-t", f"{durata:.3f}", "-i", str(audio)]

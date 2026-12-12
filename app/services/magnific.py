@@ -24,6 +24,7 @@ log = logging.getLogger(__name__)
 
 PREFIX = "mcp__claude_ai_Magnific_MCP__"
 GENERARE = f"{PREFIX}images_generate"
+GENERARE_VIDEO = f"{PREFIX}video_generate"
 EXTENSII = {"jpeg": ".jpg", "png": ".png", "webp": ".webp"}
 HOOK = Path(__file__).resolve().parent.parent / "hooks" / "o_singura_generare.py"
 
@@ -48,11 +49,26 @@ class CostMagnific(SchemaStricta):
     eroare: str
 
 
+class CostSimulat(SchemaStricta):
+    credite: int
+    eroare: str
+
+
+class CreatieInfo(SchemaStricta):
+    identifier: str
+    prompt: str
+
+
+class CreatiiMagnific(SchemaStricta):
+    creatii: list[CreatieInfo]
+    eroare: str
+
+
 class EroareMagnific(Exception):
     """Generarea sau citirea din Magnific a eșuat."""
 
 
-def optiuni(permise: list[str], cu_hook: bool, timeout_s: int) -> Optiuni:
+def optiuni(permise: list[str], cu_hook: bool, timeout_s: int, tool_generare: str = GENERARE) -> Optiuni:
     s = setari()
     return Optiuni(
         model=s.model_agent_magnific,
@@ -60,16 +76,16 @@ def optiuni(permise: list[str], cu_hook: bool, timeout_s: int) -> Optiuni:
         tools="ToolSearch",
         permise=["ToolSearch", *(PREFIX + t for t in permise)],
         mcp=True,
-        setari_json=setari_hook() if cu_hook else None,
+        setari_json=setari_hook(tool_generare) if cu_hook else None,
         timeout_s=timeout_s,
     )
 
 
-def setari_hook() -> str:
-    """Hook PreToolUse pe images_generate, cu un marcaj nou pentru fiecare proces."""
+def setari_hook(tool: str = GENERARE) -> str:
+    """Hook PreToolUse pe tool-ul de generare (imagine sau video), cu un marcaj nou pentru fiecare proces."""
     marcaj = Path(tempfile.mkdtemp(prefix="magnific_")) / "generat"
     comanda = shlex.join([sys.executable, str(HOOK), str(marcaj)])
-    hook = {"matcher": GENERARE, "hooks": [{"type": "command", "command": comanda, "timeout": 30}]}
+    hook = {"matcher": tool, "hooks": [{"type": "command", "command": comanda, "timeout": 30}]}
     return json.dumps({"hooks": {"PreToolUse": [hook]}})
 
 
@@ -172,3 +188,74 @@ def cost_real(identificatori: list[str]) -> int:
     if rezultat.eroare:
         raise EroareMagnific(f"Nu pot citi costul: {rezultat.eroare}")
     return rezultat.credite_total
+
+
+def prompturi_creatii(identificatori: list[str]) -> list[CreatieInfo]:
+    """Promptul fiecărei creații (citire gratuită, creations_get), ca să știm ce plan e fiecare."""
+    rezultat = cere_structurat(
+        SISTEM,
+        f"Apelează {PREFIX}creations_get cu creationIdentifiers={json.dumps(identificatori)} (citire). "
+        "Pentru fiecare creație întoarce `identifier` și promptul ei complet, exact cum e salvat, în `prompt`.",
+        CreatiiMagnific,
+        optiuni(["creations_get"], cu_hook=False, timeout_s=240),
+    )
+    if rezultat.eroare:
+        raise EroareMagnific(f"Nu pot citi creațiile: {rezultat.eroare}")
+    return rezultat.creatii
+
+
+def parametri_video(slug: str, prompt: str, start: str, durata: int, rezolutie: str, cu_referinta: bool) -> dict:
+    """Parametrii video_generate: imaginea planului (creație) ca prim cadru, 9:16, fără sunet."""
+    parametri: dict = {
+        "slug": slug,
+        "prompt": prompt,
+        "duration": durata,
+        "resolution": rezolutie,
+        "aspectRatio": "9:16",
+        "withSoundEffects": False,
+        "keyframes": {"start": {"type": "image", "url": start}},
+    }
+    if cu_referinta:  # unele modele (Seedance 2.0) cer și o referință vizuală
+        parametri["references"] = [{"type": "image", "url": start}]
+    return parametri
+
+
+def simuleaza_cost_video(parametri: dict) -> CostSimulat:
+    """Costul exact al unei generări video, fără s-o pornească (simulate_cost e gratuit)."""
+    return cere_structurat(
+        SISTEM,
+        f"Apelează {PREFIX}simulate_cost cu tool=\"video_generate\" și arguments exact acestea (JSON):\n"
+        f"{json.dumps(parametri, ensure_ascii=False, indent=2)}\n"
+        "Întoarce costul în credite în `credite` și, dacă argumentele sunt respinse, eroarea exactă în `eroare`.",
+        CostSimulat,
+        optiuni(["simulate_cost"], cu_hook=False, timeout_s=240),
+    )
+
+
+def instructiuni_video(parametri: dict) -> str:
+    return f"""Pași, în ordine:
+1. Apelează {GENERARE_VIDEO} O SINGURĂ DATĂ, exact cu acești parametri (JSON):
+{json.dumps(parametri, ensure_ascii=False, indent=2)}
+2. Ia identificatorul creației din răspuns și apelează {PREFIX}creations_wait cu el, din nou de câte ori e nevoie,
+   până e gata (terminal). Generarea video poate dura până la 15 minute.
+3. Apelează {PREFIX}creations_register_download cu identificatorul.
+4. Apelează {PREFIX}creations_get cu identificatorul. URL-ul video-ului final e `originals[].url` dacă există
+   (masterul video), altfel `url`.
+Întoarce `identifier`, `url` și `eroare` ("" dacă totul a mers)."""
+
+
+def genereaza_video(parametri: dict, destinatie: Path) -> tuple[str, Path]:
+    """Generează un video, îl descarcă lângă `destinatie` (.mp4) și întoarce (identificator, fișier)."""
+    permise = ["video_generate", "creations_wait", "creations_register_download", "creations_get"]
+    with _limita_simultan():
+        rezultat = cere_structurat(
+            SISTEM,
+            instructiuni_video(parametri),
+            ImagineMagnific,
+            optiuni(permise, cu_hook=True, timeout_s=setari().timeout_video_s, tool_generare=GENERARE_VIDEO),
+        )
+    if rezultat.eroare or not rezultat.url.startswith("http"):
+        raise EroareMagnific(f"Video eșuat ({destinatie.stem}): {rezultat.eroare or rezultat.url}")
+    cale = descarca(rezultat.url, destinatie.with_suffix(".mp4"))
+    log.info("Video %s → %s", rezultat.identifier, cale.name)
+    return rezultat.identifier, cale

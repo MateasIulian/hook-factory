@@ -40,6 +40,13 @@ class Setari(BaseSettings):
     imagini_simultan_total: int = 12  # pe tot serverul (limita Magnific: 24)
     joburi_in_paralel: int = 5
     timeout_imagine_s: int = 420
+    # Video (etapa film): modelul se alege după testul comparativ
+    model_video: str = "kling-25"
+    rezolutie_video: str = "1080p"
+    durata_video_s: int = 5
+    cost_credite_video: int = 325  # simulate_cost 12.12, kling-25, 5 s, 1080p, 9:16, fără sunet
+    video_cu_referinta: bool = False  # True pentru modelele care cer și `references` (Seedance 2.0)
+    timeout_video_s: int = 1500
 
 
 @lru_cache

@@ -167,3 +167,28 @@ def test_text_elegant_cu_umbra(tmp_path: Path) -> None:
         alfa = img.getchannel("A")
         histograma = alfa.histogram()
         assert sum(histograma[1:200]) > 500  # pixelii semitransparenți ai umbrei estompate
+
+
+
+def test_montaj_din_video(tmp_path: Path, metronom_mp3: Path) -> None:
+    """Tăieturile din video: momente diferite ale aceluiași video, plus un video mai scurt decât tăietura."""
+    video = tmp_path / "plan_01.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=720x1280:rate=24:duration=5",
+                    "-pix_fmt", "yuv420p", str(video)], check=True)
+    scurt = tmp_path / "plan_02.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=720x1280:rate=24:duration=1",
+                    "-pix_fmt", "yuv420p", str(scurt)], check=True)
+    cadre = [
+        CadruMontaj(imagine=video, de_la=0, pana_la=1.5, inceput_sursa=0.0),
+        CadruMontaj(imagine=scurt, de_la=1.5, pana_la=3.0),  # 1 s de video pentru 1,5 s: ultimul cadru se ține
+        CadruMontaj(imagine=video, de_la=3.0, pana_la=4.0, inceput_sursa=3.5),
+    ]
+    filtru = construieste_filtru(cadre, [], PRESET, 4.0)
+    assert "zoompan" not in filtru and "force_original_aspect_ratio=increase" in filtru
+
+    iesire = monteaza(cadre, [], metronom_mp3, 0.0, 4.0, PRESET, tmp_path / "film.mp4")
+
+    info = ffprobe(iesire)
+    video_info = next(s for s in info["streams"] if s["codec_type"] == "video")
+    assert (video_info["width"], video_info["height"], video_info["r_frame_rate"]) == (1080, 1920, "30/1")
+    assert float(info["format"]["duration"]) == pytest.approx(4.0, abs=0.05)
