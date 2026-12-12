@@ -12,7 +12,6 @@ import subprocess
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
-from typing import TypeVar
 
 from pydantic import BaseModel, ValidationError
 
@@ -20,7 +19,6 @@ from app.config import setari
 
 log = logging.getLogger(__name__)
 
-T = TypeVar("T", bound=BaseModel)
 Rulare = Callable[..., subprocess.CompletedProcess[str]]
 
 CAUTARE_VSCODE = "anthropic.claude-code-*/resources/native-binary/claude"
@@ -62,7 +60,7 @@ def mediu_abonament() -> dict[str, str]:
     return {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
 
 
-def cere_structurat(sistem: str, mesaj: str, schema: type[T], rulare: Rulare = subprocess.run) -> T:
+def cere_structurat[T: BaseModel](sistem: str, mesaj: str, schema: type[T], rulare: Rulare = subprocess.run) -> T:
     """Trimite `mesaj` (prin stdin) și întoarce răspunsul validat după `schema`."""
     log.info("Cer de la %s prin claude -p: %s", setari().model_idei, schema.__name__)
     try:
@@ -83,7 +81,7 @@ def cere_structurat(sistem: str, mesaj: str, schema: type[T], rulare: Rulare = s
     return citeste_rezultat(proces, schema)
 
 
-def citeste_rezultat(proces: subprocess.CompletedProcess[str], schema: type[T]) -> T:
+def citeste_rezultat[T: BaseModel](proces: subprocess.CompletedProcess[str], schema: type[T]) -> T:
     try:
         rezultat = json.loads(proces.stdout)
     except json.JSONDecodeError as exc:

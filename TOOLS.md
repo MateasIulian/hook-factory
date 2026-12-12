@@ -22,6 +22,7 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 | FFmpeg | LGPL/GPL | montajul clipului: zoompan, xfade, grading, overlay, export H.264/AAC |
 | Pillow | MIT-CMU (HPND) | randarea textului de pe ecran, a etichetei „AI” și a placeholderelor |
 | pytest | MIT | teste |
+| Ruff | MIT | linter, la refactorizare |
 
 ## Servicii externe
 | Nume | Folosit pentru |

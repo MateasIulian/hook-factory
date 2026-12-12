@@ -34,7 +34,7 @@ def aliniaza_cadre(cadre: list[Cadru], beaturi: list[float], durata: float) -> l
     limite.append(float(durata))
 
     rezultat: list[Cadru] = []
-    for cadru, de_la, pana_la in zip(cadre, limite, limite[1:]):
+    for cadru, de_la, pana_la in zip(cadre, limite[:-1], limite[1:], strict=True):
         if pana_la > de_la:
             rezultat.append(Cadru(de_la=de_la, pana_la=pana_la, descriere=cadru.descriere))
     return rezultat

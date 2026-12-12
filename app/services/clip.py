@@ -17,7 +17,7 @@ def cadre_din_idee(salvata: IdeeSalvata, imagini: list[Path]) -> list[CadruMonta
     cadre = salvata.idee.cadre
     if len(imagini) != len(cadre):
         raise EroareMontaj(f"{len(imagini)} imagini pentru {len(cadre)} cadre.")
-    return [CadruMontaj(imagine=img, de_la=c.de_la, pana_la=c.pana_la) for c, img in zip(cadre, imagini)]
+    return [CadruMontaj(imagine=img, de_la=c.de_la, pana_la=c.pana_la) for c, img in zip(cadre, imagini, strict=True)]
 
 
 def placeholdere_pentru(salvata: IdeeSalvata, folder: Path) -> list[Path]:

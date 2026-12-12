@@ -1,6 +1,7 @@
 """Ruta POST /piesa: încarcă piesa și versurile, apoi analizează audio."""
 
 import logging
+from typing import Annotated
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
@@ -25,7 +26,7 @@ def valideaza_fisier(fisier: UploadFile, continut: bytes) -> None:
 
 
 @router.post("/piesa", response_model=PiesaRaspuns)
-def incarca_piesa(fisier: UploadFile = File(...), versuri: str = Form(...)) -> PiesaRaspuns:
+def incarca_piesa(fisier: Annotated[UploadFile, File()], versuri: Annotated[str, Form()]) -> PiesaRaspuns:
     continut = fisier.file.read()
     valideaza_fisier(fisier, continut)
     if not versuri.strip():

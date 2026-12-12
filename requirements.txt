@@ -15,3 +15,6 @@ pillow==13.0.0
 
 # Teste
 pytest==9.2.0
+
+# Dezvoltare (linter)
+ruff==0.17.7

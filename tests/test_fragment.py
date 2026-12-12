@@ -27,7 +27,7 @@ def test_candidati_valizi(durata: int) -> None:
     assert len(candidati) == 3
     for c in candidati:
         assert c.final - c.start == pytest.approx(durata)
-        assert 0 <= c.start and c.final <= analiza.durata
+        assert c.start >= 0 and c.final <= analiza.durata
         assert c.start in analiza.beaturi
     energii = [c.energie_medie for c in candidati]
     assert energii == sorted(energii, reverse=True)
