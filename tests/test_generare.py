@@ -185,7 +185,10 @@ def test_film_pe_storyboard_aprobat(client: TestClient, magnific_fals: list, vid
     raspuns = client.post(
         "/genereaza", json={"idee_id": salvata.idee.idee_id, "etapa": "film", "storyboard_job": storyboard["job"]}
     )
-    assert raspuns.status_code == 200 and raspuns.json()["credite_estimate"] == 3 * 325
+    from app.services import film as serviciu_film
+
+    assert raspuns.status_code == 200
+    assert raspuns.json()["credite_estimate"] == serviciu_film.estimeaza_credite_film(salvata)
 
     film = asteapta_job(client, raspuns.json()["job"])
     assert film["tip"] == "film" and film["stare"] == "gata" and film["video"].endswith("/clip.mp4")
@@ -206,3 +209,16 @@ def test_film_cere_storyboard_valid(client: TestClient, magnific_fals: list, vid
     assert film(storyboard_job="j_lipsa") == 404
     assert film(storyboard_job=storyboard_alta["job"]) == 400  # storyboard-ul altei idei
     assert video_fals == []
+
+
+def test_durata_video_dupa_taieturi(piesa_id: str) -> None:
+    from app.models.idei import Cadru
+    from app.services import film
+
+    salvata = idee_salvata(piesa_id, planuri=3)
+    # planul 1: o tăietură de 3 s; planul 2: 6,5 s; planul 3: 10,5 s (ultima, cu tranziție)
+    cadre = [Cadru(de_la=0, pana_la=3, plan=1), Cadru(de_la=3, pana_la=9.5, plan=2), Cadru(de_la=9.5, pana_la=20, plan=3)]
+    salvata = salvata.model_copy(update={"idee": salvata.idee.model_copy(update={"cadre": cadre})})
+
+    assert film.durate_video(salvata) == {1: 5, 2: 7, 3: 11}
+    assert film.estimeaza_credite_film(salvata) == round(23 * setari().cost_credite_video / 5)

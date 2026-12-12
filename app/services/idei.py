@@ -4,8 +4,10 @@ import logging
 
 from app.config import setari
 from app.models.idei import (
+    Brand,
     Cadru,
     CandidatFragment,
+    Format,
     Fragment,
     Idee,
     IdeeClaude,
@@ -32,7 +34,17 @@ DURATA_TITLU_FINAL = 2.5  # secunde, la teaser_film
 
 
 def propune_idei(cerere: IdeiCerere, concept: str | None = None) -> IdeiRaspuns:
-    """3 idei noi sau, cu `concept`, o singură idee care păstrează conceptul dat (regenerare)."""
+    """Ruta /idei (durata validată de contract: 20 | 40 | 60)."""
+    return propune_idei_intern(cerere.piesa_id, cerere.durata, cerere.format, cerere.brand, concept)
+
+
+def propune_idei_intern(
+    piesa_id: str, durata: int, format: Format, brand: Brand | None = None, concept: str | None = None
+) -> IdeiRaspuns:
+    """3 idei noi sau, cu `concept`, o singură idee care păstrează conceptul dat (regenerare, regie dată).
+
+    Intern, durata poate fi orice număr de secunde (ex. 30 s pentru un videoclip regizat de om)."""
+    cerere = IdeiCerere.model_construct(piesa_id=piesa_id, durata=durata, format=format, brand=brand)
     analiza = stocare.citeste_analiza(cerere.piesa_id)
     titlu = stocare.citeste_titlu(cerere.piesa_id)
     versuri_timp = stocare.citeste_versuri_timp(cerere.piesa_id)

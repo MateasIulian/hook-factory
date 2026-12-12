@@ -6,6 +6,7 @@ taie din ele pe beat, cu momentele calculate în `clip.momente_in_plan`.
 """
 
 import logging
+import math
 from functools import partial
 from pathlib import Path
 
@@ -15,13 +16,15 @@ from app.models.idei import IdeeSalvata
 from app.models.job import Job
 from app.services import magnific, stocare
 from app.services.claude import cere_structurat
-from app.services.clip import monteaza_idee
+from app.services.clip import momente_in_plan, monteaza_idee
 from app.services.generare import (
     EroareGenerare,
     Raporteaza,
     Sarcina,
     ruleaza_in_paralel,
 )
+from app.services.montaj import durata_tranzitie
+from app.services.presete import preset_pentru
 from app.services.prompturi_imagini import SISTEM_VIDEO, cerere_prompturi_video
 
 log = logging.getLogger(__name__)
@@ -31,8 +34,42 @@ class PrompturiVideo(SchemaStricta):
     prompturi: list[str]
 
 
+def durate_video(salvata: IdeeSalvata) -> dict[int, int]:
+    """Durata video-ului fiecărui plan: cât cer tăieturile lui (momentul din plan + lungimea + tranziția),
+    rotunjit în sus, între `durata_video_s` și `durata_video_max_s`. Altfel, montajul ar îngheța ultimul cadru."""
+    s = setari()
+    tranzitie = durata_tranzitie(preset_pentru(salvata.format))
+    cadre = salvata.idee.cadre
+    necesar: dict[int, float] = {}
+    for cadru, moment in zip(cadre, momente_in_plan(cadre), strict=True):
+        cat = moment + (cadru.pana_la - cadru.de_la) + tranzitie
+        necesar[cadru.plan] = max(necesar.get(cadru.plan, 0.0), cat)
+    return {
+        n: min(max(s.durata_video_s, math.ceil(necesar.get(n, 0.0) - 0.05)), s.durata_video_max_s)
+        for n in range(1, len(salvata.idee.planuri) + 1)
+    }
+
+
 def estimeaza_credite_film(salvata: IdeeSalvata) -> int:
-    return len(salvata.idee.planuri) * setari().cost_credite_video
+    """Estimare proporțională cu secundele de video (costul de referință e pentru `durata_video_s`)."""
+    s = setari()
+    return round(sum(durate_video(salvata).values()) * s.cost_credite_video / s.durata_video_s)
+
+
+def simuleaza_film(salvata: IdeeSalvata, storyboard: Job, prompturi: list[str]) -> dict[int, int]:
+    """Costul exact al fiecărui video, cu simulate_cost (gratuit), înainte de generare."""
+    s = setari()
+    imagini = recupereaza_ids_planuri(storyboard)
+    costuri = {}
+    for n, durata in durate_video(salvata).items():
+        parametri = magnific.parametri_video(
+            s.model_video, prompturi[n - 1], imagini[n], durata, s.rezolutie_video, s.video_cu_referinta
+        )
+        rezultat = magnific.simuleaza_cost_video(parametri)
+        if rezultat.eroare:
+            raise EroareGenerare(f"Simularea planului {n} a fost respinsă: {rezultat.eroare}")
+        costuri[n] = rezultat.credite
+    return costuri
 
 
 def prompturi_video(salvata: IdeeSalvata) -> list[str]:
@@ -83,11 +120,12 @@ def genereaza_film(
     prompturi = prompturi_video(salvata)
 
     s = setari()
+    durate = durate_video(salvata)
     sarcini: dict[int, Sarcina] = {
         n: partial(
             magnific.genereaza_video,
             magnific.parametri_video(
-                s.model_video, prompturi[n - 1], imagini[n], s.durata_video_s, s.rezolutie_video, s.video_cu_referinta
+                s.model_video, prompturi[n - 1], imagini[n], durate[n], s.rezolutie_video, s.video_cu_referinta
             ),
             folder / f"video_{n:02d}",
         )

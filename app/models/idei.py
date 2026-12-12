@@ -87,7 +87,7 @@ class Idee(IdeeClaude):
 
 class IdeiRaspuns(BaseModel):
     piesa_id: str
-    durata: Durata
+    durata: int  # la API: 20 | 40 | 60 (validat la cerere); intern se pot face și alte durate
     format: Format
     fragment: Fragment
     idei: list[Idee]
@@ -98,7 +98,7 @@ class IdeeSalvata(BaseModel):
 
     idee: Idee
     piesa_id: str
-    durata: Durata
+    durata: int
     format: Format
     fragment: Fragment
     brand: Brand | None = None
