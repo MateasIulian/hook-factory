@@ -118,16 +118,25 @@ def parametri_generare(
     return parametri
 
 
-def instructiuni_generare(parametri: dict, tool: str = GENERARE) -> str:
+def instructiuni_generare(parametri: dict, tool: str = GENERARE, redimensionat: bool = False) -> str:
+    if redimensionat:  # imagine: câmpul `url` e randarea full-res de pe CDN; o redimensionăm noi la descărcare
+        pas_4 = (f"4. Apelează {PREFIX}creations_get cu identificatorul. Întoarce câmpul `url` (randarea full-res de pe CDN),\n"
+                 "   exact cum e, cu tot cu token. Niciodată `previewUrl` sau `thumbnailUrl`.")
+    else:
+        pas_4 = (f"4. Apelează {PREFIX}creations_get cu identificatorul. Întoarce fișierul ORIGINAL, la calitate completă:\n"
+                 "   `originals[0].url` dacă există (sau `downloadUrl`); `url` doar dacă nu există niciunul și `isPreviewProxy` nu e true.\n"
+                 "   Niciodată `previewUrl`, `thumbnailUrl` sau un proxy de previzualizare.")
+    return _instructiuni(parametri, tool, pas_4)
+
+
+def _instructiuni(parametri: dict, tool: str, pas_4: str) -> str:
     return f"""Pași, în ordine:
 1. Apelează {tool} O SINGURĂ DATĂ, exact cu acești parametri (JSON):
 {json.dumps(parametri, ensure_ascii=False, indent=2)}
 2. Ia identificatorul creației din răspuns și apelează {PREFIX}creations_wait cu el,
    din nou dacă e încă în lucru, până e gata (terminal).
 3. Apelează {PREFIX}creations_register_download cu identificatorul.
-4. Apelează {PREFIX}creations_get cu identificatorul. Întoarce fișierul ORIGINAL, la calitate completă:
-   `originals[0].url` dacă există (sau `downloadUrl`); `url` doar dacă nu există niciunul și `isPreviewProxy` nu e true.
-   Niciodată `previewUrl`, `thumbnailUrl` sau un proxy de previzualizare.
+{pas_4}
 Întoarce `identifier`, `url` și `eroare` ("" dacă totul a mers)."""
 
 
@@ -135,12 +144,17 @@ def genereaza_imagine(
     prompt: str, destinatie: Path, referinta: str | None = None, *, referinte: list[str] | None = None,
     model: str | None = None, format: str = "9:16",
 ) -> tuple[str, Path]:
-    """Generează o imagine (implicit 9:16, modelul din setări) și o descarcă lângă `destinatie`, cu extensia ei reală.
+    """Generează o imagine (implicit 9:16, modelul din setări) și descarcă lângă `destinatie` o copie JPEG
+    la dimensiunea de lucru a formatului (`DIMENSIUNI_LOCALE`): în Magnific rămâne originalul, folosit prin identificator.
 
     Întoarce (identificatorul creației, calea fișierului salvat)."""
     parametri = parametri_generare(prompt, referinta, referinte=referinte, model=model, format=format)
-    return _genereaza_si_descarca(GENERARE, parametri, destinatie)
+    return _genereaza_si_descarca(GENERARE, parametri, destinatie, dimensiune=DIMENSIUNI_LOCALE.get(format))
 
+
+# Copiile locale ale imaginilor: planurile la rezoluția clipului; personajul și foaia lui doar ca previzualizare
+# pentru controlul de calitate (ca referințe se folosesc originalele din Magnific, prin identificator).
+DIMENSIUNI_LOCALE: dict[str, tuple[int, int]] = {"9:16": (1080, 1920), "2:3": (720, 1080), "3:2": (1536, 1024)}
 
 CHARACTER_SHEET = f"{PREFIX}images_character_sheet"
 
@@ -148,20 +162,24 @@ CHARACTER_SHEET = f"{PREFIX}images_character_sheet"
 def genereaza_character_sheet(imagini: list[str], destinatie: Path) -> tuple[str, Path]:
     """Foaia de personaj Magnific (format „video”: corpul, spatele și o singură față), din fotografia lui.
     Ghidul Character Pipeline: dă modelelor de imagine și video o singură față de copiat."""
-    return _genereaza_si_descarca(CHARACTER_SHEET, {"images": imagini, "format": "video"}, destinatie)
+    return _genereaza_si_descarca(
+        CHARACTER_SHEET, {"images": imagini, "format": "video"}, destinatie, dimensiune=DIMENSIUNI_LOCALE["3:2"]
+    )
 
 
 def _genereaza_si_descarca(
-    tool: str, parametri: dict, destinatie: Path, verifica=None, timeout_s: int | None = None
+    tool: str, parametri: dict, destinatie: Path, verifica=None, timeout_s: int | None = None,
+    dimensiune: tuple[int, int] | None = None,
 ) -> tuple[str, Path]:
-    """Un apel de generare (imagine, foaie de personaj, finalizare de draft), apoi fișierul original descărcat."""
+    """Un apel de generare (imagine, foaie de personaj, finalizare de draft), apoi fișierul descărcat:
+    originalul sau, cu `dimensiune`, o copie JPEG redimensionată de CDN."""
     permise = [tool.removeprefix(PREFIX), "creations_wait", "creations_register_download", "creations_get"]
     rezultat = genereaza_cu_reincercare(
-        instructiuni_generare(parametri, tool),
+        instructiuni_generare(parametri, tool, redimensionat=dimensiune is not None),
         optiuni(permise, cu_hook=True, timeout_s=timeout_s or setari().timeout_imagine_s, tool_generare=tool),
         destinatie.stem,
     )
-    cale = descarca_verificat(rezultat, destinatie, verifica or verifica_imagine)
+    cale = descarca_verificat(rezultat, destinatie, verifica or verifica_imagine, dimensiune)
     log.info("%s %s → %s", tool.removeprefix(PREFIX), rezultat.identifier, cale.name)
     return rezultat.identifier, cale
 
@@ -208,12 +226,24 @@ def genereaza_cu_reincercare(instructiuni: str, optiuni_claude: Optiuni, nume: s
     return rezultat
 
 
-def descarca_verificat(rezultat: "ImagineMagnific", destinatie: Path, verifica) -> Path:
-    """Descarcă (cu reîncercări) și verifică fișierul întreg; la eșec, păstrează identificatorul pentru cost."""
+def cu_dimensiune(url: str, dimensiune: tuple[int, int]) -> str:
+    """URL-ul CDN-ului Magnific pentru o variantă JPEG redimensionată exact la `dimensiune` (lățime, înălțime).
+    Imaginile se folosesc ca referințe prin identificator, deci local ajunge o copie mică."""
+    latime, inaltime = dimensiune
+    return f"{url}{'&' if '?' in url else '?'}w={latime}&h={inaltime}&preview=1"
+
+
+def descarca_verificat(
+    rezultat: "ImagineMagnific", destinatie: Path, verifica, dimensiune: tuple[int, int] | None = None
+) -> Path:
+    """Descarcă (cu reîncercări) și verifică fișierul întreg; la eșec, păstrează identificatorul pentru cost.
+
+    Cu `dimensiune`, descarcă o variantă JPEG redimensionată de CDN în locul originalului."""
     temporar = destinatie.with_suffix(".descarcare")
+    url = cu_dimensiune(rezultat.url, dimensiune) if dimensiune else rezultat.url
     for incercare in range(1, REINCERCARI_DESCARCARE + 1):
         try:
-            descarca(rezultat.url, temporar)
+            descarca(url, temporar)
             extensie = verifica(temporar)
             return temporar.rename(destinatie.with_suffix(extensie))
         except Exception as exc:  # rețea întreruptă sau fișier trunchiat

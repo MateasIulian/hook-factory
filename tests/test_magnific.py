@@ -138,3 +138,14 @@ def test_genereaza_imagine_esuata(monkeypatch: pytest.MonkeyPatch, tmp_path: Pat
     )
     with pytest.raises(magnific.EroareMagnific):
         magnific.genereaza_imagine("prompt", tmp_path / "a.png")
+
+
+def test_copia_locala_redimensionata_de_cdn() -> None:
+    assert magnific.cu_dimensiune("https://cdn/x.png?token=t", (1080, 1920)) == "https://cdn/x.png?token=t&w=1080&h=1920&preview=1"
+    assert magnific.cu_dimensiune("https://cdn/x.png", (720, 1080)) == "https://cdn/x.png?w=720&h=1080&preview=1"
+    assert magnific.DIMENSIUNI_LOCALE["9:16"] == (1080, 1920)  # planurile, la rezoluția clipului
+
+    redimensionat = magnific.instructiuni_generare({"prompt": "p"}, redimensionat=True)
+    original = magnific.instructiuni_generare({"prompt": "p"})
+    assert "câmpul `url`" in redimensionat and "originals[0].url" not in redimensionat
+    assert "originals[0].url" in original
