@@ -10,5 +10,8 @@ httpx==0.29.0
 # Audio
 librosa==1.0.1
 
+# Imagini (text pe ecran, eticheta AI, placeholdere)
+pillow==13.0.0
+
 # Teste
 pytest==9.2.0
