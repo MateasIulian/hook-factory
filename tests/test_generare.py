@@ -222,3 +222,18 @@ def test_durata_video_dupa_taieturi(piesa_id: str) -> None:
 
     assert film.durate_video(salvata) == {1: 5, 2: 7, 3: 11}
     assert film.estimeaza_credite_film(salvata) == round(23 * setari().cost_credite_video / 5)
+
+
+def test_film_foloseste_prompturile_aprobate(client: TestClient, magnific_fals: list, video_fals: list, piesa_id: str) -> None:
+    import json as _json
+
+    salvata = idee_salvata(piesa_id, planuri=2)
+    storyboard = asteapta_job(client, client.post("/genereaza", json={"idee_id": salvata.idee.idee_id}).json()["job"])
+    (setari().dir_output / storyboard["job"] / "prompturi_video.json").write_text(_json.dumps(["aprobat 1", "aprobat 2"]))
+
+    job = client.post(
+        "/genereaza", json={"idee_id": salvata.idee.idee_id, "etapa": "film", "storyboard_job": storyboard["job"]}
+    ).json()["job"]
+    asteapta_job(client, job)
+
+    assert {c["prompt"] for c in video_fals} == {"aprobat 1", "aprobat 2"}

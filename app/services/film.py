@@ -5,6 +5,7 @@ e promptul video. Video-urile se generează în paralel (până la `imagini_in_p
 taie din ele pe beat, cu momentele calculate în `clip.momente_in_plan`.
 """
 
+import json
 import logging
 import math
 from functools import partial
@@ -82,6 +83,22 @@ def prompturi_video(salvata: IdeeSalvata) -> list[str]:
     return raspuns.prompturi
 
 
+FISIER_PROMPTURI = "prompturi_video.json"
+
+
+def prompturi_aprobate(storyboard: Job, numar: int) -> list[str] | None:
+    """Prompturile video revizuite de om, salvate lângă storyboard (au prioritate față de cele generate)."""
+    cale = setari().dir_output / storyboard.job / FISIER_PROMPTURI
+    if not cale.is_file():
+        return None
+    prompturi = json.loads(cale.read_text("utf-8"))
+    if len(prompturi) != numar:
+        log.warning("%s: %d prompturi aprobate pentru %d planuri; le ignor.", cale, len(prompturi), numar)
+        return None
+    log.info("Folosesc prompturile video aprobate din %s", cale)
+    return prompturi
+
+
 def recupereaza_ids_planuri(job: Job) -> dict[int, str]:
     """Plan → creația imaginii lui. Joburile vechi (fără planuri_ids) se potrivesc după „Scene: <descriere>”."""
     if job.planuri_ids:
@@ -117,7 +134,7 @@ def genereaza_film(
         raise EroareGenerare(f"Storyboard-ul {storyboard.job} nu are imaginile planurilor {lipsa}.")
 
     raporteaza(5, "scriu prompturile video")
-    prompturi = prompturi_video(salvata)
+    prompturi = prompturi_aprobate(storyboard, len(planuri)) or prompturi_video(salvata)
 
     s = setari()
     durate = durate_video(salvata)
