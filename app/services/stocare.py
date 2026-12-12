@@ -1,5 +1,6 @@
 """Stocarea în foldere: piese/<piesa_id>/{piesa.mp3, versuri.txt, analiza.json, idei/<idee_id>.json}."""
 
+import json
 import logging
 import secrets
 import shutil
@@ -7,7 +8,7 @@ from pathlib import Path
 
 from app.config import setari
 from app.models.idei import IdeeSalvata
-from app.models.piesa import AnalizaAudio
+from app.models.piesa import AnalizaAudio, Vers
 
 log = logging.getLogger(__name__)
 
@@ -15,6 +16,7 @@ FISIER_AUDIO = "piesa.mp3"
 FISIER_VERSURI = "versuri.txt"
 FISIER_ANALIZA = "analiza.json"
 FISIER_TITLU = "titlu.txt"
+FISIER_VERSURI_TIMP = "versuri_timp.json"
 DIR_IDEI = "idei"
 
 
@@ -64,6 +66,24 @@ def citeste_versuri(piesa_id: str) -> str:
 
 def salveaza_versuri(piesa_id: str, versuri: str) -> None:
     (dir_piesa(piesa_id) / FISIER_VERSURI).write_text(versuri.strip(), encoding="utf-8")
+
+
+def salveaza_versuri_timp(piesa_id: str, versuri: list[Vers]) -> None:
+    continut = json.dumps([v.model_dump() for v in versuri], ensure_ascii=False, indent=1)
+    (dir_piesa(piesa_id) / FISIER_VERSURI_TIMP).write_text(continut, encoding="utf-8")
+
+
+def citeste_versuri_timp(piesa_id: str) -> list[Vers]:
+    """Versurile cu timpi. Dacă textul a fost corectat păstrând numărul de rânduri, textul corectat
+    preia timpii lui Whisper rând cu rând; altfel rămâne textul lui Whisper (timpii lui sunt cei siguri)."""
+    cale = dir_piesa(piesa_id) / FISIER_VERSURI_TIMP
+    if not cale.is_file():
+        return []
+    versuri = [Vers.model_validate(v) for v in json.loads(cale.read_text("utf-8"))]
+    corectate = [r.strip() for r in citeste_versuri(piesa_id).splitlines() if r.strip()]
+    if len(corectate) == len(versuri):
+        return [v.model_copy(update={"text": text}) for v, text in zip(versuri, corectate, strict=True)]
+    return versuri
 
 
 def citeste_titlu(piesa_id: str) -> str:

@@ -5,7 +5,7 @@ import logging
 from app.models.piesa import AnalizaAudio
 from app.services import stocare
 from app.services.audio import EroareAudio, analizeaza_piesa
-from app.services.transcriere import EroareTranscriere, transcrie
+from app.services.transcriere import EroareTranscriere, text_versuri, transcrie
 
 log = logging.getLogger(__name__)
 
@@ -22,7 +22,9 @@ def adauga_piesa(continut_mp3: bytes, versuri: str, titlu: str) -> tuple[str, An
     try:
         analiza = analizeaza_piesa(stocare.cale_audio(piesa_id))
         if not versuri.strip():
-            stocare.salveaza_versuri(piesa_id, transcrie(stocare.cale_audio(piesa_id)))
+            transcrise = transcrie(stocare.cale_audio(piesa_id))
+            stocare.salveaza_versuri(piesa_id, text_versuri(transcrise))
+            stocare.salveaza_versuri_timp(piesa_id, transcrise)
     except (EroareAudio, EroareTranscriere) as exc:
         stocare.sterge_piesa(piesa_id)
         raise PiesaInvalida(str(exc)) from exc

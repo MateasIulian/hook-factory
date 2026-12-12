@@ -5,7 +5,7 @@ import logging
 import numpy as np
 
 from app.models.idei import CandidatFragment
-from app.models.piesa import AnalizaAudio
+from app.models.piesa import AnalizaAudio, Vers
 
 log = logging.getLogger(__name__)
 
@@ -78,3 +78,12 @@ def _candidat(start: float, durata: float, energie: float, moment: float) -> Can
     return CandidatFragment(
         start=round(start, 3), final=round(start + durata, 3), energie_medie=round(energie, 3), moment_cheie=moment
     )
+
+
+def versuri_in_fragment(versuri: list[Vers], start: float, final: float) -> list[Vers]:
+    """Versurile care se aud în fragment, cu timpii relativi la începutul clipului (tăiați la margini)."""
+    return [
+        Vers(de_la=round(max(v.de_la, start) - start, 2), pana_la=round(min(v.pana_la, final) - start, 2), text=v.text)
+        for v in versuri
+        if v.pana_la > start and v.de_la < final
+    ]

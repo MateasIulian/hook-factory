@@ -7,7 +7,11 @@ from PIL import Image
 
 from app.models.idei import TextEcran
 from app.models.montaj import CadruMontaj
-from app.services.grafica import genereaza_placeholder, randeaza_eticheta_ai, randeaza_text
+from app.services.grafica import (
+    genereaza_placeholder,
+    randeaza_eticheta_ai,
+    randeaza_text,
+)
 from app.services.montaj import (
     POZITIE_ETICHETA,
     cadre_video_segmente,

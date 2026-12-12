@@ -9,10 +9,12 @@ import librosa
 from faster_whisper import WhisperModel
 
 from app.config import setari
+from app.models.piesa import Vers
 
 log = logging.getLogger(__name__)
 
 RATA_WHISPER = 16000  # Whisper lucrează pe mono la 16 kHz
+PAUZA_VERS = 0.8  # secunde de pauză între cuvinte care despart două versuri
 
 
 class EroareTranscriere(Exception):
@@ -39,8 +41,8 @@ MODURI: dict[str, dict] = {
 }
 
 
-def transcrie(cale: Path) -> str:
-    """Versurile piesei, câte un rând pe segment cântat, gata de corectat de om.
+def transcrie(cale: Path) -> list[Vers]:
+    """Versurile piesei cu timpii lor, câte un vers pe segment cântat, gata de corectat de om.
 
     Rulează ambele moduri și păstrează varianta cu mai multe cuvinte distincte
     (repetițiile inventate de Whisper nu cresc numărul de cuvinte distincte)."""
@@ -48,28 +50,52 @@ def transcrie(cale: Path) -> str:
     # Decodăm noi audio-ul (librosa): decodorul PyAV din faster-whisper nu merge cu versiunea instalată.
     semnal, _ = librosa.load(cale, sr=RATA_WHISPER, mono=True)
     variante = {nume: _transcrie_mod(semnal, optiuni) for nume, optiuni in MODURI.items()}
-    ales = max(variante, key=lambda nume: cuvinte_distincte(variante[nume]))
-    randuri = variante[ales]
-    if not randuri:
+    ales = max(variante, key=lambda nume: cuvinte_distincte([v.text for v in variante[nume]]))
+    versuri = variante[ales]
+    if not versuri:
         raise EroareTranscriere(f"Nu am găsit versuri în {cale.name}.")
     log.info(
-        "Transcris %s: %d rânduri, mod %s (%s), %.0f s",
-        cale.name, len(randuri), ales,
-        ", ".join(f"{n}: {cuvinte_distincte(v)} cuvinte distincte" for n, v in variante.items()),
+        "Transcris %s: %d versuri, mod %s (%s), %.0f s",
+        cale.name, len(versuri), ales,
+        ", ".join(f"{n}: {cuvinte_distincte([x.text for x in v])} cuvinte distincte" for n, v in variante.items()),
         time.time() - inceput,
     )
-    return "\n".join(randuri)
+    return versuri
 
 
-def _transcrie_mod(semnal, optiuni: dict) -> list[str]:
+def text_versuri(versuri: list[Vers]) -> str:
+    return "\n".join(v.text for v in versuri)
+
+
+def _transcrie_mod(semnal, optiuni: dict) -> list[Vers]:
     segmente, _ = model_whisper().transcribe(
         semnal,
         language=setari().limba_versuri,  # None = detectare automată
         condition_on_previous_text=False,  # evită buclele de text repetat, frecvente la muzică
         beam_size=5,
+        word_timestamps=True,  # timpii versurilor se rafinează pe cuvinte
         **optiuni,
     )
-    return [s.text.strip() for s in segmente if s.text.strip()]
+    return [vers for s in segmente for vers in versuri_din_cuvinte(s.words or [])]
+
+
+def versuri_din_cuvinte(cuvinte: list) -> list[Vers]:
+    """Versurile unui segment, cu timpii exacți ai cuvintelor (început = primul cuvânt, final = ultimul).
+
+    Segmentul se rupe unde între două cuvinte e o pauză mai lungă de PAUZA_VERS: Whisper întinde
+    altfel finalul segmentului peste partea instrumentală."""
+    grupuri: list[list] = []
+    for cuvant in cuvinte:
+        if grupuri and cuvant.start - grupuri[-1][-1].end <= PAUZA_VERS:
+            grupuri[-1].append(cuvant)
+        else:
+            grupuri.append([cuvant])
+    versuri = []
+    for grup in grupuri:
+        text = "".join(c.word for c in grup).strip()
+        if text:
+            versuri.append(Vers(de_la=round(grup[0].start, 2), pana_la=round(grup[-1].end, 2), text=text))
+    return versuri
 
 
 def cuvinte_distincte(randuri: list[str]) -> int:

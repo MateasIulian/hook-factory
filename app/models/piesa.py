@@ -3,6 +3,14 @@
 from pydantic import BaseModel
 
 
+class Vers(BaseModel):
+    """Un vers cântat, cu timpii lui în piesă (secunde)."""
+
+    de_la: float
+    pana_la: float
+    text: str
+
+
 class AnalizaAudio(BaseModel):
     durata: float
     bpm: float

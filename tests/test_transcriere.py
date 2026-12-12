@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import setari
+from app.models.piesa import Vers
 from app.services import piese, stocare, transcriere
 from app.unelte import importa_piese
 
@@ -13,11 +14,16 @@ def test_cuvinte_distincte_ignora_repetitiile() -> None:
 
 
 def test_alege_varianta_mai_bogata(monkeypatch: pytest.MonkeyPatch, metronom_mp3: Path) -> None:
-    variante = {"fara_vad": ["la la la", "la la la"], "vad_prag_mic": ["Viața e frumoasă", "e dulce și amară"]}
+    def v(*texte: str) -> list[Vers]:
+        return [Vers(de_la=i, pana_la=i + 1, text=x) for i, x in enumerate(texte)]
+
+    variante = {"fara_vad": v("la la la", "la la la"), "vad_prag_mic": v("Viața e frumoasă", "e dulce și amară")}
     monkeypatch.setattr(transcriere, "_transcrie_mod", lambda semnal, optiuni: variante[
         "fara_vad" if optiuni["vad_filter"] is False else "vad_prag_mic"])
 
-    assert transcriere.transcrie(metronom_mp3) == "Viața e frumoasă\ne dulce și amară"
+    versuri = transcriere.transcrie(metronom_mp3)
+    assert transcriere.text_versuri(versuri) == "Viața e frumoasă\ne dulce și amară"
+    assert versuri[1].de_la == 1
 
 
 def test_fara_versuri(monkeypatch: pytest.MonkeyPatch, metronom_mp3: Path) -> None:
@@ -30,9 +36,9 @@ def test_fara_versuri(monkeypatch: pytest.MonkeyPatch, metronom_mp3: Path) -> No
 def whisper_fals(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     apeluri: list[str] = []
 
-    def transcrie(cale: Path) -> str:
+    def transcrie(cale: Path) -> list[Vers]:
         apeluri.append(cale.name)
-        return "Rând transcris unu\nRând transcris doi"
+        return [Vers(de_la=1.0, pana_la=3.0, text="Rând transcris unu"), Vers(de_la=3.0, pana_la=5.5, text="Rând transcris doi")]
 
     monkeypatch.setattr(piese, "transcrie", transcrie)
     monkeypatch.setattr(importa_piese, "transcrie", transcrie)
@@ -70,3 +76,31 @@ def test_import_completeaza_txt_si_preia_corecturile(metronom_mp3: Path, whisper
     assert importa_piese.importa(sari=["de-sarit"])["artist-piesa"] == piesa_id  # aceeași piesă, fără reimport
     assert stocare.citeste_versuri(piesa_id) == "Versuri corectate"
     assert whisper_fals == ["artist-piesa.mp3"]  # a doua oară nu se mai transcrie
+
+
+def test_timpii_versurilor_si_corecturile(metronom_mp3: Path, whisper_fals: list[str]) -> None:
+    folder = setari().dir_piese
+    (folder / "a-b.mp3").write_bytes(metronom_mp3.read_bytes())
+    piesa_id = importa_piese.importa(sari=[])["a-b"]
+    assert [v.de_la for v in stocare.citeste_versuri_timp(piesa_id)] == [1.0, 3.0]
+    assert (folder / "a-b.timp.json").is_file()
+
+    (folder / "a-b.txt").write_text("Rând corectat unu\nRând corectat doi\n")  # același număr de rânduri
+    importa_piese.importa(sari=[])
+    assert [(v.de_la, v.text) for v in stocare.citeste_versuri_timp(piesa_id)] == [
+        (1.0, "Rând corectat unu"), (3.0, "Rând corectat doi")]
+
+    (folder / "a-b.txt").write_text("Un singur rând, comasat\n")  # alt număr de rânduri: rămân cele cu timpi siguri
+    importa_piese.importa(sari=[])
+    assert [v.text for v in stocare.citeste_versuri_timp(piesa_id)] == ["Rând transcris unu", "Rând transcris doi"]
+
+
+def test_versuri_din_cuvinte_rup_la_pauze() -> None:
+    from types import SimpleNamespace as C
+
+    cuvinte = [C(start=10.0, end=10.4, word=" Și"), C(start=10.5, end=11.0, word=" hop,"),
+               C(start=11.1, end=11.6, word=" hop"), C(start=14.0, end=14.5, word=" Viața"), C(start=14.6, end=15.2, word=" merge")]
+
+    versuri = transcriere.versuri_din_cuvinte(cuvinte)
+
+    assert [(v.de_la, v.pana_la, v.text) for v in versuri] == [(10.0, 11.6, "Și hop, hop"), (14.0, 15.2, "Viața merge")]

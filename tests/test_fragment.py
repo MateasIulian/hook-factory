@@ -1,7 +1,12 @@
 import pytest
 
-from app.models.piesa import AnalizaAudio
-from app.services.fragment import FragmentImposibil, candidati_fragment, moment_cheie
+from app.models.piesa import AnalizaAudio, Vers
+from app.services.fragment import (
+    FragmentImposibil,
+    candidati_fragment,
+    moment_cheie,
+    versuri_in_fragment,
+)
 
 
 def analiza_cu_refren(durata: float = 120.0, refren: tuple[float, float] = (60.0, 80.0)) -> AnalizaAudio:
@@ -59,3 +64,14 @@ def test_momentul_cheie_e_saltul_de_energie() -> None:
 
     assert moment_cheie(analiza, 60.1, 20) == pytest.approx(9.9, abs=0.6)
     assert all(0 <= c.moment_cheie <= 20 for c in candidati_fragment(analiza, 20))
+
+
+def test_versuri_in_fragment() -> None:
+    versuri = [Vers(de_la=50, pana_la=58, text="înainte"), Vers(de_la=58, pana_la=62, text="peste margine"),
+               Vers(de_la=65, pana_la=70, text="înăuntru"), Vers(de_la=79, pana_la=85, text="la final"),
+               Vers(de_la=90, pana_la=95, text="după")]
+
+    rezultat = versuri_in_fragment(versuri, 60.0, 80.0)
+
+    assert [(v.de_la, v.pana_la, v.text) for v in rezultat] == [
+        (0.0, 2.0, "peste margine"), (5.0, 10.0, "înăuntru"), (19.0, 20.0, "la final")]
