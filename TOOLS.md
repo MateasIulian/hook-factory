@@ -5,7 +5,8 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 ## Tool-uri AI
 | Tool | Folosit pentru | Părți generate / asistate |
 |---|---|---|
-| Claude Code (Anthropic, model Claude Opus 5.5) | asistent de programare | cod server asistat de AI, revizuit și confirmat de echipă: `app/config.py`, `app/main.py`, `app/models/piesa.py`, `app/services/audio.py`, `app/services/stocare.py`, `app/api/piesa.py`, `tests/` |
+| Claude Code, mod non-interactiv `claude -p` (Claude Sonnet 5.5, abonament) | în aplicație: alege fragmentul și scrie cele 3 idei de poveste (`/idei`) | conținut generat de AI: ideile, personajele inventate, cadrele, textele de pe ecran |
+| Claude Code (Anthropic, model Claude Opus 5.5) | asistent de programare | cod server asistat de AI, revizuit și confirmat de echipă: `app/config.py`, `app/main.py`, `app/models/piesa.py`, `app/services/audio.py`, `app/services/stocare.py`, `app/api/piesa.py`, `app/models/idei.py`, `app/services/{fragment,aliniere,prompturi,claude,idei}.py`, `app/api/idei.py`, `tests/` |
 
 ## Limbaje și librării
 | Nume | Licență | Folosit pentru |
@@ -24,6 +25,7 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 ## Servicii externe
 | Nume | Folosit pentru |
 |---|---|
+| ElevenLabs API | rezervă: sunete / efecte, dacă e nevoie |
 | Pixabay API | rezervă: clipuri video de stock, dacă generarea AI e prea lentă (licența Pixabay Content License) |
 
 ## Date

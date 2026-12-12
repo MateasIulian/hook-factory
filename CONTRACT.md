@@ -1,4 +1,4 @@
-# CONTRACT.md: interfață ↔ server (v1)
+# CONTRACT.md: interfață ↔ server (v2)
 
 Sursa de adevăr pentru rute și formate. Orice schimbare se discută și se face întâi aici.
 Până e gata serverul, interfața folosește exemplele de mai jos ca date false.
@@ -8,6 +8,7 @@ Până e gata serverul, interfața folosește exemplele de mai jos ca date false
 - Format: JSON, cu excepția `POST /piesa`, care e `multipart/form-data`.
 - Timpii sunt în **secunde** (număr zecimal).
 - Valori permise pentru `durata`: **`20 | 40 | 60`**.
+- Valori permise pentru `stil`: **`cinematic | ugc`**.
 - ID-urile sunt texte cu prefix: piese `p_…`, idei `i_…`, joburi `j_…`.
 - Clipurile se descarcă de la URL-ul relativ din `video`, de exemplu `http://localhost:8000/output/j_cd34.mp4`.
 
@@ -20,10 +21,11 @@ Cod HTTP 4xx/5xx, cu corpul:
 - `404`: piesă, idee sau job inexistent.
 - `422`: câmp lipsă sau valoare nepermisă (de exemplu `durata: 30`).
 - `500`: eroare internă.
+- `502`: generarea ideilor cu Claude a eșuat. Se poate reîncerca.
 
 ## Fluxul
 1. `POST /piesa`: încarci mp3-ul și versurile și primești `piesa_id`.
-2. `POST /idei`: trimiți `piesa_id`, `durata` și, opțional, `brand`. Primești fragmentul ales și 3 idei.
+2. `POST /idei`: trimiți `piesa_id`, `durata`, `stil` și, opțional, `brand`. Primești fragmentul ales și 3 idei.
 3. `POST /genereaza`: trimiți **o** idee aleasă și primești un `job`. Un job face un clip.
 4. `GET /clipuri/{job}`: întrebi la fiecare 2–3 secunde până când `stare` e `gata` sau `eroare`.
 
@@ -64,6 +66,7 @@ Refren..."
 {
   "piesa_id": "p_ab12",
   "durata": 40,
+  "stil": "cinematic",
   "brand": {
     "nume": "Fresh Cola",
     "descriere": "răcoritoare la doză, pentru vară și ieșiri cu prietenii",
@@ -71,7 +74,11 @@ Refren..."
   }
 }
 ```
+- `stil`:
+  - `cinematic`: mini-film cu personaj, poveste început → tensiune → eliberare pe refren, cadre de 4–5 s, text minim pe ecran;
+  - `ugc`: pare filmat cu telefonul, o situație în care se regăsește oricine, text POV pe ecran, cadre de 1–3 s.
 - `brand` e opțional: lipsește sau e `null` pentru clipul fără brand.
+- `brand.nume` e obligatoriu când există brand; `brand.descriere` e o frază scurtă despre produs.
 - `brand.poza_url` e opțional și **încă nefolosit**. E rezervat pentru mai târziu.
 
 **Răspuns `200`:**
@@ -79,6 +86,7 @@ Refren..."
 {
   "piesa_id": "p_ab12",
   "durata": 40,
+  "stil": "cinematic",
   "fragment": {
     "start": 45.2,
     "final": 85.2,
@@ -134,7 +142,9 @@ Reguli pentru idei:
 - Timpii din `cadre` și `text_ecran` sunt **relativi la începutul clipului** (de la 0 la `durata`).
 - Cadrele acoperă tot clipul, fără goluri.
 - Personajele sunt **inventate**.
-- Cu `brand`, produsul apare natural într-un cadru, fără fața artistului.
+- Cu `brand`, produsul apare natural în 1–2 cadre, nu ca reclamă, fără fața artistului.
+- Tăieturile dintre cadre și apariția textelor sunt aliniate de server la beat-urile piesei.
+- Răspunsul durează de obicei 20–60 s, deci interfața trebuie să afișeze un indicator de încărcare.
 
 ---
 
@@ -207,6 +217,7 @@ Câmpuri:
 ---
 
 ## Istoric
+- **v2:** câmpul `stil` (`cinematic | ugc`) la `/idei`, eroarea `502` pentru generarea ideilor.
 - **v1:**
   - fragmentul se alege la `/idei`;
   - 3 idei, un job = un clip;

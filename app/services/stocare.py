@@ -1,10 +1,12 @@
-"""Stocarea pieselor în foldere: piese/<piesa_id>/{piesa.mp3, versuri.txt, analiza.json}."""
+"""Stocarea în foldere: piese/<piesa_id>/{piesa.mp3, versuri.txt, analiza.json, idei/<idee_id>.json}."""
 
 import logging
 import secrets
+import shutil
 from pathlib import Path
 
 from app.config import setari
+from app.models.idei import IdeeSalvata
 from app.models.piesa import AnalizaAudio
 
 log = logging.getLogger(__name__)
@@ -12,10 +14,15 @@ log = logging.getLogger(__name__)
 FISIER_AUDIO = "piesa.mp3"
 FISIER_VERSURI = "versuri.txt"
 FISIER_ANALIZA = "analiza.json"
+DIR_IDEI = "idei"
 
 
 class PiesaInexistenta(Exception):
     """Nu există piesă cu acest ID."""
+
+
+class IdeeInexistenta(Exception):
+    """Nu există idee cu acest ID."""
 
 
 def genereaza_id(prefix: str) -> str:
@@ -54,11 +61,21 @@ def citeste_versuri(piesa_id: str) -> str:
 
 
 def sterge_piesa(piesa_id: str) -> None:
-    folder = dir_piesa(piesa_id)
-    for fisier in folder.glob("*"):
-        fisier.unlink()
-    folder.rmdir()
+    shutil.rmtree(dir_piesa(piesa_id))
     log.info("Piesă ștearsă: %s", piesa_id)
+
+
+def salveaza_idee(idee: IdeeSalvata) -> None:
+    folder = dir_piesa(idee.piesa_id) / DIR_IDEI
+    folder.mkdir(exist_ok=True)
+    (folder / f"{idee.idee.idee_id}.json").write_text(idee.model_dump_json(), encoding="utf-8")
+
+
+def citeste_idee(idee_id: str) -> IdeeSalvata:
+    gasite = list(setari().dir_piese.glob(f"*/{DIR_IDEI}/{idee_id}.json"))
+    if not gasite:
+        raise IdeeInexistenta(idee_id)
+    return IdeeSalvata.model_validate_json(gasite[0].read_text("utf-8"))
 
 
 def _fisier_existent(piesa_id: str, nume: str) -> Path:
