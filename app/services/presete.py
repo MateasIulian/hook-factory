@@ -6,14 +6,15 @@ from app.models.montaj import Preset, StilText
 FONT_TITLU = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"  # eticheta AI, placeholdere
 FONT_ELEGANT = "/System/Library/Fonts/Avenir Next.ttc"  # index 2 = Demi Bold
 
-# Grading de film: contrast puțin mai mare, culori ușor stinse, umbre reci și lumini calde,
-# vignetă și grăunte fin.
+# Look de film, scris de la zero (12.12): grading cald și contrastat, cu negrul ușor ridicat și luminile
+# rotunjite (curba S), vignetă discretă și grain fin. Halation-ul (strălucirea caldă din jurul luminilor
+# puternice) se adaugă separat, în montaj, pentru că are nevoie de un graf cu două ramuri.
 GRADING_CINEMATIC = ",".join(
     [
-        "eq=contrast=1.08:saturation=0.82:brightness=-0.015",
-        "colorbalance=rs=-0.05:gs=0.0:bs=0.06:rh=0.06:gh=0.02:bh=-0.05",
-        "vignette=angle=PI/5",
-        "noise=alls=5:allf=t",
+        "curves=master='0/0.025 0.25/0.21 0.5/0.5 0.75/0.79 1/0.965'",
+        "eq=contrast=1.06:saturation=0.94",
+        "colorbalance=rs=0.02:bs=-0.03:rm=0.035:bm=-0.03:rh=0.05:gh=0.015:bh=-0.05",
+        "vignette=angle=PI/6.5",
     ]
 )
 
@@ -26,6 +27,8 @@ PRESETE: dict[str, Preset] = {
         intensitate_miscare=0.14,  # 14% zoom / panoramare pe cadru, vizibil dar lin
         miscare_lina=True,
         grading=GRADING_CINEMATIC,
+        halation=0.28,
+        grain=5,
         fade_video=0.6,
         fade_audio_final=1.2,
         text=StilText(

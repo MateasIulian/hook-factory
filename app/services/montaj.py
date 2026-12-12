@@ -139,10 +139,21 @@ def _legatura(cadre: list[CadruMontaj], preset: Preset) -> str:
 
 
 def _grading(preset: Preset, durata: float) -> str:
+    """Grading-ul presetului, apoi halation (luminile puternice, estompate și calde, adăugate în „screen”),
+    grain fin și fade-urile de început și final."""
     fade_final = max(durata - preset.fade_video, 0)
+    finisaj = (
+        f"fade=t=in:st=0:d={preset.fade_video},fade=t=out:st={fade_final:.3f}:d={preset.fade_video},"
+        f"trim=duration={durata:.3f}"
+    )
+    grain = f"noise=c0s={preset.grain}:c0f=t+u," if preset.grain else ""
+    if not preset.halation:
+        return f"[legat]{preset.grading},{grain}{finisaj}[graded]"
     return (
-        f"[legat]{preset.grading},fade=t=in:st=0:d={preset.fade_video},"
-        f"fade=t=out:st={fade_final:.3f}:d={preset.fade_video},trim=duration={durata:.3f}[graded]"
+        f"[legat]{preset.grading},split[baza][lumini];"
+        f"[lumini]curves=all='0/0 0.72/0 1/1',gblur=sigma=14,"
+        f"colorchannelmixer=rr=1:gg=0.42:bb=0.2[halo];"
+        f"[baza][halo]blend=all_mode=screen:all_opacity={preset.halation},{grain}{finisaj}[graded]"
     )
 
 

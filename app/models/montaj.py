@@ -30,6 +30,8 @@ class Preset(BaseModel):
     intensitate_miscare: float  # 0.10 = 10% zoom sau panoramare pe durata cadrului
     miscare_lina: bool = False  # True: mișcarea pornește și se oprește lin (smoothstep)
     grading: str  # lanț de filtre FFmpeg aplicat după tranziții
+    halation: float = 0.0  # 0 = fără; intensitatea strălucirii calde din jurul luminilor puternice
+    grain: int = 0  # 0 = fără; intensitatea grain-ului fin (noise temporal)
     fade_video: float
     fade_audio_final: float
     text: StilText

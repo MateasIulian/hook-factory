@@ -30,9 +30,12 @@ Reguli comune, obligatorii:
   ca același om să poată fi generat identic în toate cadrele.
 - Fiecare plan are:
   - `descriere`: imaginea de start a planului, concretă și filmabilă (cine, unde, încadrare, lumină);
-  - `miscare`: mișcarea camerei și acțiunea personajului pe cele ~5 secunde, o frază scurtă
-    (ex.: „travelling lent spre fața ei, ea întoarce capul spre fereastră”), cu destulă acțiune
-    cât să ofere momente diferite dacă planul e tăiat de mai multe ori.
+  - `miscare`: o singură acțiune simplă și naturală a personajului (mers, întors capul, râs, luat de mână),
+    fără coregrafii complicate, și o singură mișcare mică de cameră, ținută în mână sau pe gimbal
+    (ex.: „camera în mână se apropie puțin, ea întoarce încet capul spre fereastră”).
+    Mișcare în timp real; slow-motion doar pe planul momentului-cheie. Fără dronă, macara sau efecte.
+- Realism de film: haine și locuri credibile, de oraș european; lumină din surse reale vizibile în cadru
+  (felinare, neon, soare, ferestre).
 - Fiecare plan e folosit în cel puțin o tăietură.
 - Timpii tăieturilor sunt în secunde, relativi la începutul clipului: încep la 0, se termină la durata clipului,
   sunt consecutive și fără goluri.
