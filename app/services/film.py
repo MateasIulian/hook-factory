@@ -154,3 +154,49 @@ def genereaza_film(
 
     raporteaza(88, "montaj")
     return monteaza_idee(salvata, [videouri[n] for n in range(1, len(planuri) + 1)], folder / "clip.mp4")
+
+
+def reia_film(job_id: str, prompturi_noi: dict[int, str] | None = None) -> Path:
+    """Reia un film eșuat: generează doar planurile fără video (opțional cu prompturi noi), apoi montajul.
+
+    Video-urile deja reușite (și plătite) se păstrează."""
+    from app.services import joburi  # import local: joburi importă film
+
+    job = joburi.citeste(job_id)
+    storyboard = joburi.citeste(job.storyboard_job or "")
+    salvata = stocare.citeste_idee(job.idee_id)
+    folder = joburi.dir_job(job_id)
+    numar = len(salvata.idee.planuri)
+    lipsa = [n for n in range(1, numar + 1) if not (folder / f"video_{n:02d}.mp4").is_file()]
+    prompturi = prompturi_aprobate(storyboard, numar) or prompturi_video(salvata)
+    for n, prompt in (prompturi_noi or {}).items():
+        prompturi[n - 1] = prompt
+
+    s = setari()
+    imagini = recupereaza_ids_planuri(storyboard)
+    durate = durate_video(salvata)
+    identificatori: list[str] = []
+    ids = dict(job.planuri_ids)
+
+    def raporteaza(progres: int, etapa: str) -> None:
+        joburi.actualizeaza(job_id, stare="in_lucru", progres=progres, etapa=etapa, eroare=None)
+
+    sarcini: dict[int, Sarcina] = {
+        n: partial(
+            magnific.genereaza_video,
+            magnific.parametri_video(s.model_video, prompturi[n - 1], imagini[n], durate[n], s.rezolutie_video, s.video_cu_referinta),
+            folder / f"video_{n:02d}",
+        )
+        for n in lipsa
+    }
+    log.info("%s: reiau planurile %s", job_id, lipsa)
+    ruleaza_in_paralel(sarcini, s.imagini_in_paralel, raporteaza, "generez planurile video", identificatori, ids, (10, 85))
+
+    raporteaza(88, "montaj")
+    videouri = [folder / f"video_{n:02d}.mp4" for n in range(1, numar + 1)]
+    clip = monteaza_idee(salvata, videouri, folder / "clip.mp4")
+    joburi.actualizeaza(
+        job_id, stare="gata", progres=100, etapa="gata", video=joburi.url_output(job_id, clip),
+        identificatori=[*job.identificatori, *identificatori], planuri_ids=ids,
+    )
+    return clip
