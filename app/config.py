@@ -16,7 +16,7 @@ class Setari(BaseSettings):
     elevenlabs_api_key: str = ""
 
     claude_cli: str = ""  # gol = căutare automată (PATH, apoi extensia VS Code)
-    timeout_claude_s: int = 240
+    timeout_claude_s: int = 600  # ideile cu autoverificare (ciornă, note, rescriere) durează mai mult
 
     dir_piese: Path = RADACINA / "piese"
     dir_output: Path = RADACINA / "output"
