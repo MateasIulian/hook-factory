@@ -2,6 +2,7 @@
 
 import logging
 
+from app.config import setari
 from app.models.idei import (
     CandidatFragment,
     Fragment,
@@ -31,7 +32,10 @@ def propune_idei(cerere: IdeiCerere) -> IdeiRaspuns:
     titlu = stocare.citeste_titlu(cerere.piesa_id)
     candidati = candidati_fragment(analiza, cerere.durata)
 
-    mesaj = construieste_mesaj(versuri, titlu, candidati, analiza.durata, cerere.durata, cerere.format, cerere.brand)
+    limita = max_planuri(cerere.durata)
+    mesaj = construieste_mesaj(
+        versuri, titlu, candidati, analiza.durata, cerere.durata, cerere.format, cerere.brand, limita
+    )
     raspuns = cere_structurat(SISTEM, mesaj, RaspunsClaude)
     if len(raspuns.idei) < NUMAR_IDEI:
         raise EroareClaude(f"Claude a trimis {len(raspuns.idei)} idei în loc de {NUMAR_IDEI}.")
@@ -43,7 +47,8 @@ def propune_idei(cerere: IdeiCerere) -> IdeiRaspuns:
     for idee in raspuns.idei[:NUMAR_IDEI]:
         if cerere.format == "teaser_film" and titlu:
             idee = cu_titlu_final(idee, titlu, cerere.durata)
-        idei.append(Idee(idee_id=stocare.genereaza_id("i"), **aliniaza_idee(idee, beaturi, cerere.durata).model_dump()))
+        idee = normalizeaza_planuri(aliniaza_idee(idee, beaturi, cerere.durata), limita)  # după aliniere
+        idei.append(Idee(idee_id=stocare.genereaza_id("i"), **idee.model_dump()))
 
     for idee in idei:
         stocare.salveaza_idee(
@@ -60,6 +65,26 @@ def propune_idei(cerere: IdeiCerere) -> IdeiRaspuns:
     return IdeiRaspuns(
         piesa_id=cerere.piesa_id, durata=cerere.durata, format=cerere.format, fragment=fragment, idei=idei
     )
+
+
+def max_planuri(durata: int) -> int:
+    """Câte planuri video are voie un clip: 6 la 20 s, proporțional pentru 40 și 60 s."""
+    return max(1, setari().planuri_pe_20s * durata // 20)
+
+
+def normalizeaza_planuri(idee: IdeeClaude, limita: int) -> IdeeClaude:
+    """Cel mult `limita` planuri, toate folosite, numerotate 1..N în ordinea primei apariții.
+
+    Tăieturile spre un plan inexistent sau peste limită sunt redirecționate (modulo),
+    iar planurile nefolosite dispar: nu plătim imagini sau video pentru ele."""
+    planuri = idee.planuri[:limita]
+    if not planuri:
+        raise EroareClaude(f"Ideea „{idee.titlu}” nu are planuri.")
+    cadre = sorted(idee.cadre, key=lambda c: c.de_la)
+    vechi = [(c.plan - 1) % len(planuri) for c in cadre]
+    ordine = list(dict.fromkeys(vechi))  # planurile folosite, în ordinea primei apariții
+    renumerotate = [c.model_copy(update={"plan": ordine.index(v) + 1}) for c, v in zip(cadre, vechi, strict=True)]
+    return idee.model_copy(update={"planuri": [planuri[v] for v in ordine], "cadre": renumerotate})
 
 
 def fragment_ales(candidat: CandidatFragment, motiv: str) -> Fragment:

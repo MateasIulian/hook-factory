@@ -15,9 +15,13 @@ def idee_falsa(titlu: str) -> dict[str, Any]:
         "titlu": titlu,
         "rezumat": "rezumat",
         "personaj": "Ana, 22 de ani",
+        "planuri": [
+            {"descriere": "plan 1", "miscare": "zoom lent"},
+            {"descriere": "plan 2", "miscare": "ea se întoarce"},
+        ],
         "cadre": [
-            {"de_la": 0, "pana_la": 4.8, "descriere": "cadru 1", "miscare": "zoom lent"},
-            {"de_la": 4.8, "pana_la": 20, "descriere": "cadru 2", "miscare": "ea se întoarce"},
+            {"de_la": 0, "pana_la": 4.8, "plan": 1},
+            {"de_la": 4.8, "pana_la": 20, "plan": 2},
         ],
         "text_ecran": [{"de_la": 0.2, "pana_la": 3, "text": "POV: test"}],
     }
@@ -59,7 +63,7 @@ def test_idei_conform_contract(client: TestClient, piesa_id: str, mesaje: list[s
     assert corp["fragment"]["final"] - corp["fragment"]["start"] == pytest.approx(20)
     assert len(corp["idei"]) == 3
     idee = corp["idei"][0]
-    assert set(idee) == {"idee_id", "titlu", "rezumat", "personaj", "cadre", "text_ecran"}
+    assert set(idee) == {"idee_id", "titlu", "rezumat", "personaj", "planuri", "cadre", "text_ecran"}
     assert idee["idee_id"].startswith("i_")
     assert idee["cadre"][-1]["pana_la"] == 20
     assert "Format: POV" in mesaje[0]
@@ -148,4 +152,6 @@ def test_teaser_se_incheie_cu_titlul(client: TestClient, piesa_id: str, mesaje: 
 
 def test_cadrele_pastreaza_miscarea(client: TestClient, piesa_id: str, mesaje: list[str]) -> None:
     corp = client.post("/idei", json={"piesa_id": piesa_id, "durata": 20, "format": "mini_film"}).json()
-    assert [c["miscare"] for c in corp["idei"][0]["cadre"]] == ["zoom lent", "ea se întoarce"]
+    idee = corp["idei"][0]
+    assert [p["miscare"] for p in idee["planuri"]] == ["zoom lent", "ea se întoarce"]
+    assert [c["plan"] for c in idee["cadre"]] == [1, 2]

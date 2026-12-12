@@ -1,4 +1,4 @@
-# CONTRACT.md: interfață ↔ server (v4)
+# CONTRACT.md: interfață ↔ server (v5)
 
 Sursa de adevăr pentru rute și formate. Orice schimbare se discută și se face întâi aici.
 Până e gata serverul, interfața folosește exemplele de mai jos ca date false.
@@ -29,8 +29,8 @@ Cod HTTP 4xx/5xx, cu corpul:
 ## Fluxul
 1. `POST /piesa`: încarci mp3-ul, versurile și, opțional, titlul. Primești `piesa_id`.
 2. `POST /idei`: trimiți `piesa_id`, `durata`, `format` și, opțional, `brand`. Primești fragmentul ales și 3 idei.
-3. `POST /genereaza` cu `etapa: "storyboard"`: o imagine pe cadru, plus un clip de previzualizare. Arăți imaginile pentru aprobare.
-4. `POST /genereaza` cu `etapa: "film"` *(urmează)*: fiecare cadru devine video, cu imaginea din storyboard ca prim cadru. Rezultatul e clipul final.
+3. `POST /genereaza` cu `etapa: "storyboard"`: o imagine pe plan, plus un clip de previzualizare. Arăți imaginile pentru aprobare.
+4. `POST /genereaza` cu `etapa: "film"` *(urmează)*: fiecare plan devine un video de ~5 s, cu imaginea din storyboard ca prim cadru. Montajul taie din ele pe beat. Rezultatul e clipul final.
 5. `GET /clipuri/{job}`: întrebi la fiecare 2–3 secunde până când `stare` e `gata` sau `eroare`.
 
 ---
@@ -112,27 +112,26 @@ Refren..."
       "titlu": "Lumina de pe hol",
       "rezumat": "O tânără lasă lumina aprinsă pe hol, așteptând un telefon; pe refren se hotărăște să sune ea.",
       "personaj": "Ana, 25 de ani, păr castaniu ondulat până la umeri, pulover crem, apartament vechi cu lampă caldă",
-      "cadre": [
+      "planuri": [
         {
-          "de_la": 0.0, "pana_la": 4.8,
           "descriere": "Plan larg pe holul îngust, noaptea; Ana stă pe podea, sub lampă.",
           "miscare": "travelling lent spre ea, ea își ridică privirea spre ușă"
         },
         {
-          "de_la": 4.8, "pana_la": 10.1,
           "descriere": "Prim-plan: fața Anei luminată de ecranul telefonului.",
-          "miscare": "cameră fixă, ea scrie și șterge un mesaj"
+          "miscare": "cameră fixă, ea scrie și șterge un mesaj, apoi lasă telefonul jos"
         },
         {
-          "de_la": 10.1, "pana_la": 15.0,
-          "descriere": "Ana deschide ușa de la balcon, orașul noaptea în spate.",
-          "miscare": "panoramare lentă spre oraș, perdeaua se mișcă în vânt"
-        },
-        {
-          "de_la": 15.0, "pana_la": 20.0,
-          "descriere": "Ana pe balcon, cu telefonul la ureche, zâmbind.",
+          "descriere": "Ana pe balcon, cu telefonul la ureche, orașul noaptea în spate.",
           "miscare": "zoom lent spre fața ei, ea închide ochii și zâmbește"
         }
+      ],
+      "cadre": [
+        { "de_la": 0.0,  "pana_la": 4.8,  "plan": 1 },
+        { "de_la": 4.8,  "pana_la": 7.3,  "plan": 2 },
+        { "de_la": 7.3,  "pana_la": 9.7,  "plan": 1 },
+        { "de_la": 9.7,  "pana_la": 12.1, "plan": 2 },
+        { "de_la": 12.1, "pana_la": 20.0, "plan": 3 }
       ],
       "text_ecran": [
         { "de_la": 0.0, "pana_la": 2.0, "text": "Poate azi sun eu." }
@@ -143,9 +142,11 @@ Refren..."
 ```
 Câmpuri:
 - `fragment.moment_cheie`: secunda de la începutul clipului cu cel mai mare salt de energie, adică intrarea refrenului sau drop-ul. Momentul-cheie al poveștii cade acolo.
-- `cadre[].descriere`: imaginea de start a planului, adică imaginea din storyboard.
-- `cadre[].miscare`: mișcarea camerei și acțiunea personajului, adică promptul video pentru etapa `film`.
-- Timpii din `cadre` și `text_ecran` sunt **relativi la începutul clipului** (de la 0 la `durata`). Cadrele acoperă tot clipul, fără goluri. Tăieturile și apariția textelor sunt aliniate la beat-uri.
+- `planuri`: planurile video, **maximum 6 pe 20 s** (12 pe 40 s, 18 pe 60 s). Fiecare devine o imagine în storyboard și apoi un singur video de ~5 s.
+  - `planuri[].descriere`: imaginea de start a planului, adică imaginea din storyboard.
+  - `planuri[].miscare`: mișcarea camerei și acțiunea personajului pe ~5 s, adică promptul video pentru etapa `film`.
+- `cadre`: tăieturile din montaj, pe beat. `cadre[].plan` e numărul planului din `planuri`, de la 1. La formatele rapide (`pov`, `dans_tranzitie`, `contrast_amuzant`), un plan apare în 2–3 tăieturi, din momente diferite ale video-ului său. Ritmul vine din montaj, nu din mai multe video-uri.
+- Timpii din `cadre` și `text_ecran` sunt **relativi la începutul clipului** (de la 0 la `durata`). Tăieturile acoperă tot clipul, fără goluri, și sunt aliniate la beat-uri, ca și apariția textelor.
 - Personajele sunt **inventate**. Cu `brand`, produsul apare natural în 1–2 cadre, nu ca reclamă, fără fața artistului.
 - Răspunsul durează de obicei 40–80 s: interfața trebuie să afișeze un indicator de încărcare.
 
@@ -156,8 +157,8 @@ Două etape, una după alta:
 
 | `etapa` | Ce face | Stare |
 |---|---|---|
-| `storyboard` (implicit) | o imagine a personajului + câte o imagine pe cadru, plus un clip de previzualizare montat din ele, pentru aprobarea poveștii | **implementat** |
-| `film` | pe storyboard-ul aprobat: fiecare cadru devine video image-to-video, cu imaginea din storyboard ca prim cadru și `miscare` ca prompt; apoi montajul final pe beat, cu text și eticheta AI | **urmează**, acum răspunde `501` |
+| `storyboard` (implicit) | o imagine a personajului + câte o imagine pe plan, plus un clip de previzualizare montat din ele, pentru aprobarea poveștii | **implementat** |
+| `film` | pe storyboard-ul aprobat: fiecare plan devine un video image-to-video de ~5 s, cu imaginea din storyboard ca prim cadru și `miscare` ca prompt; apoi montajul final taie din ele pe beat, cu text și eticheta AI | **urmează**, acum răspunde `501` |
 
 **Cerere, storyboard:**
 ```json
@@ -174,7 +175,8 @@ Trimiterea lui `storyboard_job` înseamnă aprobarea storyboard-ului.
 ```json
 { "job": "j_cd34", "credite_estimate": 325 }
 ```
-- `credite_estimate` la storyboard: (personaj + nr. de cadre) × 65 de credite (Nano Banana 3, 2k). Personajul nu se mai plătește dacă ideea a mai fost generată.
+- `credite_estimate` la storyboard: (personaj + nr. de planuri) × 65 de credite (Nano Banana 3, 2k), deci cel mult 455 pe 20 s. Personajul nu se mai plătește dacă ideea a mai fost generată.
+- La film (urmează): un video pe plan, deci cel mult 6 video-uri pe 20 s (~1.950 de credite cu Kling 2.5 la 1080p).
 - **`400`** dacă estimarea depășește limita pe job (implicit 2.500 de credite). Atunci nu pornește nimic.
 - `404` dacă ideea nu există.
 - `501` pentru `etapa: "film"`, până e implementată.
@@ -193,7 +195,7 @@ Exemplu: `GET http://localhost:8000/clipuri/j_cd34`
   "tip": "storyboard",
   "stare": "in_lucru",
   "progres": 40,
-  "etapa": "generez cadrele 2/4",
+  "etapa": "generez planurile 2/4",
   "video": null,
   "imagini": [],
   "cost_credite": null,
@@ -212,10 +214,9 @@ Exemplu: `GET http://localhost:8000/clipuri/j_cd34`
   "etapa": "gata",
   "video": "/output/j_cd34/clip.mp4",
   "imagini": [
-    "/output/j_cd34/cadru_01.jpg",
-    "/output/j_cd34/cadru_02.jpg",
-    "/output/j_cd34/cadru_03.jpg",
-    "/output/j_cd34/cadru_04.jpg"
+    "/output/j_cd34/plan_01.jpg",
+    "/output/j_cd34/plan_02.jpg",
+    "/output/j_cd34/plan_03.jpg"
   ],
   "cost_credite": 325,
   "eroare": null
@@ -245,17 +246,18 @@ Câmpuri:
 - `etapa`: text scurt de afișat în interfață, în ordine:
   - `verific creditele`
   - `generez personajul`
-  - `generez cadrele k/N`
+  - `generez planurile k/N`
   - `montaj`
   - `calculez costul`
   - `gata`
 - `video`: la storyboard, clipul de previzualizare din imagini; la film, clipul final.
-- `imagini`: la storyboard, câte o imagine pe cadru, în ordinea cadrelor, pentru aprobare.
+- `imagini`: la storyboard, câte o imagine pe plan, în ordinea din `planuri`, pentru aprobare.
 - `cost_credite`: creditele Magnific taxate efectiv. E completat la `gata` și, dacă s-a consumat ceva, și la `eroare`. Dacă nu se poate citi, rămâne `null`.
 
 ---
 
 ## Istoric
+- **v5:** ideile au `planuri` (max. 6 pe 20 s, câte un video de ~5 s) și `cadre` (tăieturi pe beat, cu `plan`); `descriere` și `miscare` trec pe plan; storyboard-ul are o imagine pe plan.
 - **v4:**
   - `format` ia locul lui `stil`, cu 5 valori, toate cinematic;
   - `/piesa` acceptă `titlu` și îl întoarce;

@@ -1,6 +1,6 @@
 """Prompturile de imagine pentru Magnific: personajul de referință și câte unul pe cadru."""
 
-from app.models.idei import Cadru, IdeeSalvata
+from app.models.idei import IdeeSalvata, Plan
 
 STIL_VIZUAL = (
     "Cinematic film still, shot on 35mm, shallow depth of field, soft atmospheric light, "
@@ -18,14 +18,14 @@ def prompt_personaj(salvata: IdeeSalvata) -> str:
     )
 
 
-def prompt_cadru(salvata: IdeeSalvata, cadru: Cadru) -> str:
+def prompt_plan(salvata: IdeeSalvata, plan: Plan) -> str:
     parti = [
-        f"Scene: {cadru.descriere}",
+        f"Scene: {plan.descriere}",
         f"The main character is the same person as in the reference image: {salvata.idee.personaj}",
         f"{STIL_VIZUAL} {REGULI}",
     ]
     brand = salvata.brand
-    if brand and brand.nume.lower() in cadru.descriere.lower():
+    if brand and brand.nume.lower() in plan.descriere.lower():
         parti.append(f"The product {brand.nume} ({brand.descriere}) appears naturally in the scene, not as an ad.")
     else:
         parti.append("No logos.")

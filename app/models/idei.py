@@ -37,11 +37,19 @@ class CandidatFragment(BaseModel):
     moment_cheie: float  # relativ la `start`
 
 
-class Cadru(SchemaStricta):
-    de_la: float
-    pana_la: float
+class Plan(SchemaStricta):
+    """Un plan video de ~5 s: o imagine în storyboard, apoi un singur video."""
+
     descriere: str  # imaginea de start a planului (storyboard)
     miscare: str  # mișcarea camerei și acțiunea personajului (promptul video)
+
+
+class Cadru(SchemaStricta):
+    """O tăietură din montaj, pe beat: un moment dintr-un plan."""
+
+    de_la: float
+    pana_la: float
+    plan: int  # numărul planului din `planuri`, de la 1
 
 
 class TextEcran(SchemaStricta):
@@ -56,6 +64,7 @@ class IdeeClaude(SchemaStricta):
     titlu: str
     rezumat: str
     personaj: str
+    planuri: list[Plan]
     cadre: list[Cadru]
     text_ecran: list[TextEcran]
 

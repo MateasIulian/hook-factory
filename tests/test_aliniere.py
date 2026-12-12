@@ -10,13 +10,13 @@ def test_beaturi_relative() -> None:
 
 def test_cadrele_cad_pe_beat_si_acopera_clipul() -> None:
     cadre = [
-        Cadru(de_la=0, pana_la=4.8, descriere="a", miscare="m"),
-        Cadru(de_la=4.8, pana_la=9.7, descriere="b", miscare="m"),
-        Cadru(de_la=9.7, pana_la=38.0, descriere="c", miscare="m"),  # nu ajunge la final
+        Cadru(de_la=0, pana_la=4.8, plan=1),
+        Cadru(de_la=4.8, pana_la=9.7, plan=2),
+        Cadru(de_la=9.7, pana_la=38.0, plan=3),  # nu ajunge la final
     ]
     rezultat = aliniaza_cadre(cadre, BEATURI, 40)
 
-    assert [c.descriere for c in rezultat] == ["a", "b", "c"]
+    assert [c.plan for c in rezultat] == [1, 2, 3]
     assert rezultat[0].de_la == 0 and rezultat[-1].pana_la == 40
     for a, b in zip(rezultat, rezultat[1:]):
         assert a.pana_la == b.de_la
@@ -25,19 +25,19 @@ def test_cadrele_cad_pe_beat_si_acopera_clipul() -> None:
 
 def test_cadru_prea_scurt_se_unește_cu_vecinul() -> None:
     cadre = [
-        Cadru(de_la=0, pana_la=5.0, descriere="a", miscare="m"),
-        Cadru(de_la=5.0, pana_la=5.1, descriere="scurt", miscare="m"),
-        Cadru(de_la=5.1, pana_la=20, descriere="c", miscare="m"),
+        Cadru(de_la=0, pana_la=5.0, plan=1),
+        Cadru(de_la=5.0, pana_la=5.1, plan=9),
+        Cadru(de_la=5.1, pana_la=20, plan=3),
     ]
     rezultat = aliniaza_cadre(cadre, BEATURI, 20)
 
-    assert [c.descriere for c in rezultat] == ["a", "c"]
+    assert [c.plan for c in rezultat] == [1, 3]
     assert rezultat[-1].pana_la == 20
 
 
 def test_cadre_nesortate() -> None:
-    cadre = [Cadru(de_la=10, pana_la=20, descriere="b", miscare="m"), Cadru(de_la=0, pana_la=10, descriere="a", miscare="m")]
-    assert [c.descriere for c in aliniaza_cadre(cadre, BEATURI, 20)] == ["a", "b"]
+    cadre = [Cadru(de_la=10, pana_la=20, plan=2), Cadru(de_la=0, pana_la=10, plan=1)]
+    assert [c.plan for c in aliniaza_cadre(cadre, BEATURI, 20)] == [1, 2]
 
 
 def test_texte_pe_beat_si_in_clip() -> None:

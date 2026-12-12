@@ -36,6 +36,7 @@ class Preset(BaseModel):
 
 
 class CadruMontaj(BaseModel):
-    imagine: Path
+    imagine: Path  # sursa tăieturii: imaginea planului (storyboard); la etapa film, video-ul planului
     de_la: float
     pana_la: float
+    inceput_sursa: float = 0.0  # de unde începe tăietura în video-ul planului

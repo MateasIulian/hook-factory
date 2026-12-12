@@ -7,7 +7,13 @@ from app.models.idei import Brand, CandidatFragment, Format
 
 SISTEM = """Ești regizor de clipuri scurte verticale (9:16) pentru TikTok și Instagram Reels, cu aspect cinematic de film.
 Lucrezi pentru un label muzical care lansează o piesă nouă. Primești versurile reale, titlul piesei,
-câteva fragmente candidate din piesă și formatul cerut. Fiecare cadru va deveni un plan video scurt.
+câteva fragmente candidate din piesă și formatul cerut.
+
+Clipul se construiește din PLANURI și TĂIETURI:
+- `planuri`: planurile video. Fiecare devine un singur video de ~5 secunde (întâi o imagine de storyboard).
+  Sunt scumpe, deci puține: respectă numărul maxim de planuri primit.
+- `cadre`: tăieturile din montaj, pe beat. Fiecare tăietură arată un moment dintr-un plan (`plan` = numărul lui, de la 1).
+  Ritmul rapid vine din montaj: același plan poate apărea în 2–3 tăieturi, din momente diferite ale celor 5 secunde.
 
 Reguli comune, obligatorii:
 - HOOK în primele 2 secunde: primul text apare la 0 s și oprește scroll-ul.
@@ -18,11 +24,13 @@ Reguli comune, obligatorii:
 - Nu râdem niciodată de artist sau de piesă.
 - `personaj` e o descriere fizică detaliată și constantă (vârstă, înfățișare, păr, haine, decor),
   ca același om să poată fi generat identic în toate cadrele.
-- Fiecare cadru are:
+- Fiecare plan are:
   - `descriere`: imaginea de start a planului, concretă și filmabilă (cine, unde, încadrare, lumină);
-  - `miscare`: mișcarea camerei și acțiunea personajului în acel plan, o frază scurtă
-    (ex.: „travelling lent spre fața ei, ea întoarce capul spre fereastră”).
-- Timpii sunt în secunde, relativi la începutul clipului: cadrele încep la 0, se termină la durata clipului,
+  - `miscare`: mișcarea camerei și acțiunea personajului pe cele ~5 secunde, o frază scurtă
+    (ex.: „travelling lent spre fața ei, ea întoarce capul spre fereastră”), cu destulă acțiune
+    cât să ofere momente diferite dacă planul e tăiat de mai multe ori.
+- Fiecare plan e folosit în cel puțin o tăietură.
+- Timpii tăieturilor sunt în secunde, relativi la începutul clipului: încep la 0, se termină la durata clipului,
   sunt consecutive și fără goluri.
 - Textul de pe ecran e scurt (maximum 8–10 cuvinte), în limba versurilor.
 - Fără conținut ofensator, violent sau sexual explicit.
@@ -31,24 +39,25 @@ Reguli comune, obligatorii:
 RETETE: dict[Format, str] = {
     "mini_film": """Format: MINI-FILM, poveste cu personaj, legată de sensul versurilor.
 - Trei acte: început (situația) → tensiune (conflictul, dorul) → eliberare pe refren.
-- Cadre de 4–5 secunde, mișcări de cameră lente.
+- 4–5 planuri, câte o tăietură pe plan, tăieturi de 4–5 secunde, mișcări de cameră lente.
 - Hook-ul: maximum 6 cuvinte, curiozitate sau emoție (nu descrierea scenei). În rest, cel mult încă un text discret.""",
     "teaser_film": """Format: TEASER DE FILM, ca un trailer.
 - Replici scurte pe ecran, în stil trailer („Într-o lume în care…”, „Într-o singură noapte…”), 3–5 texte.
-- Tăieturi pe beat, cadre de 2–4 secunde, tensiune care crește spre refren.
+- Tăieturi pe beat, de 2–4 secunde; un plan poate reveni în 1–2 tăieturi. Tensiunea crește spre refren.
 - Ultimul text, în ultimele 2–3 secunde, e EXACT titlul piesei.""",
     "pov": """Format: POV, o situație în care se regăsește oricine (relații, prieteni, familie, job, școală).
 - Text POV mare la început („POV: …”), apoi 1–3 texte scurte care duc povestea.
 - Emoția sau poanta vine pe refren.
-- Cadre de 1–3 secunde, unghiuri subiective (prin ochii personajului), dar cu aspect de film.""",
+- Tăieturi de 1–3 secunde; fiecare plan apare în 2–3 tăieturi, din momente diferite.
+  Unghiuri subiective (prin ochii personajului), dar cu aspect de film.""",
     "dans_tranzitie": """Format: DANS ȘI TRANZIȚII, pentru piese ritmate, energie de petrecere.
-- Personajul schimbă locul, outfit-ul sau cadrul pe fiecare beat (aceeași persoană, alt decor sau alte haine).
-- Cadre scurte, de 1–2 secunde, mișcare de dans sau gest pe beat în fiecare plan.
+- Fiecare plan e alt loc, alt outfit sau alt cadru (aceeași persoană), cu mișcare de dans pe tot planul.
+- Tăieturi de 1–2 secunde, pe beat; fiecare plan apare în 2–3 tăieturi, alternând locurile.
 - Text puțin: hook-ul la început și cel mult un text pe drop.""",
     "contrast_amuzant": """Format: CONTRAST AMUZANT, o piesă dramatică sau romantică peste o situație banală sau absurdă.
 - Gluma stă în situație și în text, NU în expresia personajului: personajul joacă serios, ca într-o dramă.
 - Hook-ul pregătește situația; punchline-ul (textul cu poanta) cade pe refren.
-- Cadre de 1–3 secunde. Nu râzi de artist sau de piesă: râzi de situație.""",
+- Tăieturi de 1–3 secunde; fiecare plan apare în 2–3 tăieturi. Nu râzi de artist sau de piesă: râzi de situație.""",
 }
 
 REGULA_BRAND = """Brand partener: {nume}. {descriere}
@@ -65,10 +74,11 @@ def construieste_mesaj(
     durata: int,
     format: Format,
     brand: Brand | None,
+    max_planuri: int,
 ) -> str:
     parti = [
         RETETE[format],
-        f"Piesa: „{titlu or 'fără titlu'}”. Durata clipului: {durata} secunde.",
+        f"Piesa: „{titlu or 'fără titlu'}”. Durata clipului: {durata} secunde. Maximum {max_planuri} planuri.",
         _descrie_candidati(candidati, durata_piesa),
         "Alege candidatul cel mai potrivit pentru un hook (ideal refrenul sau drop-ul, judecând după "
         "poziția în piesă, energie și structura versurilor). Pune numărul lui în `candidat_ales` și "

@@ -48,8 +48,11 @@ Un tool care, dintr-o piesă a unui artist Global Records, creează automat un c
 - **Test comparativ video, înainte de implementarea etapei `film`:** când avem piesele reale și un storyboard aprobat,
   un singur cadru cu **Kling 2.5 la 1080p** și cu **Seedance 2.0**. Costul se arată înainte.
   Estimări gratuite din 12.12 (5 s, 9:16): Kling 2.5 = 325 de credite la 1080p (~10 min), Seedance 2.0 = 3.500 la 1080p (~5 min).
-- **Atenție la cost:** modelele video generează minimum 4–5 s pe cadru, deci cadrele de 1–3 s (pov, dans, contrast)
-  plătesc un video întreg fiecare. De rediscutat la etapa `film`.
+- **Planuri video și tăieturi (decis 12.12):** nu generăm câte un video pe fiecare tăietură.
+  - **Maximum 6 planuri video pe un clip de 20 s**, fiecare de ~5 s (12 pe 40 s, 18 pe 60 s). Un clip rămâne sub ~2.000 de credite.
+  - Ritmul rapid de la `pov`, `dans_tranzitie` și `contrast_amuzant` vine din montaj: din fiecare video de 5 s
+    tăiem 2–3 momente diferite, pe beat (`cadre[].plan` + momentul din plan calculat în `app/services/clip.py`).
+  - Storyboard-ul are o imagine pe plan (nu pe tăietură): cel mult (6 + personaj) × 65 = 455 de credite pe 20 s.
 
 ## Pauza de generare (12.12, ~11:30)
 - **Nu se generează nimic în Magnific** (imagini sau video) până la o nouă decizie explicită.
