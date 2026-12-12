@@ -82,7 +82,8 @@ Serverul de potrivire a talentelor (`/opt/hook-factory-matching/`) primește pro
 scripts/publica_server.sh --test   # doar arată ce s-ar urca (rsync --dry-run); pe server nu se schimbă nimic
 scripts/publica_server.sh          # urcă proiectul, instalează pachetele noi și repornește serviciul
 ```
-- Urcă prin rsync peste SSH, fără proprietari și permisiuni, apoi rulează pe server `.venv/bin/pip install anthropic==2.20.0`
+- Urcă prin rsync peste SSH, fără proprietari, permisiuni și timpii folderelor (`--omit-dir-times`: pe server,
+  folderele nu sunt ale noastre și rsync ar ieși cu codul 23), apoi rulează pe server `.venv/bin/pip install anthropic==2.20.0`
   și `/commands/restart-hook-matching`. Se oprește la prima eroare.
 - Pe server se instalează doar ce e nou pentru potrivire (`PACHETE_NOI` din script, acum `anthropic==2.20.0`).
   Restul bibliotecilor sunt deja acolo și nu se ating: nu se rulează `pip install -r requirements.txt`.

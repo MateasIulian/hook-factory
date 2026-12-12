@@ -41,7 +41,8 @@ case "${1:-}" in
     *) echo "Folosire: $0 [--test]" >&2; exit 2 ;;
 esac
 
-optiuni=(-rlt --no-perms --no-owner --no-group --compress --itemize-changes)
+# --omit-dir-times: pe server, folderele nu sunt ale noastre, deci nu le putem schimba timpii (altfel rsync iese cu 23)
+optiuni=(-rlt --omit-dir-times --no-perms --no-owner --no-group --compress --itemize-changes)
 for model in "${EXCLUSE[@]}"; do
     optiuni+=(--exclude "$model")
 done
