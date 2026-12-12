@@ -7,9 +7,10 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 |---|---|---|
 | Claude Code, mod non-interactiv `claude -p` (Claude Sonnet 5.5, abonament) | în aplicație: alege fragmentul și scrie cele 3 idei de poveste (`/idei`) | conținut generat de AI: ideile, personajele inventate, cadrele, textele de pe ecran |
 | Whisper `large-v3-turbo` (OpenAI, open-source, rulat local prin faster-whisper) | în aplicație: transcrierea automată a versurilor, când lipsesc | text generat de AI (versuri transcrise), corectat de om înainte de folosire |
-| Magnific (connector MCP, prin `claude -p`), video image-to-video Kling 2.5 / Seedance 2.0 (test comparativ) | în aplicație: planurile video ale clipului final (etapa film) | conținut generat de AI: toate planurile video; eticheta „AI” e arsă în clip |
+| Claude Code, mod non-interactiv `claude -p` (Claude Opus 5.5, abonament, citește imagini) | în aplicație: controlul de calitate după generarea video (3 cadre pe plan: mâini, fețe, obiecte, dubluri, continuitate) și promptul corectat pentru regenerare | verdict și prompturi generate de AI; regenerarea se face doar cu aprobarea omului |
+| Magnific (connector MCP, prin `claude -p`), video image-to-video: Veo 3.1 (planurile naturale), Seedance 2.5 (momentul-cheie, planurile spectaculoase); Kling 2.5 / Seedance 2.0 doar în testul comparativ | în aplicație: planurile video ale clipului final (etapa film); sunetul generat de model se elimină | conținut generat de AI: toate planurile video; eticheta „AI” e arsă în clip |
 | Magnific (connector MCP, prin `claude -p`), model de imagine Nano Banana 3 | în aplicație: imaginea personajului și câte o imagine pe cadru, 9:16 | conținut generat de AI: toate imaginile din clipuri (personaje inventate); eticheta „AI” e arsă în clip |
-| Claude Code (Anthropic, model Claude Opus 5.5) | asistent de programare | cod server asistat de AI, revizuit și confirmat de echipă: `app/config.py`, `app/main.py`, `app/models/piesa.py`, `app/services/audio.py`, `app/services/stocare.py`, `app/api/piesa.py`, `app/models/idei.py`, `app/services/{fragment,aliniere,prompturi,claude,idei}.py`, `app/api/idei.py`, `app/models/montaj.py`, `app/services/{presete,grafica,montaj,clip}.py`, `app/services/{magnific,prompturi_imagini,generare,joburi}.py`, `app/models/job.py`, `app/models/baza.py`, `app/api/clipuri.py`, `app/hooks/o_singura_generare.py`, `app/services/{transcriere,piese}.py`, `app/unelte/importa_piese.py`, `app/services/film.py`, `app/unelte/regenereaza_planuri.py`, `tests/` |
+| Claude Code (Anthropic, model Claude Opus 5.5) | asistent de programare | cod server asistat de AI, revizuit și confirmat de echipă: `app/config.py`, `app/main.py`, `app/models/piesa.py`, `app/services/audio.py`, `app/services/stocare.py`, `app/api/piesa.py`, `app/models/idei.py`, `app/services/{fragment,aliniere,prompturi,claude,idei}.py`, `app/api/idei.py`, `app/models/montaj.py`, `app/services/{presete,grafica,montaj,clip}.py`, `app/services/{magnific,prompturi_imagini,generare,joburi}.py`, `app/models/job.py`, `app/models/baza.py`, `app/api/clipuri.py`, `app/hooks/o_singura_generare.py`, `app/services/{transcriere,piese}.py`, `app/unelte/importa_piese.py`, `app/services/film.py`, `app/unelte/regenereaza_planuri.py`, `app/services/aliniere_versuri.py`, `app/services/{taieturi,miscare_video,control_calitate}.py`, `app/models/control.py`, `app/unelte/{remonteaza,control_calitate}.py`, `tests/` |
 
 ## Limbaje și librării
 | Nume | Licență | Folosit pentru |
@@ -21,9 +22,9 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 | pydantic-settings | MIT | setările din `.env` |
 | librosa | ISC | analiza audio: tempo, beat-uri, energie; decodarea audio pentru Whisper |
 | faster-whisper (+ CTranslate2) | MIT | rularea locală a modelului Whisper |
-| NumPy | BSD-3-Clause | calcule pe semnal |
+| NumPy | BSD-3-Clause | calcule pe semnal; mișcarea din video-uri (diferența dintre cadre) |
 | soundfile (libsndfile) | BSD-3-Clause / LGPL | decodarea mp3 (prin librosa) |
-| FFmpeg | LGPL/GPL | montajul clipului: zoompan, xfade, grading, overlay, export H.264/AAC |
+| FFmpeg | LGPL/GPL | montajul clipului: tăieturi seci (concat), zoompan, grading, halation, grain, overlay, export H.264/AAC; cadrele pentru controlul de calitate |
 | Pillow | MIT-CMU (HPND) | randarea textului de pe ecran, a etichetei „AI” și a placeholderelor |
 | httpx | BSD-3-Clause | descărcarea imaginilor generate |
 | pytest | MIT | teste |
@@ -33,7 +34,7 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 | Nume | Folosit pentru |
 |---|---|
 | ElevenLabs API | rezervă: sunete / efecte, dacă e nevoie |
-| Magnific (plan Plus) | generarea imaginilor prin connectorul MCP; fiecare generare consumă credite |
+| Magnific (plan Plus) | generarea imaginilor și a video-urilor prin connectorul MCP; fiecare generare consumă credite |
 | Pixabay API | rezervă: clipuri video de stock, dacă generarea AI e prea lentă (licența Pixabay Content License) |
 
 ## Date

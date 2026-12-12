@@ -57,8 +57,9 @@ Colegul construiește deja interfața pe el.
   Estimări gratuite din 12.12 (5 s, 9:16): Kling 2.5 = 325 de credite la 1080p (~10 min), Seedance 2.0 = 3.500 la 1080p (~5 min).
 - **Planuri video și tăieturi (decis 12.12):** nu generăm câte un video pe fiecare tăietură.
   - **Maximum 6 planuri video pe un clip de 20 s**, fiecare de ~5 s (12 pe 40 s, 18 pe 60 s). Un clip rămâne sub ~2.000 de credite.
-  - Ritmul rapid de la `pov`, `dans_tranzitie` și `contrast_amuzant` vine din montaj: din fiecare video de 5 s
+  - Ritmul rapid de la `pov`, `dans_tranzitie` și `contrast_amuzant` vine din montaj: din fiecare video
     tăiem 2–3 momente diferite, pe beat (`cadre[].plan` + momentul din plan calculat în `app/services/clip.py`).
+    La `mini_film` și `teaser_film`, fiecare plan apare o singură dată (vezi regulile de montaj, mai jos).
   - Storyboard-ul are o imagine pe plan (nu pe tăietură): cel mult (6 + personaj) × 65 = 455 de credite pe 20 s.
 
 ## Prioritatea (12.12, ~13:30): video cinematic de calitate de producție
@@ -68,9 +69,33 @@ Colegul construiește deja interfața pe el.
   contrast, atmosferă, compoziție de film, culori gradate. Referința personajului dă doar identitatea, nu poza.
 - **Etapa `film` e implementată** (`app/services/film.py`): toate planurile storyboard-ului aprobat devin video
   în paralel (până la 6), cu imaginea planului ca prim cadru și `miscare` (tradusă în engleză) ca prompt;
-  montajul final taie din video-uri pe beat. Modelul video se alege după testul comparativ (`model_video` în config).
+  montajul final taie din video-uri pe beat. Modelul video se alege automat pe plan (vezi mai jos).
 - **Generarea în Magnific** se face doar la cerere explicită, cu costul arătat înainte (`simulate_cost` e gratuit).
 - **Planul de azi:** după testul Kling 2.5 / Seedance 2.0, film din cele mai bune 2–3 clipuri pentru draftul de la 20:00.
+
+## Regia și modelele video (12.12, după-amiază)
+- **`/idei` e regizor de videoclipuri** (`app/services/prompturi.py`): analiza piesei (atmosferă, energie, temă, ton potrivit),
+  povestea din imaginile versurilor, structura hook → creștere → răsturnare → moment-cheie pe versul-cheie → final → titlu,
+  public 18–30 de ani, locuri europene credibile, autoevaluare 1–5 cu rescriere o dată sub 4.
+- **Modelul video se alege automat pe plan** (`film.modele_planuri`): Veo 3.1 la 720p pe planurile naturale,
+  Seedance 2.5 la 720p pe momentul-cheie și pe cel mult un plan spectaculos. Sunetul modelului se elimină.
+
+## Reguli de montaj și calitate (12.12, ~15:00, după primele două filme)
+1. **Fără repetiții la `mini_film` și `teaser_film`:** fiecare plan într-o singură tăietură. La `pov`, `dans_tranzitie`,
+   `contrast_amuzant` planurile pot reveni, dar niciodată cu același moment (ferestre care nu se suprapun).
+2. **Tăieturi seci pe beat**, fără crossfade sau dublă expunere. Singura tranziție lină: fade-ul final spre negru.
+3. **Nicio tăietură peste 5 s.** Din video-ul planului se alege fereastra cu cea mai multă mișcare (`miscare_video.py`).
+   Dacă planurile nu acoperă tot clipul, imaginea se stinge mai devreme și titlul rămâne pe negru.
+4. **Textele se potrivesc cu cadrul:** fiecare text stă pe planul peste care a fost scris.
+5. **Titlul piesei la final**, la toate formatele.
+6. **Control de calitate automat după generarea video** (`control_calitate.py`): 3 cadre pe plan + imaginea de start,
+   verificate de Claude (mâini, degete, fețe, obiecte care apar sau dispar, dubluri, continuitatea accesoriilor).
+   Planurile cu defecte se regenerează **o singură dată**, cu prompt corectat, **doar după aprobare și cu costul arătat înainte**.
+7. **Fără prim-planuri cu mâini pe obiecte mici** (bilete, telefoane, ochelari ținuți în degete).
+8. **Continuitatea accesoriilor:** fiecare plan spune explicit cine poartă ochelarii, pălăria, bandana și unde sunt.
+- Regulile 1, 3, 4, 5 sunt în `app/services/taieturi.py` și se aplică la `/idei` și la fiecare montaj de film.
+  Unelte: `python -m app.unelte.remonteaza <job>` (din video-urile existente, fără credite),
+  `python -m app.unelte.control_calitate <job>` (raport + cost estimat, fără generare).
 
 ## Termene
 - Prima variantă (draft): azi, 12.12, între 20:00 și 22:00.
