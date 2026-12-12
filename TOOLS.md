@@ -5,13 +5,21 @@ Cerință din regulamentul Hackstage. Se actualizează la fiecare librărie sau 
 ## Tool-uri AI
 | Tool | Folosit pentru | Părți generate / asistate |
 |---|---|---|
-| Claude Code (Anthropic, model Claude Opus 5.5) | asistent de programare | cod server asistat de AI, revizuit și confirmat de echipă |
+| Claude Code (Anthropic, model Claude Opus 5.5) | asistent de programare | cod server asistat de AI, revizuit și confirmat de echipă: `app/config.py`, `app/main.py`, `app/models/piesa.py`, `app/services/audio.py`, `app/services/stocare.py`, `app/api/piesa.py`, `tests/` |
 
 ## Limbaje și librării
 | Nume | Licență | Folosit pentru |
 |---|---|---|
 | Python 3.12 | PSF | limbajul serverului |
 | FastAPI | MIT | API-ul HTTP |
+| Uvicorn | BSD-3-Clause | serverul ASGI |
+| python-multipart | Apache-2.0 | încărcarea fișierelor |
+| pydantic-settings | MIT | setările din `.env` |
+| librosa | ISC | analiza audio: tempo, beat-uri, energie |
+| NumPy | BSD-3-Clause | calcule pe semnal |
+| soundfile (libsndfile) | BSD-3-Clause / LGPL | decodarea mp3 (prin librosa) |
+| FFmpeg | LGPL/GPL | conversii audio/video (în teste deocamdată) |
+| pytest | MIT | teste |
 
 ## Servicii externe
 | Nume | Folosit pentru |
