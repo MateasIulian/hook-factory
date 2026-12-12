@@ -9,10 +9,13 @@ output/*
 
 # Cererile panoului agenției (date de lucru; demo-ul fictiv e în data/cereri_demo.json)
 data/cereri.json
-data/cereri.json.lock
+# Cache-urile de profiluri și explicații (răspunsuri Claude reutilizate în demo)
+data/cache_*.json
+data/*.lock
 data/*.tmp
-data/cache_profiluri.json
-data/cache_profiluri.json.lock
+
+# Folderul de lucru cu promptul (local, nu intră în repo)
+Brand Maching/
 
 # Python
 __pycache__/

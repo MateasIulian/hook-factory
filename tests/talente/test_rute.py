@@ -228,3 +228,14 @@ def test_reimprospateaza_pe_rute(client: TestClient, claude_profil: ClaudeFals, 
 def test_reach_ca_nota_cand_tiktok_nu_e_dorit(client: TestClient, claude_ok: tuple[ClaudeFals, ClaudeFals]) -> None:
     corp = client.post("/potrivire-talente", json=VOLTUP | {"platforme_dorite": ["facebook", "instagram"]}).json()
     assert all(r["reach"]["afisare_principala"] is False for r in corp["recomandari"])
+
+
+def test_a_doua_potrivire_vine_toata_din_cache(client: TestClient, claude_ok: tuple[ClaudeFals, ClaudeFals]) -> None:
+    claude_profil, claude_explicatii = claude_ok
+
+    prima = client.post("/potrivire-talente", json=VOLTUP).json()
+    a_doua = client.post("/potrivire-talente", json=VOLTUP).json()
+
+    assert a_doua["recomandari"] == prima["recomandari"]  # același text, aceleași scoruri
+    assert a_doua["generat_de"] == "claude"
+    assert (len(claude_profil.apeluri), len(claude_explicatii.apeluri)) == (1, 1)

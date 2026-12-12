@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from app.services.claude import EroareClaude
-from app.services.talente import cache_profiluri, profil_brand, stocare_cereri
+from app.services.talente import explicatii, profil_brand, stocare_cereri
 
 PROFIL_VALID: dict[str, Any] = {
     "valori": ["autenticitate", "creativitate", "distractie"],
@@ -51,9 +51,10 @@ def explicatii_pentru_toti(mesaj: str) -> dict[str, Any]:
 
 @pytest.fixture(autouse=True)
 def cache_gol(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Fiecare test pornește cu un cache de profiluri gol, într-un fișier temporar (nu în data/)."""
+    """Fiecare test pornește cu cache-urile goale, în fișiere temporare (nu în data/); întoarce cel de profiluri."""
+    monkeypatch.setattr(explicatii.CACHE, "cale", tmp_path / "cache_explicatii.json")
     cale = tmp_path / "cache_profiluri.json"
-    monkeypatch.setattr(cache_profiluri, "CALE_CACHE", cale)
+    monkeypatch.setattr(profil_brand.CACHE, "cale", cale)
     return cale
 
 
@@ -71,8 +72,6 @@ def claude_profil(monkeypatch: pytest.MonkeyPatch) -> ClaudeFals:
 
 @pytest.fixture
 def claude_explicatii(monkeypatch: pytest.MonkeyPatch) -> ClaudeFals:
-    from app.services.talente import explicatii
-
     fals = ClaudeFals()
     monkeypatch.setattr(explicatii, "cere_structurat", fals)
     return fals

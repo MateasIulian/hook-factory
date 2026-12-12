@@ -30,8 +30,9 @@ Până e gata serverul, interfața folosește exemplele de mai jos ca date false
 | 12.12 (v5.4) | `POST /profil-brand`, `POST /potrivire-talente`, cerere: `reimprospateaza` | **Câmp nou, opțional** (implicit `false`): `true` ocolește cache-ul de profiluri și îl suprascrie cu un profil nou. Cache-ul e acum persistent (rămâne și după repornirea serverului): același brand primește mereu același profil. | Nimic; îl poate folosi pentru un buton „Refă profilul”. |
 | 12.12 (v5.4) | `POST /potrivire-talente`, răspuns: `recomandari[].reach.afisare_principala` | **Câmp nou:** `false` dacă brandul a trimis `platforme_dorite` fără TikTok. Ordonarea după rentabilitate nu se schimbă. Vezi 5.3. | Când e `false`, arată reach-ul doar ca notă gri. |
 | 12.12 (v5.4) | rutele 1–4 | Marcate „parcate, nefolosite în demo”. Nimic schimbat. | Nimic. |
+| 12.12 (v5.5) | `POST /potrivire-talente` | **Fără câmpuri noi.** Motivele și conceptele intră și ele într-un cache persistent (după profilul brandului, datele brandului și talentele din top, în ordine). Același brand primește același text, în sub o secundă. `reimprospateaza: true` ocolește și acest cache. | Nimic. |
 
-**v5.1–v5.4 sunt doar adăugiri:** rutele 1–4 și câmpurile lor nu s-au schimbat; nici câmpurile adăugate în v5.1–v5.3.
+**v5.1–v5.5 sunt doar adăugiri:** rutele 1–4 și câmpurile lor nu s-au schimbat; nici câmpurile adăugate în v5.1–v5.3.
 
 Exemplu pentru cele două câmpuri noi de la `/idei`:
 ```json
@@ -360,7 +361,7 @@ Reguli pentru afișare:
 | `limita` | nu | câte talente recomandate, 1–5 (implicit 3) |
 | `nr_livrabile` *(v5.2)* | nu | câte livrabile intră în estimarea de reach, 1–50 (implicit 3) |
 | `ordonare` *(v5.2)* | nu | `potrivire` (implicit, după scor) sau `rentabilitate` (CPM crescător, `null` la final); aceleași talente, altă ordine |
-| `reimprospateaza` *(v5.4)* | nu | `true` = profilul brandului se cere din nou AI-ului, nu din cache (implicit `false`) |
+| `reimprospateaza` *(v5.4)* | nu | `true` = profilul brandului și *(v5.5)* motivele și conceptele se cer din nou AI-ului, nu din cache (implicit `false`) |
 
 **Răspuns `200`** (prescurtat: o singură recomandare):
 ```json
@@ -618,6 +619,7 @@ Tranziții permise:
 ---
 
 ## Istoric
+- **v5.5:** cache persistent și pentru motive și concepte; `reimprospateaza: true` îl ocolește. Fără câmpuri noi; nimic existent nu s-a schimbat.
 - **v5.4:** `reimprospateaza` la `/profil-brand` și `/potrivire-talente` (cache de profiluri persistent); `reach.afisare_principala`; partea video marcată „parcată, nefolosită în demo”. Doar adăugiri: nimic existent nu s-a schimbat.
 - **v5.3:** rute noi `GET /vocabular` și panoul agenției (`POST /cereri`, `GET /cereri`, `GET /cereri/{id}`, `PATCH /cereri/{id}`, `GET /cereri/statistici`), cu codul `409`. Doar adăugiri: nimic existent nu s-a schimbat.
 - **v5.2:** `/potrivire-talente` primește `nr_livrabile` și `ordonare` și întoarce `recomandari[].reach` (opționale); rută nouă `POST /profil-brand`; excluderea citește doar subiectul atenționărilor, iar băuturile energizante sunt categorie restricționată. Doar adăugiri: nimic existent nu s-a schimbat.

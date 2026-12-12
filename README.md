@@ -46,12 +46,14 @@ Server FastAPI, fără bază de date: catalogul și cererile sunt fișiere JSON 
 | Catalog | `data/talente.json`, `app/services/talente/catalog.py` | 15 talente, validate pe vocabularul fix la prima încărcare |
 | Profilul brandului | `app/services/talente/profil_brand.py`, `site.py` | site citit (opțional) + un apel Claude; cache persistent, ca același brand să primească același profil |
 | Scor | `app/services/talente/scorare.py`, `config.py` | funcții pure, deterministe; ponderile și pragurile sunt în `config.py` |
-| Explicații | `app/services/talente/explicatii.py` | un singur apel Claude pentru toate talentele recomandate |
+| Explicații | `app/services/talente/explicatii.py` | un singur apel Claude pentru toate talentele recomandate; cache persistent, ca același top să primească același text |
 | Reach și CPM | `app/services/talente/reach.py` | funcții pure; nu intră în scor |
 | Panoul agenției | `app/services/talente/cereri.py`, `stocare_cereri.py` | statusuri cu tranziții validate, statistici; scriere atomică, sub lock |
 
 Dacă Claude nu răspunde, ruta nu cade: profilul și explicațiile au o variantă de rezervă din șabloane
-(`generat_de: "fallback"`). Un răspuns de potrivire durează ~10–20 s. Contractul complet al API-ului e în
+(`generat_de: "fallback"`). Prima potrivire pentru un brand durează ~10–20 s; apoi profilul și explicațiile vin din cache
+(`data/cache_*.json`, ignorate de git), deci același brand primește același răspuns în sub o secundă.
+`reimprospateaza: true` le cere din nou AI-ului. Contractul complet al API-ului e în
 [CONTRACT.md](CONTRACT.md), secțiunile 5 și 6. Partea video a proiectului (rutele 1–4) e parcată și nu e folosită în demo.
 
 ## Ce e estimat

@@ -1,6 +1,6 @@
 """Profilul brandului: site-ul (opțional) + un apel `claude -p`, cu un retry și profil de rezervă.
 
-Profilurile reușite stau în cache-ul persistent (cache_profiluri.py), după datele care ajung la Claude
+Profilurile reușite stau în cache-ul persistent data/cache_profiluri.json, după datele care ajung la Claude
 (nume, site, produs, public țintă): bugetul, platformele și valorile confirmate nu schimbă profilul.
 `reimprospateaza=True` ocolește cache-ul și îl suprascrie cu profilul nou.
 """
@@ -8,10 +8,12 @@ Profilurile reușite stau în cache-ul persistent (cache_profiluri.py), după da
 import hashlib
 import logging
 
+from app.config import RADACINA
 from app.models.talente import BrandInput, ProfilBrand, ProfilClaude
 from app.services.claude import EroareClaude, cere_structurat
-from app.services.talente import cache_profiluri, vocabular
+from app.services.talente import vocabular
 from app.services.talente.apel_claude import Termen, optiuni
+from app.services.talente.cache_json import CacheJson
 from app.services.talente.config import BUGET_TOTAL_S, CATEGORIE_NESPECIFICA
 from app.services.talente.prompturi import SISTEM_PROFIL, mesaj_corectie, mesaj_profil
 from app.services.talente.site import citeste_site
@@ -21,15 +23,16 @@ log = logging.getLogger(__name__)
 
 INCERCARI = 2  # primul apel + un retry cu eroarea
 CAMPURI_CACHE = {"nume", "site", "produs", "public_tinta"}
+CACHE: CacheJson[ProfilBrand] = CacheJson(RADACINA / "data" / "cache_profiluri.json", ProfilBrand)
 
 def profileaza(brand: BrandInput, termen: Termen | None = None, reimprospateaza: bool = False) -> ProfilBrand:
     """Profilul brandului; `valori_confirmate`, dacă există, înlocuiesc valorile propuse."""
     cheie = cheie_cache(brand)
-    profil = None if reimprospateaza else cache_profiluri.citeste(cheie)
+    profil = None if reimprospateaza else CACHE.citeste(cheie)
     if profil is None:
         profil = profil_nou(brand, termen or Termen(BUGET_TOTAL_S))
         if profil.generat_de == "claude":  # fallback-ul nu intră în cache
-            cache_profiluri.salveaza(cheie, profil)
+            CACHE.salveaza(cheie, profil)
     else:
         log.info("Profil din cache pentru %s", brand.nume)
     return cu_valori_confirmate(profil, brand.valori_confirmate)

@@ -31,7 +31,7 @@ def potriveste(cerere: PotrivireCerere) -> RaspunsPotrivire:
     profil = profileaza(cerere, termen, cerere.reimprospateaza)
     evaluari, excluse = evalueaza(Criterii.din_brand(cerere, profil), catalog().talente)
     top = alege_top(evaluari, cerere.limita, cerere.buget_eur)
-    explicatii, generat_explicatii = explica(cerere, profil, top, termen)
+    explicatii, generat_explicatii = explica(cerere, profil, top, termen, cerere.reimprospateaza)
 
     generat = "claude" if profil.generat_de == "claude" and generat_explicatii == "claude" else "fallback"
     durata_ms = int((time.monotonic() - start) * 1000)

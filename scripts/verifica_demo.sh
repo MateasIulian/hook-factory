@@ -5,7 +5,8 @@
 #   BASE_URL=http://localhost:8011 scripts/verifica_demo.sh     # alt port
 #
 # Pași: resetează cererile demo, apoi GET /talente, POST /profil-brand (VoltUp), POST /potrivire-talente
-# (VoltUp, cu profilul din cache) și GET /cereri/statistici. Codul de ieșire e 0 doar dacă toți pașii sunt OK.
+# (VoltUp, cu profilul din cache), din nou POST /potrivire-talente (totul din cache: același text, în câteva
+# secunde) și GET /cereri/statistici. Codul de ieșire e 0 doar dacă toți pașii sunt OK.
 # Cere: serverul pornit (uvicorn app.main:app), curl și jq.
 
 set -uo pipefail
@@ -80,6 +81,20 @@ elif [ "$(jq -r '.generat_de' "$TMP/potrivire.json")" != "claude" ]; then
     eroare "POST /potrivire-talente" "explicațiile au venit din fallback (Claude nu răspunde)"
 else
     ok "POST /potrivire-talente" "$(jq -r '[.recomandari[] | "\(.nume) \(.scor)"] | join(", ")' "$TMP/potrivire.json") (${secunde} s)"
+fi
+
+# 4b. Încă o dată: profilul și explicațiile din cache, deci același text, repede
+start=$(date +%s)
+cod="$(cere POST /potrivire-talente "$TMP/potrivire2.json" "$VOLTUP")"
+secunde=$(( $(date +%s) - start ))
+jq -S '.recomandari' "$TMP/potrivire.json" >"$TMP/rec1.json" 2>/dev/null
+jq -S '.recomandari' "$TMP/potrivire2.json" >"$TMP/rec2.json" 2>/dev/null
+if [ "$cod" != "200" ]; then
+    eroare "potrivire din cache" "HTTP $cod"
+elif ! cmp -s "$TMP/rec1.json" "$TMP/rec2.json"; then
+    eroare "potrivire din cache" "textul diferă de prima potrivire"
+else
+    ok "potrivire din cache" "același text, ${secunde} s"
 fi
 
 # 5. Statisticile panoului (valorile datelor demo)

@@ -1,7 +1,9 @@
+import json
 from typing import Any
 
 from app.models.talente import BrandInput, ProfilBrand
 from app.services.claude import EroareClaude
+from app.services.talente import explicatii as explicatii_modul
 from app.services.talente.apel_claude import Termen
 from app.services.talente.catalog import catalog
 from app.services.talente.explicatii import explica
@@ -118,3 +120,53 @@ def test_promptul_interzice_presupuneri_despre_viata_privata(claude_explicatii: 
     assert "(copii, partener, familie, sănătate, locuință)" in sistem
     assert "„ieșiri cu cei mici”" in sistem
     assert "DOAR din conținutul, tonul și publicul talentului din catalog" in sistem
+
+
+# --- Cache-ul persistent al explicațiilor (v5.5) ---
+
+
+def test_explicatiile_se_refolosesc_din_fisier(claude_explicatii: ClaudeFals) -> None:
+    claude_explicatii.raspunsuri = [explicatii_pentru_toti]
+    top = evaluari("killa-fonic", "noua-unspe")
+
+    prima = explica(BRAND, PROFIL, top, Termen(90))
+    a_doua = explica(BRAND, PROFIL, top, Termen(90))
+
+    assert a_doua == prima == (prima[0], "claude")
+    assert len(claude_explicatii.apeluri) == 1
+    assert len(json.loads(explicatii_modul.CACHE.cale.read_text("utf-8"))) == 1
+
+
+def test_alta_ordine_alt_profil_sau_alte_platforme_cer_explicatii_noi(claude_explicatii: ClaudeFals) -> None:
+    claude_explicatii.raspunsuri = [explicatii_pentru_toti] * 4
+    explica(BRAND, PROFIL, evaluari("killa-fonic", "noua-unspe"), Termen(90))
+
+    explica(BRAND, PROFIL, evaluari("noua-unspe", "killa-fonic"), Termen(90))  # altă ordine
+    explica(BRAND, PROFIL.model_copy(update={"valori": ["umor"]}), evaluari("killa-fonic", "noua-unspe"), Termen(90))
+    explica(BRAND.model_copy(update={"platforme_dorite": ["facebook"]}), PROFIL,
+            evaluari("killa-fonic", "noua-unspe"), Termen(90))
+
+    assert len(claude_explicatii.apeluri) == 4
+
+
+def test_reimprospateaza_ocoleste_si_suprascrie(claude_explicatii: ClaudeFals) -> None:
+    nou = {"explicatii": [{"talent_id": "killa-fonic", "motiv": "Text nou.", "concept_campanie": {
+        "idee": "i", "format": "f", "platforma": "tiktok", "livrabile": ["1 TikTok"]}}]}
+    claude_explicatii.raspunsuri = [explicatii_pentru_toti, nou]
+    top = evaluari("killa-fonic")
+    explica(BRAND, PROFIL, top, Termen(90))
+
+    assert explica(BRAND, PROFIL, top, Termen(90), reimprospateaza=True)[0]["killa-fonic"].motiv == "Text nou."
+    assert explica(BRAND, PROFIL, top, Termen(90))[0]["killa-fonic"].motiv == "Text nou."  # din cache
+    assert len(claude_explicatii.apeluri) == 2
+
+
+def test_fallback_si_raspunsul_partial_nu_intra_in_cache(claude_explicatii: ClaudeFals) -> None:
+    partial = {"explicatii": [{"talent_id": "killa-fonic", "motiv": "m", "concept_campanie": {
+        "idee": "i", "format": "f", "platforma": "tiktok", "livrabile": ["1 TikTok"]}}]}
+    claude_explicatii.raspunsuri = [EroareClaude("timeout"), partial]
+    top = evaluari("killa-fonic", "the-motans")
+
+    assert explica(BRAND, PROFIL, top, Termen(90))[1] == "fallback"
+    assert explica(BRAND, PROFIL, top, Termen(90))[1] == "fallback"
+    assert not explicatii_modul.CACHE.cale.exists()

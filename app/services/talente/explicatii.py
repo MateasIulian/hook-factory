@@ -1,11 +1,16 @@
 """Motivul și conceptul de campanie pentru talentele recomandate: un singur apel `claude -p`, cu fallback din șablon.
 
 Claude primește doar câmpuri din catalog (fără linkuri, note interne sau `are_piese_global`) și scorurile calculate.
+Explicațiile venite toate de la Claude stau în cache-ul persistent data/cache_explicatii.json, după profilul brandului,
+datele brandului trimise în prompt și talentele din top, în ordine: același demo, același text, în câteva secunde.
 """
 
+import hashlib
+import json
 import logging
 from typing import Any
 
+from app.config import RADACINA
 from app.models.talente import (
     BrandInput,
     ConceptCampanie,
@@ -18,19 +23,50 @@ from app.models.talente import (
 )
 from app.services.claude import EroareClaude, cere_structurat
 from app.services.talente.apel_claude import Termen, optiuni
+from app.services.talente.cache_json import CacheJson
 from app.services.talente.config import CONCEPT_PE_PLATFORMA, PRAG_MOTIV_REZERVA
 from app.services.talente.prompturi import SISTEM_EXPLICATII, mesaj_explicatii
 from app.services.talente.scorare import Evaluare
 
 log = logging.getLogger(__name__)
 
+CAMPURI_BRAND_PROMPT = {"nume", "produs", "public_tinta", "platforme_dorite"}  # ce intră din brand în prompt
+CACHE: CacheJson[dict[str, ExplicatieTalent]] = CacheJson(
+    RADACINA / "data" / "cache_explicatii.json", dict[str, ExplicatieTalent]
+)
+
+
+def cheie_cache(brand: BrandInput, profil: ProfilBrand, evaluari: list[Evaluare]) -> str:
+    """Profilul brandului + datele brandului din prompt + ID-urile talentelor din top, în ordine."""
+    date = {
+        "profil": profil.model_dump(mode="json"),
+        "brand": brand.model_dump(mode="json", include=CAMPURI_BRAND_PROMPT),
+        "talente": [e.talent.id for e in evaluari],
+    }
+    return hashlib.sha256(json.dumps(date, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
 
 def explica(
-    brand: BrandInput, profil: ProfilBrand, evaluari: list[Evaluare], termen: Termen
+    brand: BrandInput, profil: ProfilBrand, evaluari: list[Evaluare], termen: Termen, reimprospateaza: bool = False
 ) -> tuple[dict[str, ExplicatieTalent], GeneratDe]:
-    """O explicație pe talent (după ID) și sursa lor: „claude” doar dacă toate au venit de la Claude."""
+    """O explicație pe talent (după ID) și sursa lor: „claude” doar dacă toate au venit de la Claude.
+
+    Din cache, dacă există (și `reimprospateaza` e False); un rezultat complet de la Claude intră în cache."""
     if not evaluari:
         return {}, "claude"
+    cheie = cheie_cache(brand, profil, evaluari)
+    if not reimprospateaza and (salvate := CACHE.citeste(cheie)) is not None:
+        log.info("Explicații din cache pentru %s", brand.nume)
+        return salvate, "claude"
+    explicatii, generat = explicatii_noi(brand, profil, evaluari, termen)
+    if generat == "claude":  # fallback-ul (fie și parțial) nu intră în cache
+        CACHE.salveaza(cheie, explicatii)
+    return explicatii, generat
+
+
+def explicatii_noi(
+    brand: BrandInput, profil: ProfilBrand, evaluari: list[Evaluare], termen: Termen
+) -> tuple[dict[str, ExplicatieTalent], GeneratDe]:
     rezerva = {e.talent.id: explicatie_rezerva(e, brand) for e in evaluari}
     talente = {e.talent.id: e.talent for e in evaluari}
     primite = {
