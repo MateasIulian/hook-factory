@@ -8,9 +8,11 @@ Fiecare apel de generare face o singură imagine. Siguranța creditelor:
 import json
 import logging
 import shlex
+import subprocess
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 import httpx
@@ -26,6 +28,7 @@ PREFIX = "mcp__claude_ai_Magnific_MCP__"
 GENERARE = f"{PREFIX}images_generate"
 GENERARE_VIDEO = f"{PREFIX}video_generate"
 EXTENSII = {"jpeg": ".jpg", "png": ".png", "webp": ".webp"}
+REINCERCARI_DESCARCARE = 3
 HOOK = Path(__file__).resolve().parent.parent / "hooks" / "o_singura_generare.py"
 
 SISTEM = """Ești un executant tehnic pentru Magnific. Urmezi exact pașii primiți, fără inițiativă.
@@ -65,7 +68,19 @@ class CreatiiMagnific(SchemaStricta):
 
 
 class EroareMagnific(Exception):
-    """Generarea sau citirea din Magnific a eșuat."""
+    """Generarea sau citirea din Magnific a eșuat. `identificator` e creația deja plătită, dacă există."""
+
+    def __init__(self, mesaj: str, identificator: str = "") -> None:
+        super().__init__(mesaj)
+        self.identificator = identificator
+
+
+SEMNE_CONECTARE = ("conect", "disponibil", "toolsearch", "no matching deferred tools")
+
+
+def e_problema_de_conectare(rezultat: "ImagineMagnific") -> bool:
+    """Connectorul MCP nu s-a conectat: nu s-a creat nimic, deci reîncercarea e sigură."""
+    return not rezultat.identifier and any(semn in rezultat.eroare.casefold() for semn in SEMNE_CONECTARE)
 
 
 def optiuni(permise: list[str], cu_hook: bool, timeout_s: int, tool_generare: str = GENERARE) -> Optiuni:
@@ -117,19 +132,63 @@ def genereaza_imagine(prompt: str, destinatie: Path, referinta: str | None = Non
     Întoarce (identificatorul creației, calea fișierului salvat)."""
     parametri = parametri_generare(prompt, referinta)
     permise = ["images_generate", "creations_wait", "creations_register_download", "creations_get"]
-    with _limita_simultan():  # cel mult `imagini_simultan_total` generări pe tot serverul
-        rezultat = cere_structurat(
-            SISTEM,
-            instructiuni_generare(parametri),
-            ImagineMagnific,
-            optiuni(permise, cu_hook=True, timeout_s=setari().timeout_imagine_s),
-        )
+    rezultat = genereaza_cu_reincercare(
+        instructiuni_generare(parametri),
+        optiuni(permise, cu_hook=True, timeout_s=setari().timeout_imagine_s),
+        destinatie.stem,
+    )
+    cale = descarca_verificat(rezultat, destinatie, verifica_imagine)
+    log.info("Imagine %s → %s", rezultat.identifier, cale.name)
+    return rezultat.identifier, cale
+
+
+def genereaza_cu_reincercare(instructiuni: str, optiuni_claude: Optiuni, nume: str) -> "ImagineMagnific":
+    """Un apel de generare; dacă connectorul nu s-a conectat (nimic creat), reîncearcă după o pauză."""
+    s = setari()
+    for incercare in range(1, s.reincercari_conectare + 2):
+        with _limita_simultan():  # cel mult `imagini_simultan_total` generări pe tot serverul
+            rezultat = cere_structurat(SISTEM, instructiuni, ImagineMagnific, optiuni_claude)
+        if not e_problema_de_conectare(rezultat) or incercare > s.reincercari_conectare:
+            break
+        log.warning("%s: Magnific nu s-a conectat (încercarea %d), reîncerc în %d s", nume, incercare, 15 * incercare)
+        time.sleep(15 * incercare)
     if rezultat.eroare or not rezultat.url.startswith("http"):
-        raise EroareMagnific(f"Generare eșuată ({destinatie.stem}): {rezultat.eroare or rezultat.url}")
-    cale = cu_extensie_reala(descarca(rezultat.url, destinatie.with_suffix(".descarcare")))
-    final = cale.rename(destinatie.with_suffix(cale.suffix))
-    log.info("Imagine %s → %s", rezultat.identifier, final.name)
-    return rezultat.identifier, final
+        raise EroareMagnific(f"Generare eșuată ({nume}): {rezultat.eroare or rezultat.url}", rezultat.identifier)
+    return rezultat
+
+
+def descarca_verificat(rezultat: "ImagineMagnific", destinatie: Path, verifica) -> Path:
+    """Descarcă (cu reîncercări) și verifică fișierul întreg; la eșec, păstrează identificatorul pentru cost."""
+    temporar = destinatie.with_suffix(".descarcare")
+    for incercare in range(1, REINCERCARI_DESCARCARE + 1):
+        try:
+            descarca(rezultat.url, temporar)
+            extensie = verifica(temporar)
+            return temporar.rename(destinatie.with_suffix(extensie))
+        except Exception as exc:  # rețea întreruptă sau fișier trunchiat
+            log.warning("%s: descărcare eșuată (încercarea %d): %s", destinatie.stem, incercare, exc)
+            time.sleep(3 * incercare)
+    temporar.unlink(missing_ok=True)
+    raise EroareMagnific(f"Nu pot descărca {destinatie.stem} ({rezultat.identifier}).", rezultat.identifier)
+
+
+def verifica_imagine(cale: Path) -> str:
+    """Imaginea se încarcă integral (nu e trunchiată); întoarce extensia ei reală."""
+    with Image.open(cale) as imagine:
+        imagine.load()
+        formatul = (imagine.format or "").lower()
+    return EXTENSII.get(formatul, f".{formatul}")
+
+
+def verifica_video(cale: Path) -> str:
+    """Video-ul are un stream video lizibil (ffprobe); întoarce .mp4."""
+    proces = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_type", "-of", "csv=p=0", str(cale)],
+        capture_output=True, text=True, check=False,
+    )
+    if "video" not in proces.stdout:
+        raise EroareMagnific(f"Video ilizibil: {cale.name} ({proces.stderr[:200]})")
+    return ".mp4"
 
 
 _semafor: threading.BoundedSemaphore | None = None
@@ -151,17 +210,6 @@ def descarca(url: str, destinatie: Path) -> Path:
             for bucata in raspuns.iter_bytes():
                 fisier.write(bucata)
     return destinatie
-
-
-def cu_extensie_reala(cale: Path) -> Path:
-    """Redenumește fișierul după formatul lui real (JPEG → .jpg, PNG → .png, WEBP → .webp)."""
-    try:
-        with Image.open(cale) as imagine:
-            formatul = (imagine.format or "").lower()
-    except OSError as exc:
-        raise EroareMagnific(f"Fișierul descărcat nu e o imagine: {cale.name}") from exc
-    extensie = EXTENSII.get(formatul, f".{formatul}")
-    return cale.rename(cale.with_suffix(extensie))
 
 
 def sold_credite() -> int:
@@ -247,15 +295,11 @@ def instructiuni_video(parametri: dict) -> str:
 def genereaza_video(parametri: dict, destinatie: Path) -> tuple[str, Path]:
     """Generează un video, îl descarcă lângă `destinatie` (.mp4) și întoarce (identificator, fișier)."""
     permise = ["video_generate", "creations_wait", "creations_register_download", "creations_get"]
-    with _limita_simultan():
-        rezultat = cere_structurat(
-            SISTEM,
-            instructiuni_video(parametri),
-            ImagineMagnific,
-            optiuni(permise, cu_hook=True, timeout_s=setari().timeout_video_s, tool_generare=GENERARE_VIDEO),
-        )
-    if rezultat.eroare or not rezultat.url.startswith("http"):
-        raise EroareMagnific(f"Video eșuat ({destinatie.stem}): {rezultat.eroare or rezultat.url}")
-    cale = descarca(rezultat.url, destinatie.with_suffix(".mp4"))
+    rezultat = genereaza_cu_reincercare(
+        instructiuni_video(parametri),
+        optiuni(permise, cu_hook=True, timeout_s=setari().timeout_video_s, tool_generare=GENERARE_VIDEO),
+        destinatie.stem,
+    )
+    cale = descarca_verificat(rezultat, destinatie, verifica_video)
     log.info("Video %s → %s", rezultat.identifier, cale.name)
     return rezultat.identifier, cale

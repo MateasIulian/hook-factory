@@ -82,11 +82,53 @@ def test_rezolutia_se_trimite_doar_cand_e_setata(monkeypatch: pytest.MonkeyPatch
     assert "resolution" not in magnific.parametri_generare("p", None)
 
 
-def test_fisier_descarcat_invalid(tmp_path: Path) -> None:
-    fals = tmp_path / "x.descarcare"
-    fals.write_text("nu e imagine")
-    with pytest.raises(magnific.EroareMagnific):
-        magnific.cu_extensie_reala(fals)
+def test_imagine_trunchiata_e_respinsa(tmp_path: Path) -> None:
+    intreaga = tmp_path / "a.descarcare"
+    Image.new("RGB", (64, 64), "red").save(intreaga, format="JPEG")
+    assert magnific.verifica_imagine(intreaga) == ".jpg"
+
+    trunchiata = tmp_path / "b.descarcare"
+    trunchiata.write_bytes(intreaga.read_bytes()[:200])
+    with pytest.raises(OSError):
+        magnific.verifica_imagine(trunchiata)
+
+
+def test_reincearca_cand_connectorul_nu_se_conecteaza(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    raspunsuri = [
+        magnific.ImagineMagnific(identifier="", url="", eroare="Serverul Magnific MCP nu s-a conectat"),
+        magnific.ImagineMagnific(identifier="c_9", url="https://x/y", eroare=""),
+    ]
+    monkeypatch.setattr(magnific, "cere_structurat", lambda *a: raspunsuri.pop(0))
+    monkeypatch.setattr(magnific.time, "sleep", lambda s: None)
+    monkeypatch.setattr(magnific, "descarca", lambda url, dest: Image.new("RGB", (4, 4)).save(dest, format="JPEG"))
+
+    identificator, cale = magnific.genereaza_imagine("p", tmp_path / "plan_01")
+
+    assert identificator == "c_9" and cale.name == "plan_01.jpg" and raspunsuri == []
+
+
+def test_nu_reincearca_daca_s_a_generat(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    apeluri = []
+
+    def cere(*a):
+        apeluri.append(1)
+        return magnific.ImagineMagnific(identifier="c_1", url="", eroare="creations_wait a expirat")
+
+    monkeypatch.setattr(magnific, "cere_structurat", cere)
+    with pytest.raises(magnific.EroareMagnific) as eroare:
+        magnific.genereaza_imagine("p", tmp_path / "plan_01")
+    assert len(apeluri) == 1 and eroare.value.identificator == "c_1"  # plătită: intră la cost, fără dublură
+
+
+def test_descarcare_esuata_pastreaza_identificatorul(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(magnific, "cere_structurat", lambda *a: magnific.ImagineMagnific(identifier="c_7", url="https://x", eroare=""))
+    monkeypatch.setattr(magnific.time, "sleep", lambda s: None)
+    monkeypatch.setattr(magnific, "descarca", lambda url, dest: dest.write_bytes(b"trunchiat"))
+
+    with pytest.raises(magnific.EroareMagnific) as eroare:
+        magnific.genereaza_imagine("p", tmp_path / "plan_01")
+    assert eroare.value.identificator == "c_7"
+    assert not list(tmp_path.glob("plan_01*"))
 
 
 @pytest.mark.parametrize(("eroare", "url"), [("credite insuficiente", ""), ("", "nu-e-url")])

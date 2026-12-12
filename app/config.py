@@ -40,6 +40,7 @@ class Setari(BaseSettings):
     imagini_simultan_total: int = 12  # pe tot serverul (limita Magnific: 24)
     joburi_in_paralel: int = 5
     timeout_imagine_s: int = 420
+    reincercari_conectare: int = 2  # dacă connectorul Magnific nu se conectează (nimic generat)
     # Video (etapa film): modelul se alege după testul comparativ
     model_video: str = "bytedance-seedance-pro-2.0"  # ales 12.12 după testul comparativ (urmează mai bine regia)
     rezolutie_video: str = "720p"

@@ -117,6 +117,8 @@ def ruleaza_in_paralel(
                 identificatori.append(identificator)
                 ids[numar] = identificator
             except Exception as exc:
+                if identificator := getattr(exc, "identificator", ""):  # plătit, dar nedescărcat: intră la cost
+                    identificatori.append(identificator)
                 erori.append(f"planul {numar}: {exc}")
             raporteaza(de_la + (pana_la - de_la) * gata // len(sarcini), f"{eticheta} {gata}/{len(sarcini)}")
     if erori:
