@@ -1,5 +1,6 @@
 """Generarea unui clip: personaj → cadre (cu personajul ca referință) → montaj."""
 
+import json
 import logging
 import shutil
 from collections.abc import Callable, Hashable
@@ -105,11 +106,11 @@ def obtine_personaj(salvata: IdeeSalvata, folder: Path, identificatori: list[str
 VARIANTE_PERSONAJ_GHID = 2
 
 
-def prompturi_imagine(salvata: IdeeSalvata, folder: Path) -> PrompturiImagine:
+def prompturi_imagine(salvata: IdeeSalvata, folder: Path, refa: bool = False) -> PrompturiImagine:
     """Prompturile de imagine în engleză (personajul și scena fiecărui plan), scrise o dată și păstrate
-    în folderul storyboard-ului, ca să poată fi citite și refolosite."""
+    în folderul storyboard-ului, ca să poată fi citite și refolosite. `refa`: după ce s-au schimbat planurile."""
     cale = folder / "prompturi_imagini.json"
-    if cale.is_file():
+    if cale.is_file() and not refa:
         return PrompturiImagine.model_validate_json(cale.read_text("utf-8"))
     prompturi = cere_structurat(SISTEM_IMAGINI, cerere_prompturi_imagine(salvata), PrompturiImagine)
     if len(prompturi.planuri) != len(salvata.idee.planuri):
@@ -186,6 +187,7 @@ def genereaza_planuri(
         sarcini_variante, setari().imagini_simultan_total, raporteaza, "generez variantele", identificatori, ids_variante,
         (20, 70),
     )
+    salveaza_variante(folder, ids_variante)
     raporteaza(72, "aleg variantele")
     referinta = next(iter(sorted(folder.glob("personaj.*"))), None)
     alese = alege_variante(salvata, {n: [imagini[(n, k)] for k in range(1, variante + 1)] for n in numere}, referinta, folder)
@@ -196,6 +198,89 @@ def genereaza_planuri(
         shutil.copyfile(sursa, rezultat[n])
         ids_planuri[n] = ids_variante[(n, alese[n])]
     return rezultat
+
+
+FISIER_VARIANTE = "variante.json"
+
+
+def salveaza_variante(folder: Path, ids: dict[tuple[int, int], str]) -> None:
+    """Identificatorul fiecărei variante (plan → variantă → creație), ca omul să poată alege altă variantă."""
+    cale = folder / FISIER_VARIANTE
+    toate = json.loads(cale.read_text("utf-8")) if cale.is_file() else {}
+    for (plan, varianta), identificator in ids.items():
+        toate.setdefault(str(plan), {})[str(varianta)] = identificator
+    cale.write_text(json.dumps(toate, indent=2), encoding="utf-8")
+
+
+def alege_varianta(job_id: str, plan: int, varianta: int) -> Path:
+    """Alegerea omului: varianta `varianta` devine imaginea planului (și primul cadru al video-ului)."""
+    from app.services import joburi  # import local: joburi importă generare
+
+    job = joburi.citeste(job_id)
+    folder = joburi.dir_job(job_id)
+    identificator = json.loads((folder / FISIER_VARIANTE).read_text("utf-8"))[str(plan)][str(varianta)]
+    sursa = next(folder.glob(f"plan_{plan:02d}_v{varianta}.*"))
+    for vechi in folder.glob(f"plan_{plan:02d}.*"):
+        vechi.unlink()
+    shutil.copyfile(sursa, folder / f"plan_{plan:02d}{sursa.suffix}")
+    joburi.actualizeaza(job_id, planuri_ids={**job.planuri_ids, plan: identificator})
+    return remonteaza_storyboard(job_id)
+
+
+def remonteaza_storyboard(job_id: str) -> Path:
+    """Clipul de previzualizare din imaginile actuale ale planurilor (fără credite)."""
+    from app.services import joburi  # import local: joburi importă generare
+
+    job = joburi.citeste(job_id)
+    salvata = stocare.citeste_idee(job.idee_id)
+    folder = joburi.dir_job(job_id)
+    imagini = [next(folder.glob(f"plan_{n:02d}.*")) for n in range(1, len(salvata.idee.planuri) + 1)]
+    clip = monteaza_idee(salvata, imagini, folder / "clip.mp4")
+    joburi.actualizeaza(job_id, imagini=[joburi.url_output(job_id, i) for i in imagini])
+    return clip
+
+
+def regenereaza_planuri_storyboard(job_id: str, numere: list[int]) -> tuple[int, Path]:
+    """Refă imaginile planurilor `numere` dintr-un storyboard, cu prompturile actuale și același personaj
+    (cu variante și alegere automată, dacă ideea le cere). Imaginile vechi se mută în `vechi/`;
+    dacă generarea eșuează, se pun la loc. Întoarce (creditele noi, clipul de previzualizare)."""
+    from app.services import joburi  # import local: joburi importă generare
+
+    job = joburi.citeste(job_id)
+    salvata = stocare.citeste_idee(job.idee_id)
+    folder = joburi.dir_job(job_id)
+    piesa, idee = salvata.piesa_id, salvata.idee.idee_id
+    if salvata.regie.personaj_ghid:
+        prompturi = prompturi_imagine(salvata, folder, refa=True)
+        referinte = [g[0] for tip in ("personaj", "sheet") if (g := stocare.citeste_personaj(piesa, idee, tip))]
+        texte = {n: prompt_plan_ghid(prompturi.planuri[n - 1]) for n in numere}
+    else:
+        personaj = stocare.citeste_personaj(piesa, idee)
+        referinte = [personaj[0]] if personaj else []
+        texte = {n: prompt_plan(salvata, salvata.idee.planuri[n - 1]) for n in numere}
+    if not referinte:
+        raise EroareGenerare(f"{job_id}: ideea nu are personaj salvat.")
+
+    arhiva = folder / "vechi"
+    arhiva.mkdir(exist_ok=True)
+    mutate = [f for n in numere for f in folder.glob(f"plan_{n:02d}*")]
+    for f in mutate:
+        f.rename(arhiva / f.name)
+    noi: list[str] = []
+    ids = dict(job.planuri_ids)
+    try:
+        genereaza_planuri(salvata, folder, referinte, texte, lambda p, e: log.info("%s: %s", job_id, e), noi, ids)
+    except Exception:
+        for f in mutate:
+            (arhiva / f.name).rename(f)
+        raise
+    finally:
+        cost = magnific.cost_real(noi) if noi else 0
+        joburi.actualizeaza(
+            job_id, identificatori=[*job.identificatori, *noi], cost_credite=(job.cost_credite or 0) + cost
+        )
+    joburi.actualizeaza(job_id, planuri_ids=ids)
+    return cost, remonteaza_storyboard(job_id)
 
 
 def ruleaza_in_paralel[K: Hashable](
