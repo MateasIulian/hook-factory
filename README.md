@@ -46,7 +46,9 @@ Folosim doar date publice: profiluri publice și paginile GTU. Nu prelucrăm cat
 ## Modul opțional: clipuri UGC
 Pentru artiștii Global, tool-ul găsește hook-ul unei piese noi și generează clipuri scurte, în stil UGC, pentru TikTok și Instagram, împreună cu un raport de brand safety pe versuri. Modulul e experimental și nu face parte din demo-ul principal.
 
-Stadiu: pipeline-ul rulează deocamdată local, pe Mac (Magnific prin conectorul MCP din Claude Code). Nu e încă integrat în site; pagina de video din site e o implementare separată. Următorul pas: legarea prin API-ul de worker al site-ului.
+Stadiu: pipeline-ul rulează deocamdată local, pe Mac (Magnific prin conectorul MCP din Claude Code), și nu e încă integrat în site; pagina de video din site e o implementare separată. Următorul pas: legarea prin API-ul de worker al site-ului.
+
+Exemple generate (personaje fictive, cu etichetă AI): https://drive.google.com/drive/folders/1BCYHb9wUFclqPB11crQJAgirU0xjDR4V
 
 ## Pornire locală
 Cerințe: Python 3.12 și acces la Claude, fie prin Claude Code instalat și autentificat (serverul îl apelează ca `claude -p`), fie printr-o cheie `ANTHROPIC_API_KEY` în `.env`.
