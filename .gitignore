@@ -11,6 +11,7 @@ output/*
 data/cereri.json
 # Backup-ul catalogului de 15 talente (înainte de catalogul de 38, 13.12)
 data/talente_15_backup.json
+data/*backup*
 # Cache-urile de profiluri și explicații (răspunsuri Claude reutilizate în demo)
 data/cache_*.json
 data/*.lock
@@ -32,6 +33,7 @@ venv/
 # macOS / editor
 .DS_Store
 .vscode/
+.vscode/sftp.json
 
 # Note locale (date personale, nu intră în repo)
 predare-cont-nou-hackstage.md
